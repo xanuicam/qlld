@@ -1,0 +1,70 @@
+# Kế hoạch - Hệ thống Quản lý Lao động xã Núi Cấm (qlld)
+
+Tên sản phẩm: **HỆ THỐNG QUẢN LÝ LAO ĐỘNG XÃ NÚI CẤM** · web `qlld.xanuicam.vn` · repo `xanuicam/qlld` (Public, chỉ mã).
+Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.md`, phiếu bàn giao, DỪNG.
+
+## Quyết định đã chốt (chủ dự án 12/12/2026)
+
+- Kiến trúc 0 đồng: Cloudflare Workers (Hono, TypeScript strict) + Supabase của UBND (schema riêng `qlld`) + R2; đăng nhập qua `id.xanuicam.vn` (OIDC), tài khoản tạo ở `quantri.xanuicam.vn`.
+- Web là PWA (React + Vite) chạy Windows/Android/mọi trình duyệt; Android là vỏ nạp cùng mã web (chọn Tauri 2 mobile hoặc Capacitor ở ADR-0002).
+- Repo Public chỉ chứa mã: tuyệt đối không dữ liệu lao động, khoá, ảnh hệ thống thật (CI quét lịch sử Git).
+- Mẫu tham khảo chức năng: qlld.ttvlangiang.gov.vn (xem `docs/DAC-TA/KHAO-SAT-MAU.md`). Khung kỹ thuật tham chiếu: `~/projects/ubnd-ap-an-hoa`.
+
+## Phase 0 - Khảo sát + kế hoạch [x]
+
+- [x] Khảo sát mẫu, ghi đặc tả (không dữ liệu thật)
+- [x] Kế hoạch phase + STATE + phiếu bàn giao
+
+## Phase 1 - Khung repo + hạ tầng [ ]
+
+- [x] Tạo `xanuicam/qlld` (Public), CODEOWNERS, pre-push hook
+- [ ] 👤 Bảo vệ nhánh `main` + gộp PR #1 (xem phiếu bàn giao P1)
+- [x] Monorepo npm workspaces: `apps/api`, `apps/web`, `packages/shared`, `packages/db`
+- [x] CI: lint, type-check, test, quét bí mật + dữ liệu cá nhân trong lịch sử Git; action ghim SHA
+- [x] ADR-0001 kiến trúc, ADR-0002 vỏ Android, THREAT_MODEL.md
+- [x] Nghiệm thu: CI xanh trên PR đầu tiên
+
+## Phase 2 - CSDL + xác thực + phân quyền [ ]
+
+- [ ] Migration schema `qlld` (địa bàn, kỳ nhập liệu, hộ, đối tượng, danh mục mã, nhật ký bất biến)
+- [ ] OIDC với id.xanuicam.vn, phiên cookie, CSRF, giới hạn tần suất
+- [ ] Ma trận quyền theo địa bàn (tỉnh/huyện/xã/thôn) ở `packages/shared`; mọi route có `canQuyen`
+- [ ] Nghiệm thu: test quyền theo địa bàn, nhật ký ghi mọi sửa/xoá
+
+## Phase 3 - Danh mục + Hộ gia đình [ ]
+
+- [ ] Danh mục: học vấn, CMKT, nhóm nghề, ngành, lý do không tham gia (nạp từ đặc tả)
+- [ ] CRUD hộ: danh sách + lọc địa bàn/số sổ/loại hộ/tìm kiếm/trùng mã hộ, phân trang, phím tắt F7-F10
+- [ ] Xoá mềm + khôi phục, loại biến động
+
+## Phase 4 - Đối tượng (nhân khẩu) + kiểm tra lỗi [ ]
+
+- [ ] CRUD đối tượng theo hộ, ràng buộc logic việc làm/thất nghiệp/không HĐKT
+- [ ] 9 luật kiểm tra dữ liệu lỗi + sửa hàng loạt có xác nhận
+- [ ] Sáp nhập/chuyển hộ giữa địa bàn, đánh lại mã hộ, cập nhật số sổ (giao dịch + nhật ký)
+
+## Phase 5 - Báo cáo + xuất dữ liệu [ ]
+
+- [ ] Danh sách: có việc làm, thất nghiệp, không HĐKT, lao động nước ngoài
+- [ ] Biểu tổng hợp có sẵn + tuỳ biến, tổng hợp biến động, chỉ tiêu nông thôn mới
+- [ ] Xuất Excel/PDF theo mẫu Thông tư 01/2022/TT-BLĐTBXH, xuất sổ cấp thôn
+
+## Phase 6 - Giao diện website + trang chủ [ ]
+
+- [ ] Trang chủ: lịch ngày/tháng/năm, thống kê, ảnh/video giới thiệu, bố cục sạch, mọi cỡ màn hình (TV→điện thoại)
+- [ ] Giao diện cùng hệ với UBND; logo/favicon tạm; tối ưu realtime (SSE/WebSocket qua Durable Object nếu vừa gói free)
+- [ ] Subdomain `qlld.xanuicam.vn` (Pages + DNS), xem lại cổng deploy
+
+## Phase 7 - PWA + vỏ Android [ ]
+
+- [ ] PWA offline-first cho nhập liệu, đồng bộ khi có mạng, xung đột có quy tắc
+- [ ] Vỏ Android ký, thử bằng adb; hồ sơ Google Play (tên, mã gói, chính sách dữ liệu, Data safety) điền chính xác
+
+## Phase 8 - Kiểm thử toàn diện bằng agent (phiên mới) [ ]
+
+- [ ] Phiên mới điều khiển trình duyệt + adb, thử từng chức năng, ghi lỗi vào AKB, sửa triệt để
+- [ ] Rà bảo mật: OWASP ASVS, Luật BVDLCN 91/2025/QH15, kiểm tra Observatory/SSL Labs
+
+## Phase 9 - Phát hành + thu hồi token [ ]
+
+- [ ] Deploy production sau `--kiem`, đánh dấu phát hành, báo chủ dự án thu hồi token tạm
