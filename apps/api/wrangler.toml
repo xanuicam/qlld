@@ -1,0 +1,4 @@
+name = "qlld-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+# account_id và route được ghim ở Phase 6; không đặt token trong repo.

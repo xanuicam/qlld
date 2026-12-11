@@ -1,0 +1,27 @@
+# Repo Public chỉ chứa MÃ. Tuyệt đối không dữ liệu lao động/công dân, khoá, ảnh hệ thống thật.
+*.xlsx
+*.xls
+*.csv
+*.dump
+*.sql.gz
+*.bak
+data/
+du-lieu-that/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.keystore
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
+node_modules/
+dist/
+out/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
