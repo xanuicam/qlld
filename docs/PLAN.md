@@ -32,11 +32,12 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [x] Nghiệm thu: test quyền theo địa bàn, nhật ký ghi mọi sửa/xoá
 - [ ] 👤 Nối hạ tầng thật (dời sang Phase 6): client OIDC `qlld` ở id.xanuicam.vn (phiếu XD), Supabase schema `qlld` + adapter `KhoPhien` Postgres, secret Worker
 
-## Phase 3 - Danh mục + Hộ gia đình [ ]
+## Phase 3 - Danh mục + Hộ gia đình [x]
 
-- [ ] Danh mục: học vấn, CMKT, nhóm nghề, ngành, lý do không tham gia (nạp từ đặc tả)
-- [ ] CRUD hộ: danh sách + lọc địa bàn/số sổ/loại hộ/tìm kiếm/trùng mã hộ, phân trang, phím tắt F7-F10
-- [ ] Xoá mềm + khôi phục, loại biến động
+- [x] Danh mục: học vấn, CMKT, nhóm nghề, ngành, lý do không tham gia (nạp từ đặc tả)
+- [x] CRUD hộ: danh sách + lọc địa bàn/số sổ/loại hộ/tìm kiếm/trùng mã hộ, phân trang, phím tắt F7-F10
+- [x] Xoá mềm + khôi phục, loại biến động
+- [ ] 👤 Cung cấp TÊN chính thức cho các mã nhóm công việc (hiện tên tạm "Mã <ma>") và danh mục loại biến động chính thức (hiện tập khởi đầu) - không chặn Phase 4
 
 ## Phase 4 - Đối tượng (nhân khẩu) + kiểm tra lỗi [ ]
 

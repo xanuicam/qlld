@@ -1,6 +1,9 @@
 import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
+import type { Db } from '@qlld/db';
 import type { NguoiDung } from '@qlld/shared';
+import { tuyenDiaBan, tuyenKy } from './dia-ban';
+import { tuyenHo } from './ho';
 import { gioiHanTanSuat, type KhoDem } from './gioi-han';
 import { batDauDangNhap, hoanTatDangNhap, type CauHinhOidc, type ThanhPhanOidc } from './oidc';
 import { huyPhien, taoPhien, xacThuc, type KhoPhien } from './phien';
@@ -10,6 +13,7 @@ export interface PhuThuoc {
   thanhPhanOidc: ThanhPhanOidc;
   khoPhien: KhoPhien;
   khoDem: KhoDem;
+  db?: Db;
   bay?: () => number;
 }
 
@@ -64,6 +68,11 @@ export function taoApp(pt?: PhuThuoc) {
     await huyPhien(c, pt.khoPhien);
     return c.json({ ok: true });
   });
+  if (pt.db) {
+    bao.route('/ho', tuyenHo(pt.db));
+    bao.route('/dia-ban', tuyenDiaBan(pt.db));
+    bao.route('/ky', tuyenKy(pt.db));
+  }
   app.route('/api', bao);
   // Route chưa định nghĩa trong /api cũng phải đăng nhập mới biết là 404.
   app.all('/api/*', gioiHanChung, xacThuc(pt.khoPhien, bay), (c) =>
