@@ -178,3 +178,36 @@ td.trong {
     font-size: 20px;
   }
 }
+
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.5rem 1rem;
+  background: #e6edf5;
+  border-bottom: 1px solid var(--vien);
+}
+.menu button {
+  background: transparent;
+  color: var(--nhan);
+  border-color: transparent;
+}
+.menu button[aria-current='page'] {
+  background: var(--nhan);
+  color: #fff;
+}
+.the-luat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.5rem 0;
+}
+.the-luat button {
+  background: #fff;
+  color: var(--nhan);
+  font-size: 0.85rem;
+}
+.the-luat button.chon {
+  background: var(--nhan);
+  color: #fff;
+}

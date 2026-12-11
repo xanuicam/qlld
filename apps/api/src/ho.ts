@@ -1,5 +1,6 @@
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
+import { ghiNhatKy } from './nhat-ky';
 import type { Db } from '@qlld/db';
 import {
   canQuyen,
@@ -26,29 +27,6 @@ const thoatLike = (s: string) => s.replace(/[\\%_]/g, (m) => '\\' + m);
 // Điều kiện "địa bàn nằm trong phạm vi $1" - không dùng LIKE vì mã địa bàn có thể chứa "_".
 const TRONG_PHAM_VI = (cot: string, tham: string) =>
   `(${cot} = ${tham} or left(${cot}, length(${tham}) + 1) = ${tham} || '/')`;
-
-async function ghiNhatKy(
-  tx: Db,
-  nguoi: NguoiDung,
-  hanhDong: string,
-  banGhi: string,
-  diaBan: string,
-  truoc: unknown,
-  sau: unknown,
-) {
-  await tx.query(
-    `insert into qlld.nhat_ky(nguoi_dung,hanh_dong,bang,ban_ghi,dia_ban,truoc,sau)
-     values ($1,$2,'ho',$3,$4,$5::jsonb,$6::jsonb)`,
-    [
-      nguoi.id,
-      hanhDong,
-      banGhi,
-      diaBan,
-      truoc === null ? null : JSON.stringify(truoc),
-      sau === null ? null : JSON.stringify(sau),
-    ],
-  );
-}
 
 const laTrungKhoa = (e: unknown) =>
   typeof e === 'object' && e !== null && (e as { code?: string }).code === '23505';
@@ -189,7 +167,7 @@ export function tuyenHo(db: Db) {
             ],
           )
         )[0]!;
-        await ghiNhatKy(tx, nguoi, 'them', moi.id, moi.dia_ban, null, moi);
+        await ghiNhatKy(tx, nguoi, 'ho', 'them', moi.id, moi.dia_ban, null, moi);
         return c.json(moi, 201);
       });
     } catch (e) {
@@ -223,7 +201,7 @@ export function tuyenHo(db: Db) {
             [id.data, ...thayDoi.map(([, val]) => val)],
           )
         )[0]!;
-        await ghiNhatKy(tx, nguoi, 'sua', sau.id, sau.dia_ban, truoc, sau);
+        await ghiNhatKy(tx, nguoi, 'ho', 'sua', sau.id, sau.dia_ban, truoc, sau);
         return c.json(sau);
       });
     } catch (e) {
@@ -251,7 +229,7 @@ export function tuyenHo(db: Db) {
         'update qlld.doi_tuong set da_xoa_luc = now() where ho_id = $1 and da_xoa_luc is null',
         [id.data],
       );
-      await ghiNhatKy(tx, nguoi, 'xoa_mem', sau.id, sau.dia_ban, truoc, sau);
+      await ghiNhatKy(tx, nguoi, 'ho', 'xoa_mem', sau.id, sau.dia_ban, truoc, sau);
       return c.json({ ok: true });
     });
   });
@@ -277,7 +255,7 @@ export function tuyenHo(db: Db) {
           'update qlld.doi_tuong set da_xoa_luc = null where ho_id = $1 and da_xoa_luc = $2',
           [id.data, luc],
         );
-        await ghiNhatKy(tx, nguoi, 'khoi_phuc', sau.id, sau.dia_ban, truoc, sau);
+        await ghiNhatKy(tx, nguoi, 'ho', 'khoi_phuc', sau.id, sau.dia_ban, truoc, sau);
         return c.json(sau);
       });
     } catch (e) {

@@ -39,11 +39,11 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [x] Xoá mềm + khôi phục, loại biến động
 - [ ] 👤 Cung cấp TÊN chính thức cho các mã nhóm công việc (hiện tên tạm "Mã <ma>") và danh mục loại biến động chính thức (hiện tập khởi đầu) - không chặn Phase 4
 
-## Phase 4 - Đối tượng (nhân khẩu) + kiểm tra lỗi [ ]
+## Phase 4 - Đối tượng (nhân khẩu) + kiểm tra lỗi [x]
 
-- [ ] CRUD đối tượng theo hộ, ràng buộc logic việc làm/thất nghiệp/không HĐKT
-- [ ] 9 luật kiểm tra dữ liệu lỗi + sửa hàng loạt có xác nhận
-- [ ] Sáp nhập/chuyển hộ giữa địa bàn, đánh lại mã hộ, cập nhật số sổ (giao dịch + nhật ký)
+- [x] CRUD đối tượng theo hộ, ràng buộc logic việc làm/thất nghiệp/không HĐKT
+- [x] 9 luật kiểm tra dữ liệu lỗi + sửa hàng loạt có xác nhận
+- [x] Sáp nhập/chuyển hộ giữa địa bàn, đánh lại mã hộ, cập nhật số sổ (giao dịch + nhật ký)
 
 ## Phase 5 - Báo cáo + xuất dữ liệu [ ]
 

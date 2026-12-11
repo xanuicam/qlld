@@ -3,8 +3,14 @@ import type { NguoiDung } from '@qlld/shared';
 import { goiApi, thongBaoLoi } from './api';
 import { DanhSachHo } from './ho/DanhSachHo';
 import { FormHo } from './ho/FormHo';
+import { DanhSachDoiTuong } from './doi-tuong/DanhSachDoiTuong';
+import { KiemTra } from './kiem-tra/KiemTra';
 
-type Man = { loai: 'danh-sach' } | { loai: 'form'; id: string | null };
+type Man =
+  | { loai: 'danh-sach' }
+  | { loai: 'form'; id: string | null }
+  | { loai: 'doi-tuong' }
+  | { loai: 'kiem-tra' };
 
 export function App() {
   const [nguoi, setNguoi] = useState<NguoiDung | null>(null);
@@ -40,6 +46,31 @@ export function App() {
           </div>
         )}
       </header>
+      {nguoi && (
+        <nav className="menu" aria-label="Chức năng">
+          <button
+            type="button"
+            aria-current={man.loai === 'danh-sach' || man.loai === 'form' ? 'page' : undefined}
+            onClick={() => setMan({ loai: 'danh-sach' })}
+          >
+            Hộ gia đình
+          </button>
+          <button
+            type="button"
+            aria-current={man.loai === 'doi-tuong' ? 'page' : undefined}
+            onClick={() => setMan({ loai: 'doi-tuong' })}
+          >
+            Đối tượng
+          </button>
+          <button
+            type="button"
+            aria-current={man.loai === 'kiem-tra' ? 'page' : undefined}
+            onClick={() => setMan({ loai: 'kiem-tra' })}
+          >
+            Kiểm tra dữ liệu lỗi
+          </button>
+        </nav>
+      )}
       <main>
         {loi && (
           <p role="alert" className="loi">
@@ -49,6 +80,8 @@ export function App() {
         {nguoi && man.loai === 'danh-sach' && (
           <DanhSachHo diaBanGoc={nguoi.diaBan} moForm={(id) => setMan({ loai: 'form', id })} />
         )}
+        {nguoi && man.loai === 'doi-tuong' && <DanhSachDoiTuong />}
+        {nguoi && man.loai === 'kiem-tra' && <KiemTra />}
         {nguoi && man.loai === 'form' && (
           <FormHo
             key={man.id ?? 'moi'}
