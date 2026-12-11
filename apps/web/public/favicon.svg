@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Logo tạm">
+  <rect width="96" height="96" rx="20" fill="#0b5cab"/>
+  <path d="M10 70 L36 34 L50 52 L62 38 L86 70 Z" fill="#fff" opacity=".95"/>
+  <circle cx="68" cy="24" r="8" fill="#f5a623"/>
+</svg>

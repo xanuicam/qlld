@@ -52,11 +52,12 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [x] Xuất Excel/PDF theo mẫu Thông tư 01/2022/TT-BLĐTBXH, xuất sổ cấp thôn
 - [ ] 👤 Cung cấp mẫu biểu chính thức Thông tư 01/2022/TT-BLĐTBXH (Excel) để ánh xạ cột 1-1 (hiện xuất theo cấu trúc chung, PDF bằng in của trình duyệt); xác nhận định nghĩa "lao động nước ngoài" (cột `lam_viec_nuoc_ngoai`/`nuoc_lam_viec` là giả định); ngưỡng đạt chỉ tiêu NTM
 
-## Phase 6 - Giao diện website + trang chủ [ ]
+## Phase 6 - Giao diện website + trang chủ [x]
 
-- [ ] Trang chủ: lịch ngày/tháng/năm, thống kê, ảnh/video giới thiệu, bố cục sạch, mọi cỡ màn hình (TV→điện thoại)
-- [ ] Giao diện cùng hệ với UBND; logo/favicon tạm; tối ưu realtime (SSE/WebSocket qua Durable Object nếu vừa gói free)
-- [ ] Subdomain `qlld.xanuicam.vn` (Pages + DNS), xem lại cổng deploy
+- [x] Trang chủ: lịch ngày/tháng/năm, thống kê, ảnh/video giới thiệu, bố cục sạch, mọi cỡ màn hình (TV→điện thoại)
+- [x] Giao diện cùng hệ với UBND; logo/favicon tạm; tối ưu realtime (SSE/WebSocket qua Durable Object nếu vừa gói free)
+- [x] Subdomain `qlld.xanuicam.vn` (Pages + DNS), xem lại cổng deploy
+- [ ] 👤 Triển khai thật `qlld.xanuicam.vn`: tạo Environment `production` + secret Cloudflare (xem `docs/TRIEN-KHAI.md`), ảnh/video giới thiệu (khai ở `apps/web/public/gioi-thieu.json`), client OIDC + Supabase
 
 ## Phase 7 - PWA + vỏ Android [ ]
 

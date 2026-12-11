@@ -269,3 +269,172 @@ fieldset.bo-loc {
     margin: 12mm;
   }
 }
+
+/* Trang chủ: lưới thích ứng từ điện thoại tới TV */
+.trang-chu {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+}
+.trang-chu > .luoi-so-lieu,
+.trang-chu > .thanh-tac-vu,
+.trang-chu > .loi {
+  grid-column: 1 / -1;
+}
+.the {
+  background: #fff;
+  border: 1px solid var(--vien);
+  border-radius: 10px;
+  padding: 1rem;
+}
+.dong-ho .gio {
+  font-size: clamp(2.5rem, 7vw, 5rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.dong-ho .ngay-chu {
+  color: #3b4a5a;
+  font-size: clamp(1rem, 2vw, 1.5rem);
+}
+.lich-dau {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+.lich-dau strong {
+  flex: 1;
+  min-width: 8rem;
+  text-align: center;
+}
+.lich-dau button {
+  padding: 0.3rem 0.7rem;
+}
+button.phu {
+  background: #fff;
+  color: var(--nhan);
+}
+.luoi-lich {
+  min-width: 0;
+  table-layout: fixed;
+  text-align: center;
+}
+.luoi-lich th,
+.luoi-lich td {
+  text-align: center;
+  padding: 0.4rem 0;
+}
+.luoi-lich td.hom-nay,
+.luoi-nam .hom-nay {
+  background: var(--nhan);
+  color: #fff;
+  border-radius: 6px;
+  font-weight: 700;
+}
+.luoi-nam {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  gap: 0.4rem;
+}
+.luoi-nam button {
+  background: #fff;
+  color: var(--chu);
+  border-color: var(--vien);
+}
+.luoi-nam button.hom-nay {
+  background: var(--nhan);
+  color: #fff;
+}
+.gioi-thieu video,
+.gioi-thieu img {
+  width: 100%;
+  max-height: 18rem;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.minh-hoa {
+  display: grid;
+  place-items: center;
+  background: #e6edf5;
+  border-radius: 8px;
+  min-height: 9rem;
+}
+.luoi-so-lieu {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+}
+.so-lieu .nhan {
+  color: #3b4a5a;
+  font-size: 0.9rem;
+}
+.so-lieu .gia-tri {
+  font-size: clamp(1.75rem, 4vw, 3rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bieu-do figcaption {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+.cot-ngang {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.cot-ngang li {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) 1fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.9rem;
+}
+.thanh-nen {
+  background: #eef2f6;
+  height: 0.9rem;
+  border-radius: 0 4px 4px 0;
+  overflow: hidden;
+  display: block;
+}
+.thanh {
+  display: block;
+  height: 100%;
+  background: #257de0;
+  border-radius: 0 4px 4px 0;
+  min-width: 2px;
+  transition: width 0.4s;
+}
+.cot-ngang .gt {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  min-width: 3ch;
+  text-align: right;
+}
+details {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .thanh {
+    transition: none;
+  }
+}
+@media (max-width: 40rem) {
+  .cot-ngang li {
+    grid-template-columns: 1fr auto;
+  }
+  .cot-ngang .thanh-nen {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+@media (min-width: 120rem) {
+  .trang-chu {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

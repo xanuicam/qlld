@@ -7,6 +7,7 @@ import { tuyenBienDong } from './bien-dong';
 import { tuyenDiaBan, tuyenKy } from './dia-ban';
 import { tuyenDoiTuong } from './doi-tuong';
 import { tuyenKiemTra } from './kiem-tra';
+import { tuyenThongKe } from './thong-ke';
 import { tuyenHo } from './ho';
 import { gioiHanTanSuat, type KhoDem } from './gioi-han';
 import { batDauDangNhap, hoanTatDangNhap, type CauHinhOidc, type ThanhPhanOidc } from './oidc';
@@ -80,6 +81,7 @@ export function taoApp(pt?: PhuThuoc) {
     bao.route('/kiem-tra', tuyenKiemTra(pt.db));
     bao.route('/bien-dong', tuyenBienDong(pt.db));
     bao.route('/bao-cao', tuyenBaoCao(pt.db));
+    bao.route('/thong-ke', tuyenThongKe(pt.db));
   }
   app.route('/api', bao);
   // Route chưa định nghĩa trong /api cũng phải đăng nhập mới biết là 404.

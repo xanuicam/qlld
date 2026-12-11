@@ -5,9 +5,11 @@ import { DanhSachHo } from './ho/DanhSachHo';
 import { FormHo } from './ho/FormHo';
 import { DanhSachDoiTuong } from './doi-tuong/DanhSachDoiTuong';
 import { KiemTra } from './kiem-tra/KiemTra';
+import { TrangChu } from './trang-chu/TrangChu';
 import { BaoCao } from './bao-cao/BaoCao';
 
 type Man =
+  | { loai: 'trang-chu' }
   | { loai: 'danh-sach' }
   | { loai: 'form'; id: string | null }
   | { loai: 'doi-tuong' }
@@ -17,7 +19,7 @@ type Man =
 export function App() {
   const [nguoi, setNguoi] = useState<NguoiDung | null>(null);
   const [loi, setLoi] = useState('');
-  const [man, setMan] = useState<Man>({ loai: 'danh-sach' });
+  const [man, setMan] = useState<Man>({ loai: 'trang-chu' });
 
   useEffect(() => {
     goiApi<NguoiDung>('GET', '/api/toi')
@@ -50,6 +52,13 @@ export function App() {
       </header>
       {nguoi && (
         <nav className="menu" aria-label="Chức năng">
+          <button
+            type="button"
+            aria-current={man.loai === 'trang-chu' ? 'page' : undefined}
+            onClick={() => setMan({ loai: 'trang-chu' })}
+          >
+            Trang chủ
+          </button>
           <button
             type="button"
             aria-current={man.loai === 'danh-sach' || man.loai === 'form' ? 'page' : undefined}
@@ -85,6 +94,9 @@ export function App() {
           <p role="alert" className="loi">
             {loi}
           </p>
+        )}
+        {nguoi && man.loai === 'trang-chu' && (
+          <TrangChu diaBan={nguoi.diaBan} vaoDanhSach={() => setMan({ loai: 'danh-sach' })} />
         )}
         {nguoi && man.loai === 'danh-sach' && (
           <DanhSachHo diaBanGoc={nguoi.diaBan} moForm={(id) => setMan({ loai: 'form', id })} />

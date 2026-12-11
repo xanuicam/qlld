@@ -268,3 +268,34 @@ describe('xlsx: tiện ích', () => {
     expect(Object.keys(unzipSync(taoXlsx([]))).length).toBeGreaterThan(3);
   });
 });
+
+describe('thống kê trang chủ + ETag', () => {
+  it('trả số liệu đúng phạm vi và 304 khi không đổi', async () => {
+    const r1 = await goi(hQL, 'GET', '/api/thong-ke/trang-chu');
+    expect(r1.status).toBe(200);
+    const d = (await r1.json()) as Record<string, number>;
+    expect(d).toMatchObject({
+      ky_nam: 2026,
+      so_ho: 2,
+      so_nguoi: 7,
+      co_viec_lam: 4,
+      that_nghiep: 1,
+    });
+    const etag = r1.headers.get('etag')!;
+    expect(etag).toBeTruthy();
+    const r2 = await app_goi(hQL, etag);
+    expect(r2.status).toBe(304);
+    const kh = (await (await goi(hKhac, 'GET', '/api/thong-ke/trang-chu')).json()) as Record<
+      string,
+      number
+    >;
+    expect(kh['so_ho']).toBe(1); // chỉ thấy xã mình
+  });
+  it('chưa đăng nhập bị chặn', async () => {
+    expect((await goi({}, 'GET', '/api/thong-ke/trang-chu')).status).toBe(401);
+  });
+});
+
+function app_goi(h: Tieude, etag: string) {
+  return goi({ ...h, 'if-none-match': etag }, 'GET', '/api/thong-ke/trang-chu');
+}
