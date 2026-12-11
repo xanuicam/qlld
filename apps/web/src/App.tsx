@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { NguoiDung } from '@qlld/shared';
-import { goiApi, thongBaoLoi } from './api';
+import { goiApi, layNguoiHienTai, thongBaoLoi, xoaDuLieuMay } from './api';
 import { DanhSachHo } from './ho/DanhSachHo';
 import { FormHo } from './ho/FormHo';
 import { DanhSachDoiTuong } from './doi-tuong/DanhSachDoiTuong';
 import { KiemTra } from './kiem-tra/KiemTra';
+import { hangDoi, xoaHangDoi } from './offline/dong-bo';
+import { TrangThaiDongBo } from './offline/TrangThaiDongBo';
 import { TrangChu } from './trang-chu/TrangChu';
 import { BaoCao } from './bao-cao/BaoCao';
 
@@ -22,15 +24,25 @@ export function App() {
   const [man, setMan] = useState<Man>({ loai: 'trang-chu' });
 
   useEffect(() => {
-    goiApi<NguoiDung>('GET', '/api/toi')
-      .then(setNguoi)
+    layNguoiHienTai()
+      .then((r) => setNguoi(r.nguoi))
       .catch((e) => setLoi(thongBaoLoi(e)));
   }, []);
 
   async function dangXuat() {
+    const con = (await hangDoi.danhSach()).length;
+    if (
+      con > 0 &&
+      !window.confirm(
+        `Còn ${con} thay đổi chưa đồng bộ; đăng xuất sẽ xoá chúng khỏi máy. Tiếp tục?`,
+      )
+    )
+      return;
     try {
       await goiApi('POST', '/api/dang-xuat');
     } finally {
+      xoaDuLieuMay();
+      await xoaHangDoi(); // không để dữ liệu cá nhân chưa đồng bộ nằm lại trên máy dùng chung
       window.location.href = '/';
     }
   }
@@ -89,6 +101,7 @@ export function App() {
           </button>
         </nav>
       )}
+      {nguoi && <TrangThaiDongBo />}
       <main>
         {loi && (
           <p role="alert" className="loi">

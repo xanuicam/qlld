@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { ghiNhatKy } from './nhat-ky';
+import { kiemPhienBan } from './phien-ban';
 import type { Db } from '@qlld/db';
 import {
   canQuyen,
@@ -192,6 +193,8 @@ export function tuyenHo(db: Db) {
       return await db.giaoDich(async (tx) => {
         const truoc = await layHo(tx, c, id.data, 'sua', true);
         if (!truoc) return c.json({ loi: 'khong_co' }, 404);
+        const xd = kiemPhienBan(c, truoc['sua_luc'] as Date | string, truoc);
+        if (xd) return xd;
         if (truoc['da_xoa_luc']) return c.json({ loi: 'ho_da_xoa' }, 409);
         if (!(await kyDangMo(tx, truoc.ky_nam))) return c.json({ loi: 'ky_khong_mo' }, 409);
         const set = thayDoi.map(([k], i) => `${k} = $${i + 2}`).join(', ');

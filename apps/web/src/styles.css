@@ -438,3 +438,28 @@ details {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+.dong-bo {
+  background: #fff8e1;
+  border-bottom: 1px solid #f0d27a;
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+}
+.dong-bo p {
+  margin: 0.2rem 0;
+}
+.dong-bo .mat-mang {
+  color: #7a4b00;
+  font-weight: 600;
+}
+.xung-dot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.3rem 0;
+}
+.xung-dot .thao-tac {
+  display: inline-flex;
+  gap: 0.4rem;
+}

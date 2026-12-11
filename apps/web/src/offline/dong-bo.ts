@@ -1,0 +1,73 @@
+import { layCsrf, lamMoiCsrf } from '../api';
+import { HangDoi, type KetQuaDongBo, type Op, type PhanHoi } from './hang-doi';
+import { KhoIndexedDb } from './kho-indexeddb';
+
+export const hangDoi = new HangDoi(new KhoIndexedDb(), () => crypto.randomUUID());
+
+const suKien = new EventTarget();
+const baoDoi = () => suKien.dispatchEvent(new Event('doi'));
+export function theoDoiHangDoi(cb: () => void): () => void {
+  suKien.addEventListener('doi', cb);
+  return () => suKien.removeEventListener('doi', cb);
+}
+
+// Gửi một thao tác; ném lỗi khi mất mạng (fetch ném TypeError), trả PhanHoi cho mọi mã HTTP.
+export async function guiOp(op: Op): Promise<PhanHoi> {
+  if (!layCsrf()) await lamMoiCsrf().catch(() => undefined); // mở lại ứng dụng/tải lại trang: lấy token mới
+  const headers: Record<string, string> = {
+    'idempotency-key': op.id,
+    'x-csrf-token': layCsrf(),
+  };
+  if (op.body !== undefined) headers['content-type'] = 'application/json';
+  if (op.coSo) headers['x-co-so-sua-luc'] = op.coSo;
+  const res = await fetch(op.url, {
+    method: op.method,
+    headers,
+    credentials: 'same-origin',
+    body: op.body === undefined ? undefined : JSON.stringify(op.body),
+  });
+  const json: unknown = await res.json().catch(() => ({}));
+  return { status: res.status, json };
+}
+
+export interface KetQuaGhi {
+  // da_ghi: máy chủ nhận; da_xep: chưa có mạng/máy chủ bận, đã lưu trên máy chờ đồng bộ;
+  // xung_dot: giữ trong hàng đợi chờ người dùng chọn; loi: máy chủ từ chối, đã bỏ khỏi hàng đợi.
+  trangThai: 'da_ghi' | 'da_xep' | 'xung_dot' | 'loi' | 'can_dang_nhap';
+  phanHoi?: PhanHoi;
+}
+
+// Ghi bền vào hàng đợi TRƯỚC khi gửi (không mất dữ liệu nếu tab đóng giữa chừng), rồi thử gửi ngay.
+export async function ghiCoXepHang(
+  p: Pick<Op, 'method' | 'url' | 'body' | 'coSo' | 'nhan'>,
+): Promise<KetQuaGhi> {
+  const op = await hangDoi.xep(p);
+  baoDoi();
+  let phanHoi: PhanHoi | undefined;
+  const kq = await hangDoi.dongBo(async (o) => {
+    const r = await guiOp(o);
+    if (o.id === op.id) phanHoi = r;
+    return r;
+  });
+  baoDoi();
+  const con = (await hangDoi.danhSach()).find((o) => o.id === op.id);
+  if (!con) return { trangThai: 'da_ghi', phanHoi };
+  if (con.trangThai === 'xung_dot') return { trangThai: 'xung_dot', phanHoi };
+  if (con.trangThai === 'loi') {
+    await hangDoi.bo(op.id); // lỗi nghiệp vụ hiển thị tại chỗ, không để tồn trong hàng đợi
+    baoDoi();
+    return { trangThai: 'loi', phanHoi };
+  }
+  return { trangThai: kq.dungVi === 'dang_nhap' ? 'can_dang_nhap' : 'da_xep', phanHoi };
+}
+
+export async function dongBoNgay(): Promise<KetQuaDongBo> {
+  const kq = await hangDoi.dongBo(guiOp);
+  baoDoi();
+  return kq;
+}
+
+export async function xoaHangDoi(): Promise<void> {
+  await hangDoi.xoaHet();
+  baoDoi();
+}

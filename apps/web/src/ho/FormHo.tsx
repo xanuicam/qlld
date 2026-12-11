@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DANH_MUC, LOAI_BIEN_DONG, type HanhDongPhimTat } from '@qlld/shared';
-import { goiApi, thongBaoLoi } from '../api';
+import { goiApi, goiApiCoDuPhong, LoiApi, thongBaoLoi } from '../api';
+import { ghiCoXepHang } from '../offline/dong-bo';
 import { usePhimTatFormHo } from '../phim-tat';
 import type { DongHo } from './DanhSachHo';
 import type { MucDiaBan } from './loc';
@@ -35,16 +36,18 @@ export function FormHo(props: { id: string | null; diaBanGoc: string; quayLai: (
   const [tin, setTin] = useState('');
   const [dangLuu, setDangLuu] = useState(false);
   const kyNam = useRef(NAM_HIEN_TAI);
+  const suaLuc = useRef<string | undefined>(undefined);
+  const [daXep, setDaXep] = useState(false);
 
   useEffect(() => {
     // Kỳ nhập liệu cho hộ mới: kỳ đang mở gần nhất (API trả giảm dần theo năm).
-    goiApi<{ muc: { nam: number; trang_thai: string }[] }>('GET', '/api/ky')
+    goiApiCoDuPhong<{ muc: { nam: number; trang_thai: string }[] }>('/api/ky')
       .then((r) => {
         const mo = r.muc.find((k) => k.trang_thai === 'mo');
         if (mo) kyNam.current = mo.nam;
       })
       .catch((e) => setLoi(thongBaoLoi(e)));
-    goiApi<{ muc: MucDiaBan[] }>('GET', '/api/dia-ban')
+    goiApiCoDuPhong<{ muc: MucDiaBan[] }>('/api/dia-ban')
       .then((r) => {
         const t = r.muc.filter((d) => d.cap === 'thon');
         setThon(t);
@@ -62,6 +65,7 @@ export function FormHo(props: { id: string | null; diaBanGoc: string; quayLai: (
     goiApi<DongHo & { ky_nam: number }>('GET', `/api/ho/${id}`)
       .then((h) => {
         kyNam.current = h.ky_nam;
+        suaLuc.current = (h as { sua_luc?: string }).sua_luc;
         setF({
           ma_ho: h.ma_ho,
           dia_ban: h.dia_ban,
@@ -75,8 +79,11 @@ export function FormHo(props: { id: string | null; diaBanGoc: string; quayLai: (
       .catch((e) => setLoi(thongBaoLoi(e)));
   }, [id]);
 
-  const dat = (k: keyof TruongForm) => (e: { target: { value: string } }) =>
+  // Sửa nội dung sau khi đã xếp hàng đợi = một thao tác mới (cho phép lưu lại).
+  const dat = (k: keyof TruongForm) => (e: { target: { value: string } }) => {
     setF((c) => ({ ...c, [k]: e.target.value }));
+    setDaXep(false);
+  };
 
   const luu = useCallback(async () => {
     setLoi('');
@@ -91,16 +98,45 @@ export function FormHo(props: { id: string | null; diaBanGoc: string; quayLai: (
         dia_chi: f.dia_chi.trim(),
         loai_bien_dong: f.loai_bien_dong || null,
       };
-      if (id) {
-        await goiApi('PUT', `/api/ho/${id}`, chung);
-      } else {
-        const moi = await goiApi<{ id: string }>('POST', '/api/ho', {
-          ...chung,
-          dia_ban: f.dia_ban,
-          ky_nam: kyNam.current,
-        });
-        setId(moi.id);
+      const kq = await ghiCoXepHang(
+        id
+          ? {
+              method: 'PUT',
+              url: `/api/ho/${id}`,
+              body: chung,
+              coSo: suaLuc.current,
+              nhan: `Sửa hộ ${chung.ma_ho}`,
+            }
+          : {
+              method: 'POST',
+              url: '/api/ho',
+              body: { ...chung, dia_ban: f.dia_ban, ky_nam: kyNam.current },
+              nhan: `Thêm hộ ${chung.ma_ho}`,
+            },
+      );
+      if (kq.trangThai === 'da_xep') {
+        setDaXep(true);
+        setTin('Chưa có mạng: đã lưu tạm trên máy, sẽ tự đồng bộ khi có mạng.');
+        return;
       }
+      if (kq.trangThai === 'xung_dot') {
+        setLoi(
+          'Bản ghi đã được người khác sửa trước. Xem mục "Xung đột" ở đầu trang để chọn giữ bản máy chủ hoặc ghi đè.',
+        );
+        return;
+      }
+      if (kq.trangThai === 'can_dang_nhap') {
+        setLoi('Phiên đăng nhập đã hết, vui lòng đăng nhập lại; thay đổi vẫn được giữ trên máy.');
+        return;
+      }
+      if (kq.trangThai === 'loi') {
+        const ma = (kq.phanHoi?.json as { loi?: string } | undefined)?.loi ?? 'loi_khong_ro';
+        throw new LoiApi(kq.phanHoi?.status ?? 400, ma);
+      }
+      const ph = kq.phanHoi?.json as { id?: string; sua_luc?: string } | undefined;
+      if (ph?.id && !id) setId(ph.id);
+      if (ph?.sua_luc) suaLuc.current = ph.sua_luc;
+      setDaXep(false);
       setTin('Đã lưu.');
     } catch (e) {
       setLoi(thongBaoLoi(e));
@@ -203,7 +239,7 @@ export function FormHo(props: { id: string | null; diaBanGoc: string; quayLai: (
           <button type="button" onClick={props.quayLai}>
             Quay lại (F7)
           </button>
-          <button type="submit" disabled={dangLuu}>
+          <button type="submit" disabled={dangLuu || daXep}>
             Lưu (F8)
           </button>
           <button type="button" onClick={() => xuLyPhim('them_thanh_vien')}>

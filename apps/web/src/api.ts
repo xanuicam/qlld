@@ -1,3 +1,5 @@
+import type { NguoiDung } from '@qlld/shared';
+
 // Client API. Token CSRF được API giao qua fragment (#csrf=...) sau đăng nhập; chỉ giữ trong bộ nhớ,
 // không lưu localStorage/sessionStorage (giảm bề mặt bị XSS đánh cắp).
 let csrf = '';
@@ -9,6 +11,76 @@ export function docCsrfTuFragment(hash: string): string {
     return decodeURIComponent(m[1]);
   } catch {
     return '';
+  }
+}
+
+export const layCsrf = (): string => csrf;
+
+// Lấy lại token CSRF của phiên hiện tại (tải lại trang làm mất token trong bộ nhớ).
+export async function lamMoiCsrf(): Promise<void> {
+  const res = await fetch('/api/toi', { credentials: 'same-origin' });
+  if (!res.ok) return;
+  const j = (await res.json().catch(() => null)) as { csrf?: unknown } | null;
+  if (typeof j?.csrf === 'string') csrf = j.csrf;
+}
+
+// Thông tin người dùng lưu máy để mở lại ứng dụng khi ngoại tuyến (không chứa token/khoá; xoá khi đăng xuất).
+const KHOA_NGUOI = 'qlld-nguoi';
+const TIEN_TO_THAM_CHIEU = 'qlld-tham-chieu:';
+
+function docNguoiDaLuu(): NguoiDung | null {
+  try {
+    const t = JSON.parse(localStorage.getItem(KHOA_NGUOI) ?? 'null') as Record<
+      string,
+      unknown
+    > | null;
+    if (
+      t &&
+      typeof t['id'] === 'string' &&
+      typeof t['diaBan'] === 'string' &&
+      typeof t['vaiTro'] === 'string'
+    ) {
+      return { id: t['id'], diaBan: t['diaBan'], vaiTro: t['vaiTro'] as NguoiDung['vaiTro'] };
+    }
+  } catch {
+    /* dữ liệu hỏng: coi như không có */
+  }
+  return null;
+}
+
+export async function layNguoiHienTai(): Promise<{ nguoi: NguoiDung; ngoaiTuyen: boolean }> {
+  try {
+    const t = await goiApi<NguoiDung & { csrf?: string }>('GET', '/api/toi');
+    if (typeof t.csrf === 'string') csrf = t.csrf;
+    const nguoi: NguoiDung = { id: t.id, vaiTro: t.vaiTro, diaBan: t.diaBan };
+    localStorage.setItem(KHOA_NGUOI, JSON.stringify(nguoi));
+    return { nguoi, ngoaiTuyen: false };
+  } catch (e) {
+    if (e instanceof LoiApi) throw e; // máy chủ trả lời (vd. 401) thì không dùng bản lưu
+    const da = docNguoiDaLuu();
+    if (da) return { nguoi: da, ngoaiTuyen: true };
+    throw e;
+  }
+}
+
+// Dữ liệu tham chiếu không nhạy cảm (địa bàn, kỳ) lưu lại để biểu mẫu dùng được khi ngoại tuyến.
+export async function goiApiCoDuPhong<T>(duongDan: string): Promise<T> {
+  try {
+    const r = await goiApi<T>('GET', duongDan);
+    localStorage.setItem(TIEN_TO_THAM_CHIEU + duongDan, JSON.stringify(r));
+    return r;
+  } catch (e) {
+    if (e instanceof LoiApi) throw e;
+    const da = localStorage.getItem(TIEN_TO_THAM_CHIEU + duongDan);
+    if (da) return JSON.parse(da) as T;
+    throw e;
+  }
+}
+
+export function xoaDuLieuMay(): void {
+  localStorage.removeItem(KHOA_NGUOI);
+  for (const k of Object.keys(localStorage)) {
+    if (k.startsWith(TIEN_TO_THAM_CHIEU)) localStorage.removeItem(k);
   }
 }
 
@@ -56,6 +128,7 @@ const THONG_BAO: Record<string, string> = {
   dia_ban_khong_ton_tai: 'Địa bàn không tồn tại.',
   ho_da_xoa: 'Hộ đã bị xoá.',
   khong_co: 'Không tìm thấy dữ liệu.',
+  xung_dot: 'Bản ghi đã được người khác sửa, hãy tải lại rồi sửa tiếp.',
   qua_nhieu_yeu_cau: 'Thao tác quá nhanh, vui lòng thử lại sau ít giây.',
 };
 
