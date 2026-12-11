@@ -24,12 +24,13 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [x] ADR-0001 kiến trúc, ADR-0002 vỏ Android, THREAT_MODEL.md
 - [x] Nghiệm thu: CI xanh trên PR đầu tiên
 
-## Phase 2 - CSDL + xác thực + phân quyền [ ]
+## Phase 2 - CSDL + xác thực + phân quyền [x]
 
-- [ ] Migration schema `qlld` (địa bàn, kỳ nhập liệu, hộ, đối tượng, danh mục mã, nhật ký bất biến)
-- [ ] OIDC với id.xanuicam.vn, phiên cookie, CSRF, giới hạn tần suất
-- [ ] Ma trận quyền theo địa bàn (tỉnh/huyện/xã/thôn) ở `packages/shared`; mọi route có `canQuyen`
-- [ ] Nghiệm thu: test quyền theo địa bàn, nhật ký ghi mọi sửa/xoá
+- [x] Migration schema `qlld` (địa bàn, kỳ nhập liệu, hộ, đối tượng, danh mục mã, nhật ký bất biến)
+- [x] OIDC với id.xanuicam.vn, phiên cookie, CSRF, giới hạn tần suất
+- [x] Ma trận quyền theo địa bàn (tỉnh/huyện/xã/thôn) ở `packages/shared`; mọi route có `canQuyen`
+- [x] Nghiệm thu: test quyền theo địa bàn, nhật ký ghi mọi sửa/xoá
+- [ ] 👤 Nối hạ tầng thật (dời sang Phase 6): client OIDC `qlld` ở id.xanuicam.vn (phiếu XD), Supabase schema `qlld` + adapter `KhoPhien` Postgres, secret Worker
 
 ## Phase 3 - Danh mục + Hộ gia đình [ ]
 
