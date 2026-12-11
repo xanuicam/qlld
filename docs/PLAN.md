@@ -45,11 +45,12 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [x] 9 luật kiểm tra dữ liệu lỗi + sửa hàng loạt có xác nhận
 - [x] Sáp nhập/chuyển hộ giữa địa bàn, đánh lại mã hộ, cập nhật số sổ (giao dịch + nhật ký)
 
-## Phase 5 - Báo cáo + xuất dữ liệu [ ]
+## Phase 5 - Báo cáo + xuất dữ liệu [x]
 
-- [ ] Danh sách: có việc làm, thất nghiệp, không HĐKT, lao động nước ngoài
-- [ ] Biểu tổng hợp có sẵn + tuỳ biến, tổng hợp biến động, chỉ tiêu nông thôn mới
-- [ ] Xuất Excel/PDF theo mẫu Thông tư 01/2022/TT-BLĐTBXH, xuất sổ cấp thôn
+- [x] Danh sách: có việc làm, thất nghiệp, không HĐKT, lao động nước ngoài
+- [x] Biểu tổng hợp có sẵn + tuỳ biến, tổng hợp biến động, chỉ tiêu nông thôn mới
+- [x] Xuất Excel/PDF theo mẫu Thông tư 01/2022/TT-BLĐTBXH, xuất sổ cấp thôn
+- [ ] 👤 Cung cấp mẫu biểu chính thức Thông tư 01/2022/TT-BLĐTBXH (Excel) để ánh xạ cột 1-1 (hiện xuất theo cấu trúc chung, PDF bằng in của trình duyệt); xác nhận định nghĩa "lao động nước ngoài" (cột `lam_viec_nuoc_ngoai`/`nuoc_lam_viec` là giả định); ngưỡng đạt chỉ tiêu NTM
 
 ## Phase 6 - Giao diện website + trang chủ [ ]
 

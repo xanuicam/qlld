@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Db } from '@qlld/db';
 import type { NguoiDung } from '@qlld/shared';
+import { tuyenBaoCao } from './bao-cao';
 import { tuyenBienDong } from './bien-dong';
 import { tuyenDiaBan, tuyenKy } from './dia-ban';
 import { tuyenDoiTuong } from './doi-tuong';
@@ -78,6 +79,7 @@ export function taoApp(pt?: PhuThuoc) {
     bao.route('/doi-tuong', tuyenDoiTuong(pt.db));
     bao.route('/kiem-tra', tuyenKiemTra(pt.db));
     bao.route('/bien-dong', tuyenBienDong(pt.db));
+    bao.route('/bao-cao', tuyenBaoCao(pt.db));
   }
   app.route('/api', bao);
   // Route chưa định nghĩa trong /api cũng phải đăng nhập mới biết là 404.

@@ -16,6 +16,9 @@ export interface DoiTuongDuLieu {
   khong_hdkt: boolean;
   loai_that_nghiep: string | null;
   ly_do_khong_hdkt: string | null;
+  // Trường mở rộng (migration 0004); tuỳ chọn để dữ liệu cũ vẫn hợp lệ.
+  lam_viec_nuoc_ngoai?: boolean;
+  nuoc_lam_viec?: string | null;
 }
 
 // ---- 9 luật kiểm tra dữ liệu lỗi (khảo sát mẫu, mục "Kiểm tra dữ liệu lỗi") ----
@@ -72,6 +75,8 @@ export function loiRangBuoc(d: DoiTuongDuLieu): string | null {
   if (dem > 1) return 'trang_thai_lao_dong_xung_dot';
   if (!d.that_nghiep && d.loai_that_nghiep !== null) return 'loai_that_nghiep_chi_khi_that_nghiep';
   if (!d.khong_hdkt && d.ly_do_khong_hdkt !== null) return 'ly_do_chi_khi_khong_hdkt';
+  if (d.lam_viec_nuoc_ngoai && !d.co_viec_lam) return 'nuoc_ngoai_can_co_viec_lam';
+  if (!d.lam_viec_nuoc_ngoai && d.nuoc_lam_viec) return 'nuoc_lam_viec_chi_khi_nuoc_ngoai';
   return null;
 }
 
@@ -101,6 +106,8 @@ const doiTuongGoc = z.object({
   khong_hdkt: z.boolean(),
   loai_that_nghiep: danhMuc('loai_that_nghiep').nullable(),
   ly_do_khong_hdkt: danhMuc('ly_do_khong_hdkt').nullable(),
+  lam_viec_nuoc_ngoai: z.boolean(),
+  nuoc_lam_viec: z.string().trim().min(1).max(80).nullable(),
 });
 
 // Mặc định chỉ ở schema tạo (xem bài học: .partial() của zod áp default).
@@ -118,6 +125,8 @@ export const doiTuongTaoSchema = doiTuongGoc
     khong_hdkt: z.boolean().default(false),
     loai_that_nghiep: doiTuongGoc.shape.loai_that_nghiep.default(null),
     ly_do_khong_hdkt: doiTuongGoc.shape.ly_do_khong_hdkt.default(null),
+    lam_viec_nuoc_ngoai: z.boolean().default(false),
+    nuoc_lam_viec: doiTuongGoc.shape.nuoc_lam_viec.default(null),
   })
   .refine((d) => loiRangBuoc(d) === null, { message: 'rang_buoc_lao_dong' });
 export type DoiTuongTao = z.infer<typeof doiTuongTaoSchema>;
@@ -199,6 +208,10 @@ export function apDungSuaTheoLuat(
       // Trường phụ thuộc không còn đúng trạng thái thì xoá.
       if (!moi.that_nghiep) moi.loai_that_nghiep = null;
       if (!moi.khong_hdkt) moi.ly_do_khong_hdkt = null;
+      if (!moi.co_viec_lam) {
+        moi.lam_viec_nuoc_ngoai = false;
+        moi.nuoc_lam_viec = null;
+      }
     } else {
       (moi as unknown as Record<string, unknown>)[k] = v;
     }

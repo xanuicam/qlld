@@ -5,7 +5,7 @@ import type { NguoiDung } from '@qlld/shared';
 export async function ghiNhatKy(
   tx: Db,
   nguoi: NguoiDung,
-  bang: 'ho' | 'doi_tuong',
+  bang: 'ho' | 'doi_tuong' | 'bao_cao',
   hanhDong: string,
   banGhi: string,
   diaBan: string,

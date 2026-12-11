@@ -5,12 +5,14 @@ import { DanhSachHo } from './ho/DanhSachHo';
 import { FormHo } from './ho/FormHo';
 import { DanhSachDoiTuong } from './doi-tuong/DanhSachDoiTuong';
 import { KiemTra } from './kiem-tra/KiemTra';
+import { BaoCao } from './bao-cao/BaoCao';
 
 type Man =
   | { loai: 'danh-sach' }
   | { loai: 'form'; id: string | null }
   | { loai: 'doi-tuong' }
-  | { loai: 'kiem-tra' };
+  | { loai: 'kiem-tra' }
+  | { loai: 'bao-cao' };
 
 export function App() {
   const [nguoi, setNguoi] = useState<NguoiDung | null>(null);
@@ -69,6 +71,13 @@ export function App() {
           >
             Kiểm tra dữ liệu lỗi
           </button>
+          <button
+            type="button"
+            aria-current={man.loai === 'bao-cao' ? 'page' : undefined}
+            onClick={() => setMan({ loai: 'bao-cao' })}
+          >
+            Báo cáo
+          </button>
         </nav>
       )}
       <main>
@@ -82,6 +91,7 @@ export function App() {
         )}
         {nguoi && man.loai === 'doi-tuong' && <DanhSachDoiTuong />}
         {nguoi && man.loai === 'kiem-tra' && <KiemTra />}
+        {nguoi && man.loai === 'bao-cao' && <BaoCao />}
         {nguoi && man.loai === 'form' && (
           <FormHo
             key={man.id ?? 'moi'}

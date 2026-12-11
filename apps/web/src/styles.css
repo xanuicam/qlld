@@ -211,3 +211,61 @@ td.trong {
   background: var(--nhan);
   color: #fff;
 }
+
+.nut-lien-ket {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--nhan);
+  background: #fff;
+  color: var(--nhan);
+  border-radius: 6px;
+  text-decoration: none;
+}
+td.so {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tieu-de-in {
+  margin: 0.5rem 0.75rem;
+}
+fieldset.bo-loc {
+  margin: 0.5rem 0;
+}
+@media print {
+  .thanh-tren,
+  .menu,
+  .the-luat,
+  .thanh-tac-vu,
+  .bo-loc,
+  .phan-trang,
+  h2 {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  main {
+    max-width: none;
+    padding: 0;
+  }
+  .bang-cuon {
+    border: 0;
+    overflow: visible;
+  }
+  table {
+    min-width: 0;
+    font-size: 10pt;
+  }
+  th {
+    position: static;
+    background: #eee !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+}

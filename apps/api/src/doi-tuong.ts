@@ -44,6 +44,8 @@ const COT_GHI = [
   'khong_hdkt',
   'loai_that_nghiep',
   'ly_do_khong_hdkt',
+  'lam_viec_nuoc_ngoai',
+  'nuoc_lam_viec',
 ] as const;
 
 const SELECT_DT = `select d.*, h.dia_ban, h.ky_nam, h.da_xoa_luc as ho_da_xoa_luc
@@ -60,6 +62,8 @@ export const tachDuLieu = (d: DoiTuongDuLieu): DoiTuongDuLieu => ({
   khong_hdkt: d.khong_hdkt,
   loai_that_nghiep: d.loai_that_nghiep,
   ly_do_khong_hdkt: d.ly_do_khong_hdkt,
+  lam_viec_nuoc_ngoai: d.lam_viec_nuoc_ngoai === true,
+  nuoc_lam_viec: d.nuoc_lam_viec ?? null,
 });
 
 async function docJson(c: Context): Promise<unknown> {
