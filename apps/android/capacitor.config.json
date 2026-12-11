@@ -1,0 +1,14 @@
+{
+  "appId": "vn.xanuicam.qlld",
+  "appName": "QL lao động Núi Cấm",
+  "webDir": "../web/out",
+  "server": {
+    "url": "https://qlld.xanuicam.vn",
+    "cleartext": false,
+    "allowNavigation": ["qlld.xanuicam.vn", "id.xanuicam.vn"]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

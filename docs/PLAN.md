@@ -59,10 +59,11 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [x] Subdomain `qlld.xanuicam.vn` (Pages + DNS), xem lại cổng deploy
 - [ ] 👤 Triển khai thật `qlld.xanuicam.vn`: tạo Environment `production` + secret Cloudflare (xem `docs/TRIEN-KHAI.md`), ảnh/video giới thiệu (khai ở `apps/web/public/gioi-thieu.json`), client OIDC + Supabase
 
-## Phase 7 - PWA + vỏ Android [ ]
+## Phase 7 - PWA + vỏ Android [x]
 
-- [ ] PWA offline-first cho nhập liệu, đồng bộ khi có mạng, xung đột có quy tắc
-- [ ] Vỏ Android ký, thử bằng adb; hồ sơ Google Play (tên, mã gói, chính sách dữ liệu, Data safety) điền chính xác
+- [x] PWA offline-first cho nhập liệu, đồng bộ khi có mạng, xung đột có quy tắc
+- [x] Vỏ Android (Capacitor, `apps/android`): build debug không ký đạt (APK 4,6 MB, gói `vn.xanuicam.qlld`, chỉ quyền INTERNET); job CI `android-debug`
+- [ ] 👤 Ký bản phát hành bằng khoá của chủ dự án (ngoài repo), thử bằng adb/emulator sau khi `qlld.xanuicam.vn` chạy (Phase 8), hồ sơ Google Play + Data safety (Phase 9)
 
 ## Phase 8 - Kiểm thử toàn diện bằng agent (phiên mới) [ ]
 

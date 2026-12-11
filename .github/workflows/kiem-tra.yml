@@ -30,6 +30,29 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # Chỉ build bản debug KHÔNG ký (ADR-0002): khoá ký phát hành do chủ dự án giữ ngoài repo.
+  android-debug:
+    name: Build Android (debug, không ký)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run build --workspace=@qlld/web
+      - name: Đồng bộ và build APK debug
+        working-directory: apps/android
+        run: |
+          npx cap sync android
+          cd android
+          ./gradlew assembleDebug --no-daemon
+
   bao-mat:
     name: Quét bí mật và dữ liệu cá nhân trong lịch sử Git
     runs-on: ubuntu-latest
