@@ -1,21 +1,21 @@
 # Rà bảo mật trước triển khai (12/12/2026)
 
-Phạm vi: mã nguồn trên `main`, đối chiếu theo nhóm của OWASP ASVS. Đây là tự rà, không phải chứng nhận. Các mục cần máy chủ thật ghi ở cuối.
+Phạm vi: mã nguồn trên `main` sau PR #13, đối chiếu theo nhóm của OWASP ASVS. Đây là tự rà, không phải chứng nhận. Các mục cần máy chủ thật ghi ở cuối.
 
 ## Đối chiếu theo nhóm ASVS
 
-| Nhóm                 | Kết quả  | Bằng chứng                                                                                                                                                      |
-| -------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mã hoá đầu ra, tiêm  | Đạt      | SQL tham số hoá, phần ghép chuỗi chỉ là hằng trong mã; React tự thoát, không dùng `innerHTML`; Excel ghi `inlineStr` nên không thành công thức                  |
-| Kiểm dữ liệu vào     | Đạt      | Schema `zod` ở mọi tuyến ghi; thao tác hàng loạt tối đa 200 id; thân yêu cầu tối đa 256 KB                                                                      |
-| Giao diện web        | Đạt      | CSP `default-src 'none'`, `script-src 'self'`; `frame-ancestors 'none'`; HSTS; `nosniff`; chống CSRF bằng token và `SameSite=Strict`                            |
-| Xác thực             | Đạt\*    | OIDC Authorization Code + PKCE S256, `state`, `nonce`, kiểm `iss`/`aud`/chữ ký; chưa gọi được IdP thật                                                          |
-| Quản lý phiên        | Một phần | Mã phiên 256 bit, CSDL chỉ lưu băm, cookie `__Host-`, hạn 8 giờ, đăng xuất xoá ở máy chủ. Thiếu: đổi hoặc thu hồi quyền ở IdP chỉ có hiệu lực khi phiên hết hạn |
-| Phân quyền           | Đạt      | Mặc định từ chối; `canQuyen` theo vai trò và địa bàn ở máy chủ cho từng bản ghi; ẩn nút chỉ để dễ dùng                                                          |
-| Mật mã, truyền thông | Đạt      | Web Crypto; bắt buộc TLS tới CSDL. Chế độ `require` mã hoá nhưng không xác minh chứng chỉ máy chủ: xem việc còn lại                                             |
-| Ghi log, xử lý lỗi   | Đạt      | Nhật ký chỉ thêm, có trigger chặn sửa/xoá; lỗi máy chủ chỉ ghi loại và mã, không ghi nội dung                                                                   |
-| Bảo vệ dữ liệu       | Đạt      | `no-store` cho phản hồi API; xuất Excel chỉ vai trò quản lý và có nhật ký; dữ liệu chờ đồng bộ xoá khi đăng xuất; Android tắt sao lưu                           |
-| Cấu hình, phụ thuộc  | Đạt      | Action ghim SHA; `npm audit` 0 lỗ hổng; vai trò CSDL `qlld_app` tối thiểu quyền; quét bí mật và dữ liệu cá nhân toàn lịch sử                                    |
+| Nhóm                 | Kết quả  | Bằng chứng                                                                                                                                                                                                                                       |
+| -------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Mã hoá đầu ra, tiêm  | Đạt      | SQL tham số hoá, phần ghép chuỗi chỉ là hằng trong mã; React tự thoát, không dùng `innerHTML`; Excel ghi `inlineStr` nên không thành công thức                                                                                                   |
+| Kiểm dữ liệu vào     | Đạt      | Schema `zod` ở mọi tuyến ghi; thao tác hàng loạt tối đa 200 id; thân yêu cầu tối đa 256 KB                                                                                                                                                       |
+| Giao diện web        | Đạt      | CSP `default-src 'none'`, `script-src 'self'`; `frame-ancestors 'none'`; HSTS; `nosniff`; chống CSRF bằng token và `SameSite=Strict`                                                                                                             |
+| Xác thực             | Đạt\*    | OIDC Authorization Code + PKCE S256, `state`, `nonce`, kiểm `iss`/`aud`/chữ ký; chưa gọi được IdP thật                                                                                                                                           |
+| Quản lý phiên        | Một phần | Mã phiên 256 bit, CSDL chỉ lưu băm, cookie `__Host-`, hạn 8 giờ, đăng xuất xoá ở máy chủ. Thiếu: đổi hoặc thu hồi quyền ở IdP chỉ có hiệu lực khi phiên hết hạn                                                                                  |
+| Phân quyền           | Đạt      | Mặc định từ chối; `canQuyen` theo vai trò và địa bàn ở máy chủ cho từng bản ghi; ẩn nút chỉ để dễ dùng                                                                                                                                           |
+| Mật mã, truyền thông | Đạt      | Web Crypto; bắt buộc TLS tới CSDL. Chế độ `require` mã hoá nhưng không xác minh chứng chỉ máy chủ: xem việc còn lại                                                                                                                              |
+| Ghi log, xử lý lỗi   | Đạt      | Nhật ký chỉ thêm, có trigger chặn sửa/xoá; lỗi máy chủ chỉ ghi loại và mã, không ghi nội dung                                                                                                                                                    |
+| Bảo vệ dữ liệu       | Đạt      | `no-store` cho phản hồi API (trừ thống kê tổng hợp trang chủ: `private, no-cache`, không có dữ liệu từng người); xuất Excel và lấy cả sổ thôn chỉ vai trò quản lý và đều ghi nhật ký; dữ liệu chờ đồng bộ xoá khi đăng xuất; Android tắt sao lưu |
+| Cấu hình, phụ thuộc  | Đạt      | Action ghim SHA; `npm audit` 0 lỗ hổng; vai trò CSDL `qlld_app` tối thiểu quyền; quét bí mật và dữ liệu cá nhân toàn lịch sử                                                                                                                     |
 
 ## Bảo vệ dữ liệu cá nhân
 
