@@ -49,7 +49,14 @@ async function buoc(ten, fn) {
 const dung = (dk, loi) => {
   if (!dk) throw new Error(loi);
 };
-const nguoi = (id, ho_ten) => ({ id, ho_id: id, ho_ten, ma_ho: 'H1', so_so: 1, ho_ten_chu_ho: 'C' });
+const nguoi = (id, ho_ten) => ({
+  id,
+  ho_id: id,
+  ho_ten,
+  ma_ho: 'H1',
+  so_so: 1,
+  ho_ten_chu_ho: 'C',
+});
 
 await buoc('báo cáo: kết quả chậm của mục trước không đè mục sau', async () => {
   const { p, dong } = await mo('quan_ly', (u) => {
@@ -129,23 +136,26 @@ await buoc('đối tượng: kết quả tìm trước về muộn không đè l
   await dong();
 });
 
-await buoc('trang chủ: lỗi tạm thời tự hết khi máy chủ trả 304; chưa có số liệu thì không vẽ', async () => {
-  let lan = 0;
-  const { p, dong } = await mo('xem', (u) => {
-    if (!u.pathname.endsWith('/trang-chu')) return undefined;
-    lan++;
-    if (lan === 1) return { tre: 500, dau: { etag: '"a"' }, than: { ky_nam: 2026, so_ho: 7 } };
-    return lan === 2 ? { ma: 500 } : { ma: 304 };
-  });
-  dung((await p.locator('.bieu-do').count()) === 0, 'vẽ biểu đồ khi chưa có số liệu');
-  await p.locator('.bieu-do').first().waitFor();
-  const hien = () => p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await hien();
-  await p.getByRole('alert').waitFor();
-  await hien();
-  await p.getByRole('alert').waitFor({ state: 'detached' });
-  await dong();
-});
+await buoc(
+  'trang chủ: lỗi tạm thời tự hết khi máy chủ trả 304; chưa có số liệu thì không vẽ',
+  async () => {
+    let lan = 0;
+    const { p, dong } = await mo('xem', (u) => {
+      if (!u.pathname.endsWith('/trang-chu')) return undefined;
+      lan++;
+      if (lan === 1) return { tre: 500, dau: { etag: '"a"' }, than: { ky_nam: 2026, so_ho: 7 } };
+      return lan === 2 ? { ma: 500 } : { ma: 304 };
+    });
+    dung((await p.locator('.bieu-do').count()) === 0, 'vẽ biểu đồ khi chưa có số liệu');
+    await p.locator('.bieu-do').first().waitFor();
+    const hien = () => p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await hien();
+    await p.getByRole('alert').waitFor();
+    await hien();
+    await p.getByRole('alert').waitFor({ state: 'detached' });
+    await dong();
+  },
+);
 
 await buoc('vai trò xem: không thấy chức năng mình không có quyền', async () => {
   const { p, dong } = await mo('xem', () => undefined);
