@@ -141,3 +141,46 @@ describe('dữ liệu cá nhân trong phản hồi', () => {
     expect((await goi(h, 'GET', url)).status).toBe(200);
   });
 });
+
+describe('bản ghi đã xoá, xoá theo phiên bản, múi giờ báo cáo', () => {
+  it('xoá với phiên bản cũ bị từ chối; bản đã xoá chỉ người khôi phục được mới xem', async () => {
+    const { dangNhapGia, goi } = await dungMoiTruong();
+    const h = await dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/TB/NC' });
+    const hXem = await dangNhapGia({ id: 'xem', vaiTro: 'xem', diaBan: 'AG/TB/NC' });
+    type Ban = { id: string; sua_luc: string };
+    const ho = await json<Ban>(await goi(h, 'POST', '/api/ho', hoMau()));
+    const tv = await json<Ban>(
+      await goi(h, 'POST', '/api/doi-tuong', { ho_id: ho.id, ho_ten: 'Người thử' }),
+    );
+    for (const [url, ban] of [
+      [`/api/doi-tuong/${tv.id}`, tv],
+      [`/api/ho/${ho.id}`, ho],
+    ] as const) {
+      const cu = new Date(Date.parse(ban.sua_luc) - 1000).toISOString();
+      expect((await goi({ ...h, 'x-co-so-sua-luc': cu }, 'DELETE', url)).status).toBe(409);
+      expect((await goi(hXem, 'GET', url)).status).toBe(200);
+      const dung = { ...h, 'x-co-so-sua-luc': ban.sua_luc };
+      expect((await goi(dung, 'DELETE', url)).status).toBe(200);
+      expect((await goi(hXem, 'GET', url)).status).toBe(404);
+      expect((await goi(h, 'GET', url)).status).toBe(200);
+    }
+  });
+
+  it('biến động tính ngày, tháng theo giờ Việt Nam', async () => {
+    const { db, dangNhapGia, goi } = await dungMoiTruong();
+    const h = await dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/TB/NC' });
+    // 1 giờ 30 sáng 01/04 ở Việt Nam = 18 giờ 30 ngày 31/03 UTC.
+    await db.query(
+      `insert into qlld.nhat_ky(luc, nguoi_dung, hanh_dong, bang, ban_ghi, dia_ban)
+       values ('2026-03-31T18:30:00Z', 'ql', 'sua', 'ho', 'x', 'AG/TB/NC/T1')`,
+    );
+    const lay = async (tu: string, den: string) =>
+      (
+        await json<{ muc: { thang: string }[] }>(
+          await goi(h, 'GET', `/api/bao-cao/bien-dong?tu=${tu}&den=${den}`),
+        )
+      ).muc.map((m) => m.thang);
+    expect(await lay('2026-04-01', '2026-04-01')).toEqual(['2026-04']);
+    expect(await lay('2026-03-01', '2026-03-31')).toEqual([]);
+  });
+});

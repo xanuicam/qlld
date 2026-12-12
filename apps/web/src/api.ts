@@ -129,13 +129,18 @@ export async function goiApi<T>(
   method: string,
   duongDan: string,
   body?: unknown,
-  // Tải nền đặt false: hết phiên thì chỉ báo, không chuyển trang làm mất nội dung đang nhập.
-  tuChuyenDangNhap = true,
+  tuyChon: {
+    // Tải nền đặt true: hết phiên thì chỉ báo, không chuyển trang làm mất nội dung đang nhập.
+    nen?: boolean;
+    // Phiên bản bản ghi người dùng đang thấy: đã bị người khác sửa thì máy chủ trả xung_dot thay vì làm.
+    coSo?: string;
+  } = {},
 ): Promise<T> {
   const gui = () => {
     const headers: Record<string, string> = {};
     if (body !== undefined) headers['content-type'] = 'application/json';
     if (method !== 'GET') {
+      if (tuyChon.coSo) headers['x-co-so-sua-luc'] = tuyChon.coSo;
       headers['x-csrf-token'] = csrf;
       if (nguoiTab !== null) headers['x-nguoi-tao'] = encodeURIComponent(nguoiTab);
     }
@@ -156,7 +161,7 @@ export async function goiApi<T>(
     if (tuChoi.loi === 'csrf_khong_hop_le' && (await lamMoiCsrf()) === 200) res = await gui();
   }
   if (res.status === 401) {
-    if (tuChuyenDangNhap) window.location.href = '/api/dang-nhap';
+    if (!tuyChon.nen) window.location.href = '/api/dang-nhap';
     throw new LoiApi(401, 'chua_dang_nhap');
   }
   const j = (await res.json().catch(() => ({}))) as { loi?: string };
