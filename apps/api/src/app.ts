@@ -1,15 +1,25 @@
 import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
+import type { Db } from '@qlld/db';
 import type { NguoiDung } from '@qlld/shared';
+import { chongTrung } from './chong-trung';
+import { tuyenBaoCao } from './bao-cao';
+import { tuyenBienDong } from './bien-dong';
+import { tuyenDiaBan, tuyenKy } from './dia-ban';
+import { tuyenDoiTuong } from './doi-tuong';
+import { tuyenKiemTra } from './kiem-tra';
+import { tuyenThongKe } from './thong-ke';
+import { tuyenHo } from './ho';
 import { gioiHanTanSuat, type KhoDem } from './gioi-han';
 import { batDauDangNhap, hoanTatDangNhap, type CauHinhOidc, type ThanhPhanOidc } from './oidc';
-import { huyPhien, taoPhien, xacThuc, type KhoPhien } from './phien';
+import { huyPhien, taoPhien, xacThuc, type BanGhiPhien, type KhoPhien } from './phien';
 
 export interface PhuThuoc {
   oidc: CauHinhOidc;
   thanhPhanOidc: ThanhPhanOidc;
   khoPhien: KhoPhien;
   khoDem: KhoDem;
+  db?: Db;
   bay?: () => number;
 }
 
@@ -57,13 +67,29 @@ export function taoApp(pt?: PhuThuoc) {
     return c.redirect(`/#csrf=${encodeURIComponent(csrf)}`, 302);
   });
 
-  const bao = new Hono<{ Variables: { nguoi: NguoiDung } }>();
+  const bao = new Hono<{ Variables: { nguoi: NguoiDung; phien: BanGhiPhien } }>();
   bao.use('*', gioiHanChung, xacThuc(pt.khoPhien, bay));
-  bao.get('/toi', (c) => c.json(c.get('nguoi')));
+  // Trả cả token CSRF của phiên: client mất token khi tải lại trang. An toàn vì là GET cùng nguồn gốc, cookie SameSite=Strict
+  // và không có CORS nên trang khác không đọc được phản hồi; không cache.
+  bao.get('/toi', (c) => {
+    c.header('cache-control', 'no-store');
+    return c.json({ ...c.get('nguoi'), csrf: c.get('phien').csrf });
+  });
   bao.post('/dang-xuat', async (c) => {
     await huyPhien(c, pt.khoPhien);
     return c.json({ ok: true });
   });
+  if (pt.db) {
+    bao.use('*', chongTrung(pt.db));
+    bao.route('/ho', tuyenHo(pt.db));
+    bao.route('/dia-ban', tuyenDiaBan(pt.db));
+    bao.route('/ky', tuyenKy(pt.db));
+    bao.route('/doi-tuong', tuyenDoiTuong(pt.db));
+    bao.route('/kiem-tra', tuyenKiemTra(pt.db));
+    bao.route('/bien-dong', tuyenBienDong(pt.db));
+    bao.route('/bao-cao', tuyenBaoCao(pt.db));
+    bao.route('/thong-ke', tuyenThongKe(pt.db));
+  }
   app.route('/api', bao);
   // Route chưa định nghĩa trong /api cũng phải đăng nhập mới biết là 404.
   app.all('/api/*', gioiHanChung, xacThuc(pt.khoPhien, bay), (c) =>

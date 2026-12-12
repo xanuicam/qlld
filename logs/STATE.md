@@ -1,5 +1,5 @@
 # STATE - qlld
 
-- Phase 0, 1, 2 XONG (12/12/2026). Phase 2 = phần mã thuần: migration `0001_khoi_tao.sql` (kiểm bằng PGlite), ma trận quyền `packages/shared/src/quyen.ts`, OIDC+PKCE, phiên cookie `__Host-`, CSRF, giới hạn tần suất, `canQuyenRoute`. 25 test xanh.
-- Bước tiếp: Phase 3 (Danh mục + Hộ gia đình): nạp danh mục từ `docs/DAC-TA/KHAO-SAT-MAU.md`, CRUD hộ qua repository trên PGlite trước, gắn `canQuyenRoute` + nhật ký.
-- Việc chờ chủ dự án 👤: (1) gộp PR Phase 2 (PR #1 đã gộp); (2) bật bảo vệ nhánh main; (3) client OIDC `qlld` (phiếu XD ở repo ubnd), Supabase, secret Worker - chặn nối thật, không chặn Phase 3 (làm trên PGlite).
+- Phase 0-7 XONG (12/12/2026). Phase 7: hàng đợi ghi offline (IndexedDB, `apps/web/src/offline/*`), `Idempotency-Key` (migration 0005 + `chong-trung.ts`), phát hiện xung đột bằng `x-co-so-sua-luc` (máy chủ thắng, người dùng chọn), `/api/toi` trả CSRF (sửa lỗi mất token khi tải lại trang), service worker không chạm `/api/*` (có test), manifest + biểu tượng PNG, vỏ Android Capacitor (`apps/android`, APK debug build được bằng JDK 21), ADR-0002 bổ sung. 113 test xanh.
+- Bước tiếp: Phase 8 (kiểm thử toàn diện bằng agent, PHIÊN MỚI): cần `qlld.xanuicam.vn` đã chạy (hoặc `wrangler dev` + Postgres) để điều khiển trình duyệt + adb. Máy có KVM, system-image x86_64, chưa có AVD; JDK 21 ở `~/tools/jdk-21` (đặt `JAVA_HOME` khi build Android).
+- Việc chờ chủ dự án 👤: (1) gộp PR theo thứ tự #3, #4, #5 và PR Phase 5, 6, 7 (xếp chồng); (2) bảo vệ nhánh main; (3) client OIDC + Supabase + secret Worker + Environment production; (4) tên nhóm công việc + loại biến động; (5) mẫu biểu TT 01/2022, định nghĩa lao động nước ngoài, ngưỡng NTM; (6) ảnh/video giới thiệu; (7) khoá ký Android + hồ sơ Google Play.

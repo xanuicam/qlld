@@ -1,4 +1,42 @@
-import { defineConfig } from 'vite';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig({ plugins: [react()], build: { outDir: 'out' } });
+// Sinh out/sw.js từ sw/sw.template.js: danh sách tệp vỏ ứng dụng + phiên bản = băm nội dung (đổi bản => cache mới).
+const KHONG_LUU = new Set(['/sw.js', '/_headers', '/gioi-thieu.json']);
+
+function duyet(thuMuc: string): string[] {
+  return readdirSync(thuMuc).flatMap((t) => {
+    const d = join(thuMuc, t);
+    return statSync(d).isDirectory() ? duyet(d) : [d];
+  });
+}
+
+function serviceWorker(): Plugin {
+  let outDir = 'out';
+  return {
+    name: 'qlld-service-worker',
+    apply: 'build',
+    configResolved(c) {
+      outDir = join(c.root, c.build.outDir);
+    },
+    closeBundle() {
+      const tep = duyet(outDir)
+        .map((d) => '/' + relative(outDir, d).split(sep).join('/'))
+        .filter((u) => !KHONG_LUU.has(u) && !u.endsWith('.map'));
+      const bam = createHash('sha256');
+      for (const u of tep.slice().sort()) bam.update(u).update(readFileSync(join(outDir, u)));
+      const mau = readFileSync(join(import.meta.dirname, 'sw', 'sw.template.js'), 'utf8');
+      writeFileSync(
+        join(outDir, 'sw.js'),
+        mau
+          .replace('__PHIEN_BAN__', bam.digest('hex').slice(0, 12))
+          .replace('__DANH_SACH__', JSON.stringify(['/'].concat(tep))),
+      );
+    },
+  };
+}
+
+export default defineConfig({ plugins: [react(), serviceWorker()], build: { outDir: 'out' } });

@@ -10,6 +10,10 @@ export default tseslint.config(
       '**/out/**',
       '**/coverage/**',
       'packages/db/src/migrations/**',
+      // Template sinh mã lúc build (chứa placeholder __DANH_SACH__); hành vi được kiểm bằng apps/web/src/sw.test.ts.
+      'apps/web/sw/sw.template.js',
+      // Dự án native sinh bởi Capacitor (Gradle/Java/web copy): không thuộc phạm vi lint JS.
+      'apps/android/android/**',
     ],
   },
   js.configs.recommended,

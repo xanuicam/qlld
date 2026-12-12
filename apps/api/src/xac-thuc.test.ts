@@ -127,7 +127,13 @@ describe('phiên + CSRF', () => {
     const { r2, phien } = await dangNhap(app);
     const csrf = decodeURIComponent(r2.headers.get('location')!.split('csrf=')[1]!);
     const toi = await app.request('/api/toi', { headers: { cookie: phien! } });
-    expect(await toi.json()).toEqual({ id: 'u1', vaiTro: 'quan_ly', diaBan: 'AG/TB/NC' });
+    expect(await toi.json()).toEqual({
+      id: 'u1',
+      vaiTro: 'quan_ly',
+      diaBan: 'AG/TB/NC',
+      csrf, // lấy lại token sau khi tải lại trang
+    });
+    expect(toi.headers.get('cache-control')).toBe('no-store');
     const thieu = await app.request('/api/dang-xuat', {
       method: 'POST',
       headers: { cookie: phien! },

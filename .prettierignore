@@ -4,3 +4,4 @@ out
 coverage
 package-lock.json
 packages/db/src/migrations
+apps/android/android

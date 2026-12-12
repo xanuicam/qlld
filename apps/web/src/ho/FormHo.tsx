@@ -1,0 +1,255 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { DANH_MUC, LOAI_BIEN_DONG, type HanhDongPhimTat } from '@qlld/shared';
+import { goiApi, goiApiCoDuPhong, LoiApi, thongBaoLoi } from '../api';
+import { ghiCoXepHang } from '../offline/dong-bo';
+import { usePhimTatFormHo } from '../phim-tat';
+import type { DongHo } from './DanhSachHo';
+import type { MucDiaBan } from './loc';
+
+interface TruongForm {
+  ma_ho: string;
+  dia_ban: string;
+  so_so: string;
+  loai_ho: string;
+  ho_ten_chu_ho: string;
+  dia_chi: string;
+  loai_bien_dong: string;
+}
+
+const NAM_HIEN_TAI = new Date().getFullYear();
+
+const trong = (dia_ban: string): TruongForm => ({
+  ma_ho: '',
+  dia_ban,
+  so_so: '1',
+  loai_ho: 'HK',
+  ho_ten_chu_ho: '',
+  dia_chi: '',
+  loai_bien_dong: '',
+});
+
+export function FormHo(props: { id: string | null; diaBanGoc: string; quayLai: () => void }) {
+  const [id, setId] = useState(props.id);
+  const [f, setF] = useState<TruongForm>(trong(props.diaBanGoc));
+  const [thon, setThon] = useState<MucDiaBan[]>([]);
+  const [loi, setLoi] = useState('');
+  const [tin, setTin] = useState('');
+  const [dangLuu, setDangLuu] = useState(false);
+  const kyNam = useRef(NAM_HIEN_TAI);
+  const suaLuc = useRef<string | undefined>(undefined);
+  const [daXep, setDaXep] = useState(false);
+
+  useEffect(() => {
+    // Kỳ nhập liệu cho hộ mới: kỳ đang mở gần nhất (API trả giảm dần theo năm).
+    goiApiCoDuPhong<{ muc: { nam: number; trang_thai: string }[] }>('/api/ky')
+      .then((r) => {
+        const mo = r.muc.find((k) => k.trang_thai === 'mo');
+        if (mo) kyNam.current = mo.nam;
+      })
+      .catch((e) => setLoi(thongBaoLoi(e)));
+    goiApiCoDuPhong<{ muc: MucDiaBan[] }>('/api/dia-ban')
+      .then((r) => {
+        const t = r.muc.filter((d) => d.cap === 'thon');
+        setThon(t);
+        setF((c) =>
+          c.dia_ban && t.some((d) => d.duong_dan === c.dia_ban)
+            ? c
+            : { ...c, dia_ban: t[0]?.duong_dan ?? '' },
+        );
+      })
+      .catch((e) => setLoi(thongBaoLoi(e)));
+  }, []);
+
+  useEffect(() => {
+    if (!id) return;
+    goiApi<DongHo & { ky_nam: number }>('GET', `/api/ho/${id}`)
+      .then((h) => {
+        kyNam.current = h.ky_nam;
+        suaLuc.current = (h as { sua_luc?: string }).sua_luc;
+        setF({
+          ma_ho: h.ma_ho,
+          dia_ban: h.dia_ban,
+          so_so: String(h.so_so),
+          loai_ho: h.loai_ho,
+          ho_ten_chu_ho: h.ho_ten_chu_ho,
+          dia_chi: h.dia_chi,
+          loai_bien_dong: h.loai_bien_dong ?? '',
+        });
+      })
+      .catch((e) => setLoi(thongBaoLoi(e)));
+  }, [id]);
+
+  // Sửa nội dung sau khi đã xếp hàng đợi = một thao tác mới (cho phép lưu lại).
+  const dat = (k: keyof TruongForm) => (e: { target: { value: string } }) => {
+    setF((c) => ({ ...c, [k]: e.target.value }));
+    setDaXep(false);
+  };
+
+  const luu = useCallback(async () => {
+    setLoi('');
+    setTin('');
+    setDangLuu(true);
+    try {
+      const chung = {
+        ma_ho: f.ma_ho.trim(),
+        so_so: Number(f.so_so),
+        loai_ho: f.loai_ho,
+        ho_ten_chu_ho: f.ho_ten_chu_ho.trim(),
+        dia_chi: f.dia_chi.trim(),
+        loai_bien_dong: f.loai_bien_dong || null,
+      };
+      const kq = await ghiCoXepHang(
+        id
+          ? {
+              method: 'PUT',
+              url: `/api/ho/${id}`,
+              body: chung,
+              coSo: suaLuc.current,
+              nhan: `Sửa hộ ${chung.ma_ho}`,
+            }
+          : {
+              method: 'POST',
+              url: '/api/ho',
+              body: { ...chung, dia_ban: f.dia_ban, ky_nam: kyNam.current },
+              nhan: `Thêm hộ ${chung.ma_ho}`,
+            },
+      );
+      if (kq.trangThai === 'da_xep') {
+        setDaXep(true);
+        setTin('Chưa có mạng: đã lưu tạm trên máy, sẽ tự đồng bộ khi có mạng.');
+        return;
+      }
+      if (kq.trangThai === 'xung_dot') {
+        setLoi(
+          'Bản ghi đã được người khác sửa trước. Xem mục "Xung đột" ở đầu trang để chọn giữ bản máy chủ hoặc ghi đè.',
+        );
+        return;
+      }
+      if (kq.trangThai === 'can_dang_nhap') {
+        setLoi('Phiên đăng nhập đã hết, vui lòng đăng nhập lại; thay đổi vẫn được giữ trên máy.');
+        return;
+      }
+      if (kq.trangThai === 'loi') {
+        const ma = (kq.phanHoi?.json as { loi?: string } | undefined)?.loi ?? 'loi_khong_ro';
+        throw new LoiApi(kq.phanHoi?.status ?? 400, ma);
+      }
+      const ph = kq.phanHoi?.json as { id?: string; sua_luc?: string } | undefined;
+      if (ph?.id && !id) setId(ph.id);
+      if (ph?.sua_luc) suaLuc.current = ph.sua_luc;
+      setDaXep(false);
+      setTin('Đã lưu.');
+    } catch (e) {
+      setLoi(thongBaoLoi(e));
+    } finally {
+      setDangLuu(false);
+    }
+  }, [f, id]);
+
+  const xuLyPhim = useCallback(
+    (h: HanhDongPhimTat) => {
+      if (h === 'quay_lai') props.quayLai();
+      else if (h === 'luu') void luu();
+      else if (h === 'them_ho_moi') {
+        setId(null);
+        setF(trong(f.dia_ban));
+        setTin('');
+        setLoi('');
+      } else setTin('Quản lý thành viên của hộ sẽ có ở Phase 4 (đối tượng/nhân khẩu).');
+    },
+    [props, luu, f.dia_ban],
+  );
+  usePhimTatFormHo(xuLyPhim);
+
+  return (
+    <section aria-labelledby="tieu-de-form">
+      <h2 id="tieu-de-form">{id ? 'Sửa hộ gia đình' : 'Thêm hộ gia đình'}</h2>
+      <form
+        className="form-ho"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void luu();
+        }}
+      >
+        <label>
+          Thôn/Khóm/Tổ
+          <select value={f.dia_ban} onChange={dat('dia_ban')} disabled={!!id} required>
+            {thon.map((d) => (
+              <option key={d.duong_dan} value={d.duong_dan}>
+                {d.ten}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Mã hộ
+          <input value={f.ma_ho} onChange={dat('ma_ho')} maxLength={30} required />
+        </label>
+        <label>
+          Số sổ
+          <select value={f.so_so} onChange={dat('so_so')}>
+            {Array.from({ length: 30 }, (_, i) => String(i + 1)).map((n) => (
+              <option key={n} value={n}>
+                {n.padStart(2, '0')}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Loại hộ
+          <select value={f.loai_ho} onChange={dat('loai_ho')}>
+            {DANH_MUC.loai_ho.map((m) => (
+              <option key={m.ma} value={m.ma}>
+                {m.ma} - {m.ten}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="rong">
+          Họ tên chủ hộ
+          <input value={f.ho_ten_chu_ho} onChange={dat('ho_ten_chu_ho')} maxLength={120} required />
+        </label>
+        <label className="rong">
+          Địa chỉ
+          <input value={f.dia_chi} onChange={dat('dia_chi')} maxLength={300} />
+        </label>
+        <label>
+          Loại biến động
+          <select value={f.loai_bien_dong} onChange={dat('loai_bien_dong')}>
+            <option value="">Không</option>
+            {LOAI_BIEN_DONG.map((b) => (
+              <option key={b} value={b}>
+                {b}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        {loi && (
+          <p role="alert" className="loi rong">
+            {loi}
+          </p>
+        )}
+        {tin && (
+          <p role="status" className="tin rong">
+            {tin}
+          </p>
+        )}
+
+        <div className="thanh-tac-vu rong">
+          <button type="button" onClick={props.quayLai}>
+            Quay lại (F7)
+          </button>
+          <button type="submit" disabled={dangLuu || daXep}>
+            Lưu (F8)
+          </button>
+          <button type="button" onClick={() => xuLyPhim('them_thanh_vien')}>
+            Thêm thành viên (F9)
+          </button>
+          <button type="button" onClick={() => xuLyPhim('them_ho_moi')}>
+            Thêm hộ mới (F10)
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}

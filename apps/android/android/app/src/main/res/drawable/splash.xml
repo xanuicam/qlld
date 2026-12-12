@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Màn hình chờ: nền xanh thương hiệu + logo giữa, thay ảnh splash mặc định của Capacitor. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <color android:color="#0B5CAB"/>
+    </item>
+    <item android:gravity="center" android:width="160dp" android:height="160dp">
+        <bitmap android:src="@mipmap/ic_launcher_foreground" android:gravity="fill"/>
+    </item>
+</layer-list>

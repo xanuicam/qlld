@@ -32,34 +32,38 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [x] Nghiệm thu: test quyền theo địa bàn, nhật ký ghi mọi sửa/xoá
 - [ ] 👤 Nối hạ tầng thật (dời sang Phase 6): client OIDC `qlld` ở id.xanuicam.vn (phiếu XD), Supabase schema `qlld` + adapter `KhoPhien` Postgres, secret Worker
 
-## Phase 3 - Danh mục + Hộ gia đình [ ]
+## Phase 3 - Danh mục + Hộ gia đình [x]
 
-- [ ] Danh mục: học vấn, CMKT, nhóm nghề, ngành, lý do không tham gia (nạp từ đặc tả)
-- [ ] CRUD hộ: danh sách + lọc địa bàn/số sổ/loại hộ/tìm kiếm/trùng mã hộ, phân trang, phím tắt F7-F10
-- [ ] Xoá mềm + khôi phục, loại biến động
+- [x] Danh mục: học vấn, CMKT, nhóm nghề, ngành, lý do không tham gia (nạp từ đặc tả)
+- [x] CRUD hộ: danh sách + lọc địa bàn/số sổ/loại hộ/tìm kiếm/trùng mã hộ, phân trang, phím tắt F7-F10
+- [x] Xoá mềm + khôi phục, loại biến động
+- [ ] 👤 Cung cấp TÊN chính thức cho các mã nhóm công việc (hiện tên tạm "Mã <ma>") và danh mục loại biến động chính thức (hiện tập khởi đầu) - không chặn Phase 4
 
-## Phase 4 - Đối tượng (nhân khẩu) + kiểm tra lỗi [ ]
+## Phase 4 - Đối tượng (nhân khẩu) + kiểm tra lỗi [x]
 
-- [ ] CRUD đối tượng theo hộ, ràng buộc logic việc làm/thất nghiệp/không HĐKT
-- [ ] 9 luật kiểm tra dữ liệu lỗi + sửa hàng loạt có xác nhận
-- [ ] Sáp nhập/chuyển hộ giữa địa bàn, đánh lại mã hộ, cập nhật số sổ (giao dịch + nhật ký)
+- [x] CRUD đối tượng theo hộ, ràng buộc logic việc làm/thất nghiệp/không HĐKT
+- [x] 9 luật kiểm tra dữ liệu lỗi + sửa hàng loạt có xác nhận
+- [x] Sáp nhập/chuyển hộ giữa địa bàn, đánh lại mã hộ, cập nhật số sổ (giao dịch + nhật ký)
 
-## Phase 5 - Báo cáo + xuất dữ liệu [ ]
+## Phase 5 - Báo cáo + xuất dữ liệu [x]
 
-- [ ] Danh sách: có việc làm, thất nghiệp, không HĐKT, lao động nước ngoài
-- [ ] Biểu tổng hợp có sẵn + tuỳ biến, tổng hợp biến động, chỉ tiêu nông thôn mới
-- [ ] Xuất Excel/PDF theo mẫu Thông tư 01/2022/TT-BLĐTBXH, xuất sổ cấp thôn
+- [x] Danh sách: có việc làm, thất nghiệp, không HĐKT, lao động nước ngoài
+- [x] Biểu tổng hợp có sẵn + tuỳ biến, tổng hợp biến động, chỉ tiêu nông thôn mới
+- [x] Xuất Excel/PDF theo mẫu Thông tư 01/2022/TT-BLĐTBXH, xuất sổ cấp thôn
+- [ ] 👤 Cung cấp mẫu biểu chính thức Thông tư 01/2022/TT-BLĐTBXH (Excel) để ánh xạ cột 1-1 (hiện xuất theo cấu trúc chung, PDF bằng in của trình duyệt); xác nhận định nghĩa "lao động nước ngoài" (cột `lam_viec_nuoc_ngoai`/`nuoc_lam_viec` là giả định); ngưỡng đạt chỉ tiêu NTM
 
-## Phase 6 - Giao diện website + trang chủ [ ]
+## Phase 6 - Giao diện website + trang chủ [x]
 
-- [ ] Trang chủ: lịch ngày/tháng/năm, thống kê, ảnh/video giới thiệu, bố cục sạch, mọi cỡ màn hình (TV→điện thoại)
-- [ ] Giao diện cùng hệ với UBND; logo/favicon tạm; tối ưu realtime (SSE/WebSocket qua Durable Object nếu vừa gói free)
-- [ ] Subdomain `qlld.xanuicam.vn` (Pages + DNS), xem lại cổng deploy
+- [x] Trang chủ: lịch ngày/tháng/năm, thống kê, ảnh/video giới thiệu, bố cục sạch, mọi cỡ màn hình (TV→điện thoại)
+- [x] Giao diện cùng hệ với UBND; logo/favicon tạm; tối ưu realtime (SSE/WebSocket qua Durable Object nếu vừa gói free)
+- [x] Subdomain `qlld.xanuicam.vn` (Pages + DNS), xem lại cổng deploy
+- [ ] 👤 Triển khai thật `qlld.xanuicam.vn`: tạo Environment `production` + secret Cloudflare (xem `docs/TRIEN-KHAI.md`), ảnh/video giới thiệu (khai ở `apps/web/public/gioi-thieu.json`), client OIDC + Supabase
 
-## Phase 7 - PWA + vỏ Android [ ]
+## Phase 7 - PWA + vỏ Android [x]
 
-- [ ] PWA offline-first cho nhập liệu, đồng bộ khi có mạng, xung đột có quy tắc
-- [ ] Vỏ Android ký, thử bằng adb; hồ sơ Google Play (tên, mã gói, chính sách dữ liệu, Data safety) điền chính xác
+- [x] PWA offline-first cho nhập liệu, đồng bộ khi có mạng, xung đột có quy tắc
+- [x] Vỏ Android (Capacitor, `apps/android`): build debug không ký đạt (APK 4,6 MB, gói `vn.xanuicam.qlld`, chỉ quyền INTERNET); job CI `android-debug`
+- [ ] 👤 Ký bản phát hành bằng khoá của chủ dự án (ngoài repo), thử bằng adb/emulator sau khi `qlld.xanuicam.vn` chạy (Phase 8), hồ sơ Google Play + Data safety (Phase 9)
 
 ## Phase 8 - Kiểm thử toàn diện bằng agent (phiên mới) [ ]
 
