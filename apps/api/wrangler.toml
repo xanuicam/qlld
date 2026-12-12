@@ -12,6 +12,5 @@ directory = "../web/out"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*"]
 
-[[routes]]
-pattern = "qlld.xanuicam.vn"
-custom_domain = true
+# Tên miền riêng qlld.xanuicam.vn gắn MỘT LẦN trên Dashboard (Workers › qlld › Settings › Domains & Routes).
+# Không khai ở đây: khai thì token CI phải có quyền sửa DNS cả zone xanuicam.vn (gồm id.xanuicam.vn).

@@ -53,6 +53,8 @@ export function App() {
       return;
     }
     xoaDuLieuMay();
+    // Vỏ Android: xoá tệp Excel đã tải về.
+    (window as { QlldAndroid?: { xoaTepTai(): void } }).QlldAndroid?.xoaTepTai();
     await xoaHangDoi(); // không để dữ liệu cá nhân chưa đồng bộ nằm lại trên máy dùng chung
     hangDoi.datNguoi(null);
     setNguoi(null);

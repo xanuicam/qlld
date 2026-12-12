@@ -34,11 +34,9 @@ Cloudflare Dashboard › chọn tài khoản UBND › trang **Account home** ›
    Nếu tài khoản chưa có mục "Account API Tokens" thì dùng **My Profile › API Tokens › Create Token** (token người dùng, chọn đúng tài khoản UBND ở bước 3).
 2. Tên: `qlld-ci-deploy`.
 3. Quyền (Permissions):
-   - Account › **Workers Scripts** › **Edit**
-   - Zone › **Workers Routes** › **Edit**
-   - Zone › **Zone** › **Read**
-   - Zone › **DNS** › **Edit** (để Worker tự gắn tên miền riêng `qlld.xanuicam.vn`)
-4. Account Resources: **Include › tài khoản UBND**. Zone Resources: **Include › Specific zone › xanuicam.vn**.
+   - Account › **Workers Scripts** › **Edit**. Chỉ quyền này.
+   - **Không** cấp DNS Edit. Token có quyền đó sửa được cả `id.xanuicam.vn`, tức chiếm được trang đăng nhập của UBND nếu token bị lộ. Tên miền riêng sẽ gắn tay một lần ở bước 3.4.
+4. Account Resources: **Include › tài khoản UBND**.
 5. Client IP Address Filtering: **để trống** (máy chạy GitHub Actions đổi IP liên tục).
 6. TTL: từ hôm nay tới **tối đa 30 ngày** sau.
 7. **Create Token** › chép giá trị (chỉ hiện một lần).
@@ -68,7 +66,11 @@ Như 3.2, khác ở các điểm sau:
 
 Ghi vào `~/.config/tsumind/qlld-cloudflare-may.env` (cũng `install -m 600 ...`, cùng hai khoá `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`).
 
-### 3.4 Ghi hạn token vào sổ hạn
+### 3.4 Gắn tên miền riêng (một lần, sau lần triển khai đầu tiên)
+
+Khi agent báo Worker `qlld` đã có trên Cloudflare: Dashboard › **Workers & Pages › qlld › Settings › Domains & Routes › Add › Custom domain** › nhập `qlld.xanuicam.vn` › **Add domain**. Cloudflare tự tạo bản ghi DNS và chứng chỉ.
+
+### 3.5 Ghi hạn token vào sổ hạn
 
 Chạy `python3 ~/.claude/hooks/so-han.py --help` rồi `so-han.py them ...` cho cả hai token, để hook nhắc trước khi hết hạn 14 ngày.
 
@@ -90,7 +92,7 @@ Agent không cần, và không nên giữ, mật khẩu quản trị CSDL của 
    node tools/trien-khai/tao-ket-noi-db.mjs <project_ref> <may_pooler>
    ```
    Lệnh ghi `~/.config/tsumind/qlld-supabase.env` (giữ lại) và `~/.config/tsumind/qlld-dat-mat-khau.sql`.
-5. Mở `qlld-dat-mat-khau.sql` bằng `nano`, chép dòng `alter role ...` vào SQL Editor, **Run**. Sau đó xoá ngay: `shred -u ~/.config/tsumind/qlld-dat-mat-khau.sql`.
+5. Mở `qlld-dat-mat-khau.sql` bằng `nano`, chép dòng `alter role ...` vào SQL Editor, **Run**. Dòng này chỉ chứa chuỗi băm SCRAM-SHA-256, không có mật khẩu rõ, nên lịch sử SQL Editor và log của Postgres không giữ mật khẩu. Sau đó xoá: `shred -u ~/.config/tsumind/qlld-dat-mat-khau.sql`.
 6. **Bật bắt buộc SSL**: Project Settings › Database › **SSL Configuration › Enforce SSL on incoming connections**. Bật cài đặt này không ảnh hưởng backend `ubnd` nếu backend đó đã dùng SSL. Nếu chưa chắc, hỏi phiên `ubnd` trước.
 7. **KHÔNG** thêm `qlld` vào Settings › API › **Exposed schemas**.
 8. **Địa bàn và kỳ nhập liệu thật**. Agent cần bạn cung cấp danh sách, vì mã phải khớp claim `qlld_dia_ban` do `id.xanuicam.vn` cấp. Mẫu (thay mã/tên thật, chạy ở SQL Editor):
@@ -125,7 +127,7 @@ Khi đã có các tệp ở bước 3-4 (bước 5 có thể làm song song), m�
 Agent sẽ:
 
 1. Chạy `bash tools/trien-khai/nap-secret.sh github` để đặt token CI vào Environment `production`.
-2. Chạy lại workflow Triển khai, chờ `/api/suc-khoe` = 200.
+2. Chạy lại workflow Triển khai, chờ `/api/suc-khoe` = 200. Báo chủ dự án gắn tên miền riêng (bước 3.4).
 3. Chạy `bash tools/trien-khai/nap-secret.sh worker` để đặt `DATABASE_URL`, và thêm `OIDC_CLIENT_ID = "qlld"` vào `[vars]` của `wrangler.toml` khi `ubnd` đã xong.
 4. Thử đăng nhập thật, các màn hình, Observatory/SSL Labs, vỏ Android; rồi sang Phase 9.
 

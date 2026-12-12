@@ -16,6 +16,11 @@ Trạng thái: dự thảo kỹ thuật (12/12/2026), chưa được người c�
 | Thành viên     | họ tên, giới tính, ngày sinh, trình độ học vấn, chuyên môn kỹ thuật, ngành, nhóm nghề, tình trạng việc làm, lý do không hoạt động kinh tế, làm việc ở nước ngoài và nước làm việc |
 | Cán bộ sử dụng | mã người dùng từ `id.xanuicam.vn`, vai trò, địa bàn; nhật ký thao tác (thời điểm, giá trị trước và sau)                                                                           |
 
+Ngoài các bảng trên:
+
+- Bảng `yeu_cau_da_xu_ly` giữ phản hồi của thao tác ghi (có dữ liệu cá nhân) trong 30 ngày, để chống gửi trùng.
+- Trên thiết bị cán bộ: hàng đợi ngoại tuyến (IndexedDB) giữ thay đổi chưa đồng bộ, xoá khi gửi xong hoặc khi đăng xuất. Trên Android, tệp Excel tải về nằm trong thư mục của ứng dụng và bị xoá khi đăng xuất hoặc gỡ ứng dụng.
+
 Hệ thống **không** thu số định danh cá nhân, số điện thoại, ảnh hay dữ liệu sinh trắc.
 "Tình trạng việc làm" và "làm việc ở nước ngoài" cần được xem xét có thuộc nhóm dữ liệu nhạy cảm theo Luật hay không.
 
@@ -27,7 +32,7 @@ Hệ thống **không** thu số định danh cá nhân, số điện thoại, �
 
 ## 3. Nơi lưu và chuyển dữ liệu ra nước ngoài
 
-- **Vị trí CSDL:** máy pooler mẫu `aws-0-ap-southeast-1` cho thấy CSDL Supabase của UBND đặt tại **Singapore**. Dữ liệu cá nhân như vậy được lưu ngoài Việt Nam.
+- **Vị trí CSDL:** CHƯA XÁC ĐỊNH. Xem vùng (Region) của project Supabase UBND ở Project Settings › General. Project Supabase luôn đặt ngoài Việt Nam (ví dụ vùng Singapore `ap-southeast-1`), nên nhiều khả năng dữ liệu được lưu ngoài Việt Nam.
 - **Cloudflare:** Worker xử lý yêu cầu tại điểm biên gần người dùng và không lưu dữ liệu.
 - ☐ Lập hồ sơ đánh giá tác động chuyển dữ liệu ra nước ngoài theo Luật, **hoặc** chuyển CSDL về máy chủ đặt tại Việt Nam.
 - **Nếu chuyển CSDL:** mã nguồn chỉ cần một chuỗi kết nối Postgres có TLS, nên đổi nơi lưu không phải sửa mã.

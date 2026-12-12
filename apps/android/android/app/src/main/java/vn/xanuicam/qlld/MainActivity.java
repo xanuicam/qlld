@@ -5,6 +5,7 @@ import android.content.Context;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import java.io.File;
 import android.print.PrintManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
@@ -45,7 +46,8 @@ public class MainActivity extends BridgeActivity {
             .setMimeType(mimetype)
             .setTitle(ten)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            // Thư mục riêng của ứng dụng: không cần quyền bộ nhớ, tệp bị xoá khi gỡ ứng dụng.
+            // Thư mục của ứng dụng: không cần quyền bộ nhớ; xoá khi đăng xuất (xoaTepTai) và khi gỡ ứng dụng.
+            // Lưu ý: DownloadManager theo chuyển hướng và vẫn gửi Cookie, nên máy chủ không được có chuyển hướng mở.
             .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, ten);
         ((DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(yc);
         Toast.makeText(this, "Đang tải " + ten + ", xem ở thanh thông báo.", Toast.LENGTH_LONG).show();
@@ -57,6 +59,14 @@ public class MainActivity extends BridgeActivity {
 
         CauNoiIn(WebView web) {
             this.web = web;
+        }
+
+        // Gọi khi đăng xuất: tệp Excel chứa dữ liệu cá nhân không được nằm lại trên máy dùng chung.
+        @JavascriptInterface
+        public void xoaTepTai() {
+            File thuMuc = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            File[] tep = thuMuc == null ? null : thuMuc.listFiles();
+            if (tep != null) for (File t : tep) t.delete();
         }
 
         @JavascriptInterface

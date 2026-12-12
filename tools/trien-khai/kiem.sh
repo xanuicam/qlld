@@ -24,9 +24,14 @@ if [ -f "$CF" ]; then
   # shellcheck disable=SC1090
   set -a; . "$CF"; set +a
   if [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
-    tt=$(curl -s -m 15 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-      "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify" |
-      python3 -c 'import json,sys; d=json.load(sys.stdin); r=d.get("result") or {}; print(r.get("status","loi"), r.get("expires_on") or "khong-han")' 2>/dev/null)
+    # Header đi qua stdin (-H @-) để token không nằm trong tham số dòng lệnh (ps, /proc).
+    # Thử token của tài khoản trước, rồi token người dùng (đường thay thế ở bước 3.2 của hướng dẫn).
+    for duong in "accounts/$CLOUDFLARE_ACCOUNT_ID" user; do
+      tt=$(printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN" |
+        curl -s -m 15 -H @- "https://api.cloudflare.com/client/v4/$duong/tokens/verify" |
+        python3 -c 'import json,sys; d=json.load(sys.stdin); r=d.get("result") or {}; print(r.get("status","loi"), r.get("expires_on") or "khong-han")' 2>/dev/null)
+      case "$tt" in active*) break ;; esac
+    done
     case "$tt" in active*) dat 'token máy (verify)' "$tt" ;; *) hong 'token máy (verify)' "${tt:-không gọi được}" ;; esac
   else
     hong "$CF" 'cần CLOUDFLARE_API_TOKEN và CLOUDFLARE_ACCOUNT_ID'
@@ -45,11 +50,12 @@ if [ -f "$DB" ]; then
   if [ -n "${DATABASE_URL:-}" ]; then
     kq=$(node --input-type=module -e '
       import postgres from "postgres";
-      const sql = postgres(process.env.DATABASE_URL, { ssl: "require", max: 1, prepare: false, connect_timeout: 10 });
+      let sql;
       try {
+        sql = postgres(process.env.DATABASE_URL, { ssl: "require", max: 1, prepare: false, connect_timeout: 10 });
         const [r] = await sql.unsafe("select current_user as u, (select count(*)::int from qlld.dia_ban) as dia_ban, (select count(*)::int from qlld.ky_nhap_lieu where trang_thai = $$mo$$) as ky_mo");
         console.log(`ok ${r.u} dia_ban=${r.dia_ban} ky_mo=${r.ky_mo}`);
-      } catch (e) { console.log("loi " + (e.code ?? e.name)); } finally { await sql.end({ timeout: 2 }); }' 2>&1 | tail -1)
+      } catch (e) { console.log("loi " + (e.code ?? e.name)); } finally { await sql?.end({ timeout: 2 }); }' 2>&1 | tail -1)
     case "$kq" in ok*) dat 'truy vấn thử' "$kq" ;; *) hong 'truy vấn thử' "$kq" ;; esac
   fi
 fi
