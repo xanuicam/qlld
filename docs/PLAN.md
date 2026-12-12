@@ -70,7 +70,7 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 
 - [x] Entry Worker thật: adapter Postgres (TLS bắt buộc), kho phiên Postgres, OIDC từ env, vai trò `qlld_app`
 - [x] Cả bộ test chạy trên Postgres thật, có job CI
-- [x] Thử trên trình duyệt thật với Worker + Postgres cục bộ: 23 bước đạt (`docs/KIEM-THU.md`)
+- [x] Thử trên trình duyệt thật với Worker + Postgres cục bộ: 25 bước đạt (`docs/KIEM-THU.md`)
 - [x] Rà độc lập mã Phase 2-7, sửa nhóm CAO (trừ phần chờ IdP) và phần lớn nhóm VỪA
 - [ ] Còn từ bản rà: huỷ phiên khi đổi/thu hồi quyền (độ trễ tới 8 giờ); đo xuất Excel lớn trên Worker thật; DELETE chưa kiểm phiên bản; GET bản đã xoá mềm theo id cho vai trò "xem"; báo cáo biến động tính ngày theo UTC; giới hạn tần suất theo IP chung của trụ sở
 - [ ] Thử lại trên `qlld.xanuicam.vn` thật (chờ IdP `ubnd`, Supabase, secret) và vỏ Android bằng adb

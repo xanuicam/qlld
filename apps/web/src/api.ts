@@ -118,18 +118,35 @@ export class LoiApi extends Error {
   }
 }
 
-export async function goiApi<T>(method: string, duongDan: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = {};
-  if (body !== undefined) headers['content-type'] = 'application/json';
-  if (method !== 'GET') headers['x-csrf-token'] = csrf;
-  const res = await fetch(duongDan, {
-    method,
-    headers,
-    credentials: 'same-origin',
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+export async function goiApi<T>(
+  method: string,
+  duongDan: string,
+  body?: unknown,
+  // Tải nền đặt false: hết phiên thì chỉ báo, không chuyển trang làm mất nội dung đang nhập.
+  tuChuyenDangNhap = true,
+): Promise<T> {
+  const gui = () => {
+    const headers: Record<string, string> = {};
+    if (body !== undefined) headers['content-type'] = 'application/json';
+    if (method !== 'GET') headers['x-csrf-token'] = csrf;
+    return fetch(duongDan, {
+      method,
+      headers,
+      credentials: 'same-origin',
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  };
+  let res = await gui();
+  // Token chưa có (ứng dụng mở lúc ngoại tuyến) hoặc đã cũ: máy chủ từ chối trước khi xử lý nên gửi lại một lần là an toàn.
+  if (res.status === 403 && method !== 'GET') {
+    const tuChoi = (await res
+      .clone()
+      .json()
+      .catch(() => ({}))) as { loi?: string };
+    if (tuChoi.loi === 'csrf_khong_hop_le' && (await lamMoiCsrf()) === 200) res = await gui();
+  }
   if (res.status === 401) {
-    window.location.href = '/api/dang-nhap';
+    if (tuChuyenDangNhap) window.location.href = '/api/dang-nhap';
     throw new LoiApi(401, 'chua_dang_nhap');
   }
   const j = (await res.json().catch(() => ({}))) as { loi?: string };
@@ -145,6 +162,7 @@ const THONG_BAO: Record<string, string> = {
   dia_ban_khong_ton_tai: 'Địa bàn không tồn tại.',
   ho_da_xoa: 'Hộ đã bị xoá.',
   da_xoa: 'Bản ghi đã bị xoá.',
+  chua_dang_nhap: 'Phiên đăng nhập đã hết. Lưu nội dung đang nhập rồi đăng nhập lại.',
   rang_buoc_lao_dong: 'Thông tin lao động mâu thuẫn nhau, vui lòng kiểm tra lại.',
   khong_co: 'Không tìm thấy dữ liệu.',
   xung_dot: 'Bản ghi đã được người khác sửa, hãy tải lại rồi sửa tiếp.',

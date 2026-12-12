@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { tuyChonTls } from '@qlld/db/src/postgres';
+import { taoApp } from './app';
+import { bamSha256 } from './bao-mat';
+import { KhoDemBoNho } from './gioi-han';
+import type { CauHinhOidc, ThanhPhanOidc } from './oidc';
+import { KhoPhienPostgres } from './phien-postgres';
 import { dungMoiTruong, hoMau } from './thu-nghiem';
 
 const json = async <T>(r: Response) => (await r.json()) as T;
@@ -10,6 +15,7 @@ describe('TLS tới Postgres', () => {
     expect(tuyChonTls('postgres://u@db.vi-du.test/x?sslmode=disable')).toBe('require');
     expect(tuyChonTls('postgres://u@localhost.vi-du.test/x')).toBe('require');
     expect(tuyChonTls('postgres://u@127.0.0.1:55432/x')).toBe(false);
+    expect(() => tuyChonTls('postgres://u@localhost/x?host=db.vi-du.test')).toThrow(/host/);
   });
 });
 
@@ -71,6 +77,34 @@ describe('khoá chống trùng cùng giao dịch với ghi nghiệp vụ', () =>
     expect([a.status, b.status]).toEqual([201, 201]);
     expect((await json<{ id: string }>(a)).id).toBe((await json<{ id: string }>(b)).id);
     expect(await db.query('select 1 from qlld.ho')).toHaveLength(1);
+  });
+
+  it('khoá gửi tới tuyến không tồn tại: 404, không treo vì chờ kết nối duy nhất', async () => {
+    const { dangNhapGia, db } = await dungMoiTruong();
+    const h = await dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/TB/NC' });
+    // Kho phiên dùng chung CSDL như production (môi trường thử mặc định dùng bộ nhớ nên không lộ).
+    const khoPhien = new KhoPhienPostgres(db);
+    const app = taoApp({
+      oidc: {} as CauHinhOidc,
+      thanhPhanOidc: {} as ThanhPhanOidc,
+      khoPhien,
+      khoDem: new KhoDemBoNho(),
+      db,
+    });
+    await khoPhien.luu({
+      maBam: await bamSha256('ma-ql'),
+      nguoiDung: 'ql',
+      vaiTro: 'quan_ly',
+      diaBan: 'AG/TB/NC',
+      csrf: 'csrf-ql',
+      hetHan: Date.now() + 60_000,
+    });
+    const r = await app.request('/api/khong-co', {
+      method: 'POST',
+      headers: { ...h, 'idempotency-key': 'tuyen-la-0001' },
+    });
+    expect(r.status).toBe(404);
+    expect((await app.request('/api/khong-co')).status).toBe(401);
   });
 
   it('thao tác do người khác tạo bị từ chối, không ghi gì', async () => {

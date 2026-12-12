@@ -27,7 +27,10 @@ export interface KetNoiPostgres {
 
 // Luôn mã hoá tới máy chủ ngoài, bất kể URL ghi gì (postgres.js mặc định KHÔNG mã hoá). Chỉ miễn cho Postgres thử trên máy này.
 export function tuyChonTls(url: string): 'require' | false {
-  const may = new URL(url).hostname;
+  const u = new URL(url);
+  // postgres.js cho tham số `host` đè tên máy: kiểm một nơi mà nối nơi khác thì từ chối hẳn.
+  if (u.searchParams.has('host')) throw new Error('DATABASE_URL không được có tham số host');
+  const may = u.hostname;
   return may === '127.0.0.1' || may === 'localhost' ? false : 'require';
 }
 

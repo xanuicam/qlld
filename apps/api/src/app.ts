@@ -98,11 +98,10 @@ export function taoApp(pt?: PhuThuoc) {
     bao.route('/bao-cao', tuyenBaoCao(db));
     bao.route('/thong-ke', tuyenThongKe(db));
   }
+  // Route chưa định nghĩa trong /api cũng phải đăng nhập mới biết là 404. Đặt trong `bao` để không xác thực lần hai:
+  // lúc đó giao dịch chống trùng có thể đang giữ kết nối CSDL duy nhất và yêu cầu sẽ treo.
+  bao.all('*', (c) => c.json({ loi: 'khong_co' }, 404));
   app.route('/api', bao);
-  // Route chưa định nghĩa trong /api cũng phải đăng nhập mới biết là 404.
-  app.all('/api/*', gioiHanChung, xacThuc(pt.khoPhien, bay), (c) =>
-    c.json({ loi: 'khong_co' }, 404),
-  );
   return app;
 }
 

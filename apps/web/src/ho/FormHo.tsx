@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DANH_MUC, LOAI_BIEN_DONG, type HanhDongPhimTat } from '@qlld/shared';
 import { goiApi, goiApiCoDuPhong, LoiApi, thongBaoLoi } from '../api';
-import { ghiCoXepHang } from '../offline/dong-bo';
+import { ghiCoXepHang, hangDoi } from '../offline/dong-bo';
 import { usePhimTatFormHo } from '../phim-tat';
 import { ThanhVienHo } from '../doi-tuong/ThanhVienHo';
 import type { DongHo } from './DanhSachHo';
@@ -46,6 +46,7 @@ export function FormHo(props: {
   const [daXep, setDaXep] = useState(false);
   const opCho = useRef<string | undefined>(undefined);
   const [yeuCauThem, setYeuCauThem] = useState(0);
+  const [daTai, setDaTai] = useState<string | null>(null);
 
   useEffect(() => {
     // Kỳ nhập liệu cho hộ mới: kỳ đang mở gần nhất (API trả giảm dần theo năm).
@@ -71,6 +72,7 @@ export function FormHo(props: {
   useEffect(() => {
     if (!id) return;
     goiApi<DongHo & { ky_nam: number }>('GET', `/api/ho/${id}`)
+      .then((h) => hangDoi.phuThaoTacCho(`/api/ho/${id}`, h))
       .then((h) => {
         kyNam.current = h.ky_nam;
         suaLuc.current = (h as { sua_luc?: string }).sua_luc;
@@ -83,6 +85,7 @@ export function FormHo(props: {
           dia_chi: h.dia_chi,
           loai_bien_dong: h.loai_bien_dong ?? '',
         });
+        setDaTai(id);
       })
       .catch((e) => setLoi(thongBaoLoi(e)));
   }, [id]);
@@ -269,7 +272,7 @@ export function FormHo(props: {
           </button>
         </div>
       </form>
-      {id && f.ma_ho !== '' && (
+      {id && daTai === id && (
         <ThanhVienHo
           key={id}
           hoId={id}

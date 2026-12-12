@@ -111,6 +111,15 @@ export class HangDoi {
     return op;
   }
 
+  // Bản ghi như người dùng thấy sau các thao tác PUT còn chờ. Mở lại biểu mẫu phải nạp bản này: lần lưu sau THAY thao tác
+  // đang chờ, nạp bản cũ từ máy chủ thì phần vừa sửa khi ngoại tuyến mất.
+  async phuThaoTacCho<T extends object>(url: string, ban: T): Promise<T> {
+    const op = (await this.cuaToi()).find(
+      (o) => o.trangThai === 'cho' && o.method === 'PUT' && o.url === url,
+    );
+    return op ? { ...ban, ...(op.body as Partial<T>) } : ban;
+  }
+
   danhSach(): Promise<Op[]> {
     return this.cuaToi();
   }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { goiApi, thongBaoLoi } from '../api';
-import { theoDoiHangDoi } from '../offline/dong-bo';
+import { hangDoi, theoDoiHangDoi } from '../offline/dong-bo';
 import { FormDoiTuong } from './FormDoiTuong';
 import type { DoiTuongDoc } from './form-doi-tuong';
 
@@ -24,21 +24,26 @@ export function ThanhVienHo(props: {
   const [loi, setLoi] = useState('');
   const [tin, setTin] = useState('');
 
-  const tai = useCallback(() => {
-    goiApi<{ muc: DoiTuongDoc[] }>(
-      'GET',
-      `/api/doi-tuong?ho_id=${hoId}&ky_nam=${kyNam}&kich_thuoc=200`,
-    )
-      .then((r) => {
-        setDs(r.muc);
-        setLoi('');
-      })
-      .catch((e) => setLoi(thongBaoLoi(e)));
-  }, [hoId, kyNam]);
+  const tai = useCallback(
+    (nen = false) => {
+      goiApi<{ muc: DoiTuongDoc[] }>(
+        'GET',
+        `/api/doi-tuong?ho_id=${hoId}&ky_nam=${kyNam}&kich_thuoc=200`,
+        undefined,
+        !nen,
+      )
+        .then((r) => {
+          setDs(r.muc);
+          setLoi('');
+        })
+        .catch((e) => setLoi(thongBaoLoi(e)));
+    },
+    [hoId, kyNam],
+  );
 
   useEffect(() => {
     tai();
-    return theoDoiHangDoi(tai); // thao tác chờ vừa đồng bộ xong thì danh sách phải mới
+    return theoDoiHangDoi(() => tai(true)); // thao tác chờ vừa đồng bộ xong thì danh sách phải mới
   }, [tai]);
 
   const them = () => {
@@ -48,6 +53,12 @@ export function ThanhVienHo(props: {
   useEffect(() => {
     if (yeuCauThem > 0) them();
   }, [yeuCauThem]);
+
+  async function moSua(d: DoiTuongDoc) {
+    const dong = await hangDoi.phuThaoTacCho(`/api/doi-tuong/${d.id}`, d);
+    setTin('');
+    setMo((c) => ({ dong, lan: (c?.lan ?? 0) + 1 }));
+  }
 
   async function xoa(d: DoiTuongDoc) {
     if (!window.confirm(`Xoá thành viên ${d.ho_ten}?`)) return;
@@ -104,8 +115,7 @@ export function ThanhVienHo(props: {
                     type="button"
                     aria-label={`Sửa thành viên ${d.ho_ten}`}
                     onClick={() => {
-                      setTin('');
-                      setMo((c) => ({ dong: d, lan: (c?.lan ?? 0) + 1 }));
+                      void moSua(d);
                     }}
                   >
                     Sửa

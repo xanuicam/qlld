@@ -142,6 +142,31 @@ await buoc('thêm thành viên khi ngoại tuyến rồi tự đồng bộ', asy
   await ctx.setOffline(false);
   await dong('Người Thử Hai').waitFor({ timeout: 15000 });
 });
+await buoc('sửa hai lần khi ngoại tuyến: lần sau giữ lần trước', async () => {
+  await ctx.setOffline(true);
+  const sua = p.getByRole('button', { name: 'Sửa thành viên Người Thử Hai' });
+  await sua.click();
+  await p.getByLabel('Ngày sinh').fill('1985-02-03');
+  await tv().getByRole('button', { name: 'Lưu thành viên' }).click();
+  await co(/đã lưu tạm, sẽ tự đồng bộ/);
+  await sua.click();
+  await chonO('Trình độ học vấn', '417');
+  await tv().getByRole('button', { name: 'Lưu thành viên' }).click();
+  await co(/đã lưu tạm, sẽ tự đồng bộ/);
+  await ctx.setOffline(false);
+  await dong('Người Thử Hai').getByText('03/02/1985').waitFor({ timeout: 15000 });
+});
+await buoc('mở ứng dụng lúc mất mạng rồi có mạng: thao tác quản lý vẫn chạy', async () => {
+  await ctx.setOffline(true);
+  await p.reload();
+  await p.getByRole('button', { name: 'Đăng xuất' }).waitFor();
+  await ctx.setOffline(false);
+  await menu('Hộ gia đình');
+  await p.getByLabel(`Chọn hộ ${ma}`).check();
+  await p.getByLabel('Số sổ mới').fill('5');
+  await p.getByRole('button', { name: 'Cập nhật số sổ' }).click();
+  await co('Đã cập nhật 1 hộ');
+});
 await buoc('danh sách đối tượng mở được hộ', async () => {
   await menu('Đối tượng');
   await p.getByRole('button', { name: 'Mở hộ của Người Thử Một' }).first().click();

@@ -167,6 +167,15 @@ describe('sửa tiếp thao tác đang chờ', () => {
     expect((await h.danhSach()).map((o) => o.nhan)).toEqual(['hộ 1 sửa', 'hộ 2']);
   });
 
+  it('mở lại biểu mẫu thấy bản đang chờ, nên lần sửa sau không làm mất lần sửa trước', async () => {
+    const h = tao();
+    const url = '/api/doi-tuong/1';
+    const goc = { id: '1', ngay_sinh: null as string | null, hoc_van: null as string | null };
+    await h.xep({ method: 'PUT', url, body: { ngay_sinh: '1990-05-01' }, nhan: 'Sửa' });
+    expect(await h.phuThaoTacCho(url, goc)).toEqual({ ...goc, ngay_sinh: '1990-05-01' });
+    expect(await h.phuThaoTacCho('/api/doi-tuong/2', goc)).toEqual(goc);
+  });
+
   it('bỏ thao tác trong lúc đang gửi: gửi hỏng không làm nó sống lại', async () => {
     const h = tao();
     const a = await xepHo(h, 'A');

@@ -82,7 +82,8 @@ export async function ghiCoXepHang(
 
 export async function dongBoNgay(): Promise<KetQuaDongBo> {
   const kq = await hangDoi.dongBo(guiOp);
-  baoDoi();
+  // Chạy định kỳ: chỉ báo khi hàng đợi thật sự đổi, tránh mọi màn hình tải lại mỗi 30 giây.
+  if (kq.daDongBo + kq.xungDot + kq.loi > 0) baoDoi();
   return kq;
 }
 
