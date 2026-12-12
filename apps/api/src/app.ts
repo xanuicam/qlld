@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Db } from '@qlld/db';
 import type { NguoiDung } from '@qlld/shared';
@@ -24,8 +25,16 @@ export interface PhuThuoc {
   bay?: () => number;
 }
 
+// Yêu cầu lớn nhất hợp lệ là thao tác hàng loạt theo danh sách id, chỉ vài chục KB.
+export const KICH_THUOC_TOI_DA = 256 * 1024;
+
 export function taoApp(pt?: PhuThuoc) {
   const app = new Hono();
+  // Chỉ ghi loại + mã lỗi: thông điệp và `detail` của Postgres có thể chứa giá trị cột (dữ liệu cá nhân).
+  app.onError((e, c) => {
+    console.error('loi_may_chu', e.name, (e as { code?: unknown }).code ?? '');
+    return c.json({ loi: 'loi_may_chu' }, 500);
+  });
   app.use(
     '*',
     secureHeaders({
@@ -70,6 +79,13 @@ export function taoApp(pt?: PhuThuoc) {
 
   const bao = new Hono<{ Variables: { nguoi: NguoiDung; phien: BanGhiPhien } }>();
   bao.use('*', gioiHanChung, xacThuc(pt.khoPhien, bay));
+  bao.use(
+    '*',
+    bodyLimit({
+      maxSize: KICH_THUOC_TOI_DA,
+      onError: (c) => c.json({ loi: 'yeu_cau_qua_lon' }, 413),
+    }),
+  );
   // Phản hồi chứa dữ liệu cá nhân: không để lại trong cache đĩa của trình duyệt (tuyến tự đặt thì giữ).
   bao.use('*', async (c, next) => {
     await next();

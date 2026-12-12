@@ -178,6 +178,7 @@ export function App() {
             key={man.id ?? 'moi'}
             id={man.id}
             diaBanGoc={nguoi.diaBan}
+            duocGhi={canQuyen(nguoi, 'sua', nguoi.diaBan)}
             duocXoa={canQuyen(nguoi, 'xoa', nguoi.diaBan)}
             quayLai={() => setMan({ loai: 'danh-sach' })}
           />

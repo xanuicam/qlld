@@ -167,6 +167,39 @@ await buoc('vai trò xem: không thấy chức năng mình không có quyền', 
   await dong();
 });
 
+await buoc('vai trò xem: mở hộ chỉ để đọc, phím tắt không ghi gì', async () => {
+  const ghi = [];
+  const ho = {
+    id: 'h1',
+    ma_ho: 'H1',
+    dia_ban: 'AG/TB/NC/T1',
+    so_so: 1,
+    loai_ho: 'HK',
+    ky_nam: 2026,
+  };
+  const { p, dong } = await mo('xem', (u, r) => {
+    if (r.method() !== 'GET') ghi.push(u.pathname);
+    if (u.pathname === '/api/ho/h1') return { than: { ...ho, ho_ten_chu_ho: 'C', dia_chi: '' } };
+    if (u.pathname === '/api/doi-tuong') return { than: { muc: [nguoi('h1', 'An')], tong: 1 } };
+    if (u.pathname === '/api/dia-ban')
+      return { than: { muc: [{ duong_dan: 'AG/TB/NC/T1', cap: 'thon', ten: 'T1' }] } };
+  });
+  await menu(p, 'Đối tượng').click();
+  await p.getByRole('button', { name: 'Mở hộ của An' }).click();
+  await p.getByRole('heading', { name: 'Xem hộ gia đình' }).waitFor();
+  await p.getByText('- 1 người').waitFor();
+  dung(await p.getByLabel('Mã hộ').isDisabled(), 'ô nhập chưa khoá');
+  for (const t of [/^Lưu/, /^Thêm/, /^Sửa thành viên/, /^Xoá thành viên/])
+    dung((await p.getByRole('button', { name: t }).count()) === 0, 'còn nút ' + t);
+  await p.keyboard.press('F8');
+  await p.keyboard.press('F9');
+  await p.keyboard.press('F10');
+  await cho(300);
+  dung(ghi.length === 0, 'đã gửi ' + ghi.join());
+  await p.getByRole('heading', { name: 'Xem hộ gia đình' }).waitFor();
+  await dong();
+});
+
 console.log('HỎNG:', hong);
 await b.close();
 process.exitCode = hong ? 1 : 0;
