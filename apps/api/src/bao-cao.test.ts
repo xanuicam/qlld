@@ -249,6 +249,10 @@ describe('chỉ tiêu NTM, biến động, sổ thôn', () => {
       await goi(hQL, 'GET', '/api/bao-cao/so-thon?dia_ban=AG/TB/NC/T1'),
     );
     expect(r.hang.length).toBe(6);
+    const nk = await db.query<{ n: number }>(
+      "select count(*)::int as n from qlld.nhat_ky where hanh_dong = 'xem_so_thon' and dia_ban = 'AG/TB/NC/T1'",
+    );
+    expect(nk[0]?.n).toBe(1);
     expect((await goi(hQL, 'GET', '/api/bao-cao/so-thon?dia_ban=AG/TB/NC')).status).toBe(400);
     expect(
       (await goi(hQL, 'GET', '/api/bao-cao/so-thon?dia_ban=AG/TB/NC/T1&dinh_dang=xlsx')).status,

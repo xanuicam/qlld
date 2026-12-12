@@ -452,6 +452,22 @@ export function tuyenBaoCao(db: Db) {
         },
       );
     }
+    // Cả sổ của một thôn rời hệ thống cũng như bản Excel: phải để lại dấu vết.
+    await db.giaoDich((tx) =>
+      ghiNhatKy(
+        tx,
+        c.get('nguoi'),
+        'bao_cao',
+        'xem_so_thon',
+        `so-thon-${ky}`,
+        p.data.dia_ban,
+        null,
+        {
+          tham_so: { ky },
+          so_dong: hang.length,
+        },
+      ),
+    );
     return c.json({ ky_nam: ky, cot, hang });
   });
 

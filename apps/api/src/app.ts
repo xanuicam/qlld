@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
+import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Db } from '@qlld/db';
 import type { NguoiDung } from '@qlld/shared';
@@ -32,6 +33,7 @@ export function taoApp(pt?: PhuThuoc) {
   const app = new Hono();
   // Chỉ ghi loại + mã lỗi: thông điệp và `detail` của Postgres có thể chứa giá trị cột (dữ liệu cá nhân).
   app.onError((e, c) => {
+    if (e instanceof HTTPException) return e.getResponse(); // lỗi chủ ý (400, 413...) giữ nguyên mã
     console.error('loi_may_chu', e.name, (e as { code?: unknown }).code ?? '');
     return c.json({ loi: 'loi_may_chu' }, 500);
   });
