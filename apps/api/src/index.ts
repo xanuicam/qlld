@@ -8,7 +8,7 @@ import { KhoPhienPostgres } from './phien-postgres';
 interface Env {
   DATABASE_URL?: string; // secret: chuỗi kết nối pooler Supabase
   OIDC_CLIENT_ID?: string;
-  OIDC_ISSUER?: string; // mặc định https://id.xanuicam.vn
+  OIDC_ISSUER?: string; // mặc định https://id.xanuicam.vn/api/oidc
   OIDC_AUTHORIZE_URL?: string;
   OIDC_TOKEN_URL?: string;
   OIDC_JWKS_URL?: string;
@@ -21,16 +21,16 @@ const khoDem = new KhoDemBoNho();
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     if (!env.DATABASE_URL || !env.OIDC_CLIENT_ID) return appChuaCauHinh.fetch(req);
-    const issuer = env.OIDC_ISSUER ?? 'https://id.xanuicam.vn';
+    const issuer = env.OIDC_ISSUER ?? 'https://id.xanuicam.vn/api/oidc';
     const kn = taoDbPostgres(env.DATABASE_URL);
     const app = taoApp({
       oidc: {
         issuer,
         clientId: env.OIDC_CLIENT_ID,
         redirectUri: env.OIDC_REDIRECT_URI ?? 'https://qlld.xanuicam.vn/api/dang-nhap/callback',
-        authorizeUrl: env.OIDC_AUTHORIZE_URL ?? `${issuer}/authorize`,
+        authorizeUrl: env.OIDC_AUTHORIZE_URL ?? 'https://id.xanuicam.vn/authorize',
         tokenUrl: env.OIDC_TOKEN_URL ?? `${issuer}/token`,
-        jwksUrl: env.OIDC_JWKS_URL ?? `${issuer}/.well-known/jwks.json`,
+        jwksUrl: env.OIDC_JWKS_URL ?? `${issuer}/jwks`,
       },
       thanhPhanOidc: thanhPhanOidcThat,
       khoPhien: new KhoPhienPostgres(kn.db),
