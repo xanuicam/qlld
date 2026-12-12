@@ -1,6 +1,8 @@
 name = "qlld"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
 # account_id lấy từ biến môi trường CLOUDFLARE_ACCOUNT_ID khi triển khai; không đặt token/ID bí mật trong repo.
 
 # Worker phục vụ cả giao diện tĩnh (cùng một nguồn gốc => cookie __Host- và CSRF hoạt động, ADR-0003).
