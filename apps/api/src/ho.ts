@@ -245,19 +245,20 @@ export function tuyenHo(db: Db) {
       return await db.giaoDich(async (tx) => {
         const truoc = await layHo(tx, c, id.data, 'khoi_phuc', true);
         if (!truoc) return c.json({ loi: 'khong_co' }, 404);
-        const luc = truoc['da_xoa_luc'];
-        if (!luc) return c.json({ loi: 'ho_chua_xoa' }, 409);
+        if (!truoc['da_xoa_luc']) return c.json({ loi: 'ho_chua_xoa' }, 409);
         if (!(await kyDangMo(tx, truoc.ky_nam))) return c.json({ loi: 'ky_khong_mo' }, 409);
+        // So dấu thời gian ngay trong SQL, TRƯỚC khi xoá dấu ở hộ: Date của JS chỉ tới mili giây, now() tới micro giây.
+        await tx.query(
+          `update qlld.doi_tuong d set da_xoa_luc = null from qlld.ho h
+            where h.id = $1 and d.ho_id = h.id and d.da_xoa_luc = h.da_xoa_luc`,
+          [id.data],
+        );
         const sau = (
           await tx.query<HoDong>(
             'update qlld.ho set da_xoa_luc = null, sua_luc = now() where id = $1 returning *',
             [id.data],
           )
         )[0]!;
-        await tx.query(
-          'update qlld.doi_tuong set da_xoa_luc = null where ho_id = $1 and da_xoa_luc = $2',
-          [id.data, luc],
-        );
         await ghiNhatKy(tx, nguoi, 'ho', 'khoi_phuc', sau.id, sau.dia_ban, truoc, sau);
         return c.json(sau);
       });

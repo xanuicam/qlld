@@ -64,7 +64,7 @@ export function chongTrung(db: Db): MiddlewareHandler {
     const van = await res.clone().text();
     const luuDuoc = van.length < 65_536 && (res.headers.get('content-type') ?? '').includes('json');
     await db.query(
-      'update qlld.yeu_cau_da_xu_ly set trang_thai_http=$3, ket_qua=$4::jsonb where khoa=$1 and nguoi_dung=$2',
+      'update qlld.yeu_cau_da_xu_ly set trang_thai_http=$3, ket_qua=$4::text::jsonb where khoa=$1 and nguoi_dung=$2',
       [khoa, nguoi.id, res.status, luuDuoc ? van : '{}'],
     );
   };

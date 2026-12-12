@@ -76,3 +76,25 @@ jobs:
       - run: npm ci
       - name: Quét phụ thuộc
         run: npm audit --audit-level=high
+
+  test-postgres:
+    name: Test trên Postgres thật (adapter production)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Dựng cụm Postgres tạm (chỉ nghe 127.0.0.1, không dữ liệu thật)
+        run: |
+          BIN="$(pg_config --bindir)"
+          "$BIN/initdb" -D "$RUNNER_TEMP/pg" -A trust -U qlld > /dev/null
+          "$BIN/pg_ctl" -D "$RUNNER_TEMP/pg" -l "$RUNNER_TEMP/pg.log" -w \
+            -o "-p 55432 -k $RUNNER_TEMP -c listen_addresses=127.0.0.1" start
+      - run: npm test
+        env:
+          QLLD_TEST_PG: postgres://qlld@127.0.0.1:55432/postgres

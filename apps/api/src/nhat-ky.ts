@@ -14,7 +14,7 @@ export async function ghiNhatKy(
 ) {
   await tx.query(
     `insert into qlld.nhat_ky(nguoi_dung,hanh_dong,bang,ban_ghi,dia_ban,truoc,sau)
-     values ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb)`,
+     values ($1,$2,$3,$4,$5,$6::text::jsonb,$7::text::jsonb)`,
     [
       nguoi.id,
       hanhDong,
