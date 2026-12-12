@@ -1,5 +1,5 @@
 // IdP giả CHỈ để thử cục bộ (Phase 8): tự cấp mã + id_token ký ES256 cho một người dùng thử.
-// Không dùng ở production, không chứa dữ liệu thật. Chạy: node tools/dev-idp.mjs [cổng] [vai_tro] [dia_ban]
+// Không dùng ở production, không chứa dữ liệu thật. Chạy: node tools/kiem-thu/idp-gia.mjs [cổng] [vai_tro] [dia_ban]
 import { createServer } from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
 import { SignJWT, exportJWK, generateKeyPair } from 'jose';

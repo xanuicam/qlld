@@ -144,6 +144,8 @@ const THONG_BAO: Record<string, string> = {
   du_lieu_sai: 'Dữ liệu chưa hợp lệ, vui lòng kiểm tra lại.',
   dia_ban_khong_ton_tai: 'Địa bàn không tồn tại.',
   ho_da_xoa: 'Hộ đã bị xoá.',
+  da_xoa: 'Bản ghi đã bị xoá.',
+  rang_buoc_lao_dong: 'Thông tin lao động mâu thuẫn nhau, vui lòng kiểm tra lại.',
   khong_co: 'Không tìm thấy dữ liệu.',
   xung_dot: 'Bản ghi đã được người khác sửa, hãy tải lại rồi sửa tiếp.',
   qua_nhieu_yeu_cau: 'Thao tác quá nhanh, vui lòng thử lại sau ít giây.',

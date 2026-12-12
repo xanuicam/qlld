@@ -3,6 +3,7 @@ import { DANH_MUC, LOAI_BIEN_DONG, type HanhDongPhimTat } from '@qlld/shared';
 import { goiApi, goiApiCoDuPhong, LoiApi, thongBaoLoi } from '../api';
 import { ghiCoXepHang } from '../offline/dong-bo';
 import { usePhimTatFormHo } from '../phim-tat';
+import { ThanhVienHo } from '../doi-tuong/ThanhVienHo';
 import type { DongHo } from './DanhSachHo';
 import type { MucDiaBan } from './loc';
 
@@ -28,7 +29,12 @@ const trong = (dia_ban: string): TruongForm => ({
   loai_bien_dong: '',
 });
 
-export function FormHo(props: { id: string | null; diaBanGoc: string; quayLai: () => void }) {
+export function FormHo(props: {
+  id: string | null;
+  diaBanGoc: string;
+  duocXoa: boolean;
+  quayLai: () => void;
+}) {
   const [id, setId] = useState(props.id);
   const [f, setF] = useState<TruongForm>(trong(props.diaBanGoc));
   const [thon, setThon] = useState<MucDiaBan[]>([]);
@@ -39,6 +45,7 @@ export function FormHo(props: { id: string | null; diaBanGoc: string; quayLai: (
   const suaLuc = useRef<string | undefined>(undefined);
   const [daXep, setDaXep] = useState(false);
   const opCho = useRef<string | undefined>(undefined);
+  const [yeuCauThem, setYeuCauThem] = useState(0);
 
   useEffect(() => {
     // Kỳ nhập liệu cho hộ mới: kỳ đang mở gần nhất (API trả giảm dần theo năm).
@@ -154,14 +161,21 @@ export function FormHo(props: { id: string | null; diaBanGoc: string; quayLai: (
       else if (h === 'luu') void luu();
       else if (h === 'them_ho_moi') {
         setId(null);
+        setYeuCauThem(0);
         opCho.current = undefined; // hộ khác, không thay thao tác của hộ trước
         setDaXep(false);
         setF(trong(f.dia_ban));
         setTin('');
         setLoi('');
-      } else setTin('Quản lý thành viên của hộ sẽ có ở Phase 4 (đối tượng/nhân khẩu).');
+      } else if (id) setYeuCauThem((n) => n + 1);
+      else
+        setTin(
+          daXep
+            ? 'Hộ đang chờ đồng bộ; có mạng trở lại mới thêm được thành viên.'
+            : 'Hãy lưu hộ trước rồi mới thêm thành viên.',
+        );
     },
-    [props, luu, f.dia_ban],
+    [props, luu, f.dia_ban, id, daXep],
   );
   usePhimTatFormHo(xuLyPhim);
 
@@ -255,6 +269,15 @@ export function FormHo(props: { id: string | null; diaBanGoc: string; quayLai: (
           </button>
         </div>
       </form>
+      {id && f.ma_ho !== '' && (
+        <ThanhVienHo
+          key={id}
+          hoId={id}
+          kyNam={kyNam.current}
+          yeuCauThem={yeuCauThem}
+          duocXoa={props.duocXoa}
+        />
+      )}
     </section>
   );
 }
