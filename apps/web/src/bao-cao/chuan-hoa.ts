@@ -3,6 +3,8 @@ export interface BangBaoCao {
   tieuDe: string;
   cot: string[];
   hang: (string | number | null)[][];
+  // Có khi bảng chỉ chứa một phần dữ liệu; phải hiện cả khi in.
+  canhBao?: string;
 }
 
 type Dong = Record<string, unknown>;
@@ -25,8 +27,16 @@ export function tongHopSangBang(r: {
   };
 }
 
-export function danhSachSangBang(r: { tieu_de: string; ky_nam: number; muc: Dong[] }): BangBaoCao {
+export function danhSachSangBang(r: {
+  tieu_de: string;
+  ky_nam: number;
+  muc: Dong[];
+  tong: number;
+}): BangBaoCao {
   return {
+    ...(r.tong > r.muc.length && {
+      canhBao: `Chỉ hiện ${r.muc.length}/${r.tong} người đầu tiên, chưa phải danh sách đầy đủ. Danh sách đầy đủ có trong tệp Excel.`,
+    }),
     tieuDe: `${r.tieu_de} - kỳ ${r.ky_nam}`,
     cot: [
       'Địa bàn',

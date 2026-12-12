@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { DANH_MUC, type LoaiDanhMuc } from '@qlld/shared';
 import { goiApi, thongBaoLoi } from '../api';
+import { tongSoTrang } from '../ho/loc';
 
 interface Dong {
   id: string;
@@ -31,17 +32,24 @@ export function DanhSachDoiTuong(props: { moHo: (id: string) => void }) {
   const [loi, setLoi] = useState('');
 
   useEffect(() => {
+    let cu = false; // câu trả lời của lần tìm trước về muộn thì bỏ
     const p = new URLSearchParams({ trang: String(trang), kich_thuoc: '35' });
     if (dung) p.set('q', dung);
     goiApi<{ muc: Dong[]; tong: number }>('GET', `/api/doi-tuong?${p.toString()}`)
       .then((r) => {
+        if (cu) return;
         setKq(r);
         setLoi('');
       })
-      .catch((e) => setLoi(thongBaoLoi(e)));
+      .catch((e) => {
+        if (!cu) setLoi(thongBaoLoi(e));
+      });
+    return () => {
+      cu = true;
+    };
   }, [dung, trang]);
 
-  const tongTrang = Math.max(1, Math.ceil((kq?.tong ?? 0) / 35));
+  const tongTrang = tongSoTrang(kq?.tong ?? 0, 35);
   return (
     <section aria-labelledby="tieu-de-dt">
       <h2 id="tieu-de-dt">

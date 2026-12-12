@@ -73,6 +73,7 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [x] Thử trên trình duyệt thật với Worker + Postgres cục bộ: 25 bước đạt (`docs/KIEM-THU.md`)
 - [x] Rà độc lập mã Phase 2-7, sửa nhóm CAO (trừ phần chờ IdP) và phần lớn nhóm VỪA
 - [x] Từ bản rà: xoá có kiểm phiên bản, bản đã xoá chỉ người khôi phục được mới xem, báo cáo biến động theo giờ Việt Nam
+- [x] Rà nốt `TrangChu`, `DanhSachDoiTuong`, `BaoCao`, `KiemTra`, `tools` và sửa lỗi tìm thấy (`trinh-duyet-tre.mjs`: 6 bước đạt)
 - [ ] Huỷ phiên khi đổi/thu hồi quyền (hiện trễ tới 8 giờ): cần chốt với `ubnd` cách IdP báo thu hồi
 - [ ] Khi có Worker thật: đo xuất Excel lớn; giới hạn tần suất theo IP chung của trụ sở; kết nối TLS tới pooler Supabase
 - [ ] Thử lại trên `qlld.xanuicam.vn` thật (chờ IdP `ubnd`, Supabase, secret) và vỏ Android bằng adb

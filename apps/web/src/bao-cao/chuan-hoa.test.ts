@@ -20,10 +20,16 @@ describe('chuẩn hoá báo cáo', () => {
     expect(b.tieuDe).toContain('2026');
   });
   it('danh sách: giá trị thiếu thành null, đủ 10 cột', () => {
-    const b = danhSachSangBang({ tieu_de: 'DS', ky_nam: 2026, muc: [{ ho_ten: 'A', so_so: 3 }] });
+    const muc = [{ ho_ten: 'A', so_so: 3 }];
+    const b = danhSachSangBang({ tieu_de: 'DS', ky_nam: 2026, muc, tong: 1 });
     expect(b.hang[0]).toHaveLength(10);
     expect(b.hang[0]?.[4]).toBe('A');
     expect(b.hang[0]?.[0]).toBeNull();
+    expect(b.canhBao).toBeUndefined();
+  });
+  it('danh sách bị cắt thì có cảnh báo kèm số lượng', () => {
+    const b = danhSachSangBang({ tieu_de: 'DS', ky_nam: 2026, muc: [{ ho_ten: 'A' }], tong: 250 });
+    expect(b.canhBao).toContain('1/250');
   });
   it('biến động và chỉ tiêu', () => {
     expect(

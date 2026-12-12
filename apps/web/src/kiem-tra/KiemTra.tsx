@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { DANH_MUC, TEN_LUAT, TRUONG_SUA_THEO_LUAT, type LuatLoi } from '@qlld/shared';
 import { goiApi, thongBaoLoi } from '../api';
+import { tongSoTrang } from '../ho/loc';
 
 interface TongHop {
   tong_doi_tuong: number;
@@ -52,6 +53,16 @@ const LUA_CHON: Record<string, { ma: string; ten: string }[]> = {
   ly_do_khong_hdkt: [...DANH_MUC.ly_do_khong_hdkt],
 };
 
+// Lý do máy chủ bỏ qua một dòng khi sửa hàng loạt.
+const LY_DO: Record<string, string> = {
+  khong_co: 'không tìm thấy hoặc ngoài phạm vi',
+  da_xoa: 'đã bị xoá',
+  ky_khong_mo: 'kỳ đã khoá',
+  khong_con_loi: 'đã được sửa trước đó',
+  van_con_loi: 'giá trị đã chọn chưa khắc phục được lỗi',
+  rang_buoc: 'mâu thuẫn với thông tin lao động khác',
+};
+
 export function KiemTra() {
   const [tong, setTong] = useState<TongHop | null>(null);
   const [luat, setLuat] = useState<LuatLoi>(1);
@@ -62,6 +73,8 @@ export function KiemTra() {
   const [trang, setTrang] = useState(1);
   const [loi, setLoi] = useState('');
   const [tin, setTin] = useState('');
+  const [lan, setLan] = useState(0); // tăng để tải lại danh sách
+  const [dangSua, setDangSua] = useState(false);
 
   const taiTong = useCallback(() => {
     goiApi<TongHop>('GET', '/api/kiem-tra/tong-hop')
@@ -69,26 +82,37 @@ export function KiemTra() {
       .catch((e) => setLoi(thongBaoLoi(e)));
   }, []);
 
-  const taiDs = useCallback(() => {
+  useEffect(() => {
+    let cu = false;
+    // Bỏ danh sách và lựa chọn cũ ngay: nếu giữ, dòng chọn ở luật trước có thể bị sửa theo luật mới.
+    setKq(null);
+    setChon(new Set());
     goiApi<KetQua>('GET', `/api/kiem-tra?luat=${luat}&trang=${trang}&kich_thuoc=${kichThuoc}`)
       .then((r) => {
-        setKq(r);
-        setChon(new Set());
+        if (cu) return;
+        const cuoi = tongSoTrang(r.tong, kichThuoc);
+        // Sửa hết trang cuối thì lùi lại, tránh báo nhầm là không còn dòng lỗi nào.
+        if (trang > cuoi) setTrang(cuoi);
+        else setKq(r);
       })
-      .catch((e) => setLoi(thongBaoLoi(e)));
-  }, [luat, trang, kichThuoc]);
+      .catch((e) => {
+        if (!cu) setLoi(thongBaoLoi(e));
+      });
+    return () => {
+      cu = true;
+    };
+  }, [luat, trang, kichThuoc, lan]);
 
   useEffect(taiTong, [taiTong]);
-  useEffect(taiDs, [taiDs]);
 
   const truong = TRUONG_SUA_THEO_LUAT[luat].filter((t) => LUA_CHON[t]);
   const duGiaTri = truong.some((t) => gt[t]);
 
   async function suaHangLoat() {
-    if (chon.size === 0 || !duGiaTri) return;
+    if (chon.size === 0 || !duGiaTri || dangSua) return;
     const mo = truong
       .filter((t) => gt[t])
-      .map((t) => `${NHAN[t]}: ${gt[t]}`)
+      .map((t) => `${NHAN[t]}: ${LUA_CHON[t]!.find((m) => m.ma === gt[t])?.ten ?? gt[t]}`)
       .join(', ');
     if (
       !window.confirm(
@@ -97,6 +121,8 @@ export function KiemTra() {
     )
       return;
     setLoi('');
+    setTin('');
+    setDangSua(true);
     try {
       const r = await goiApi<{ da_sua: number; bo_qua: { ly_do: string }[] }>(
         'POST',
@@ -108,15 +134,18 @@ export function KiemTra() {
           gia_tri: Object.fromEntries(truong.filter((t) => gt[t]).map((t) => [t, gt[t]])),
         },
       );
-      setTin(`Đã sửa ${r.da_sua}; bỏ qua ${r.bo_qua.length}.`);
+      const lyDo = [...new Set(r.bo_qua.map((b) => LY_DO[b.ly_do] ?? b.ly_do))].join('; ');
+      setTin(`Đã sửa ${r.da_sua}; bỏ qua ${r.bo_qua.length}${lyDo && ` (${lyDo})`}.`);
       taiTong();
-      taiDs();
+      setLan((n) => n + 1);
     } catch (e) {
       setLoi(thongBaoLoi(e));
+    } finally {
+      setDangSua(false);
     }
   }
 
-  const tongTrang = Math.max(1, Math.ceil((kq?.tong ?? 0) / kichThuoc));
+  const tongTrang = tongSoTrang(kq?.tong ?? 0, kichThuoc);
 
   return (
     <section aria-labelledby="tieu-de-kt">
@@ -133,6 +162,7 @@ export function KiemTra() {
               setTrang(1);
               setGt({});
               setTin('');
+              setLoi('');
             }}
           >
             {l.luat}. {TEN_LUAT[l.luat]} ({l.so_luong})
@@ -172,7 +202,7 @@ export function KiemTra() {
         </label>
         <button
           type="button"
-          disabled={chon.size === 0 || !duGiaTri}
+          disabled={chon.size === 0 || !duGiaTri || dangSua}
           onClick={() => void suaHangLoat()}
         >
           Sửa {chon.size} dòng đã chọn
