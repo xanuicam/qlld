@@ -142,7 +142,10 @@ export function tuyenDoiTuong(db: Db) {
     const id = idSchema.safeParse(c.req.param('id'));
     if (!id.success) return c.json({ loi: 'tham_so_sai' }, 400);
     const d = await layDong(db, c, id.data, 'xem');
-    return d ? c.json(d) : c.json({ loi: 'khong_co' }, 404);
+    const daXoa = d && (d.da_xoa_luc || d.ho_da_xoa_luc);
+    if (!d || (daXoa && !canQuyen(c.get('nguoi'), 'khoi_phuc', d.dia_ban)))
+      return c.json({ loi: 'khong_co' }, 404);
+    return c.json(d);
   });
 
   r.post('/', async (c) => {
@@ -210,6 +213,8 @@ export function tuyenDoiTuong(db: Db) {
       const truoc = await layDong(tx, c, id.data, 'xoa', true);
       if (!truoc) return c.json({ loi: 'khong_co' }, 404);
       if (truoc.da_xoa_luc) return c.json({ loi: 'da_xoa' }, 409);
+      const xd = kiemPhienBan(c, truoc['sua_luc'] as Date | string, truoc);
+      if (xd) return xd;
       if (!(await kyDangMo(tx, truoc.ky_nam))) return c.json({ loi: 'ky_khong_mo' }, 409);
       const sau = (
         await tx.query<{ id: string }>(

@@ -242,6 +242,7 @@ describe('chỉ tiêu NTM, biến động, sổ thôn', () => {
       (await goi(hQL, 'GET', '/api/bao-cao/bien-dong?tu=2026-12-31&den=2026-01-01')).status,
     ).toBe(400);
     expect((await goi(hQL, 'GET', '/api/bao-cao/bien-dong?tu=abc')).status).toBe(400);
+    expect((await goi(hQL, 'GET', '/api/bao-cao/bien-dong?tu=2026-02-31')).status).toBe(400);
   });
   it('sổ thôn: chỉ cấp thôn, đủ hộ + thành viên, xuất xlsx', async () => {
     const r = await json<{ hang: unknown[][] }>(

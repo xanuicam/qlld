@@ -20,6 +20,7 @@ export interface DongHo {
   dia_chi: string;
   loai_bien_dong: string | null;
   so_khau: number;
+  sua_luc: string;
 }
 
 interface KetQua {
@@ -75,7 +76,9 @@ export function DanhSachHo(props: {
     const loiXoa: string[] = [];
     for (const id of chon) {
       try {
-        await goiApi('DELETE', `/api/ho/${id}`);
+        await goiApi('DELETE', `/api/ho/${id}`, undefined, {
+          coSo: kq?.muc.find((h) => h.id === id)?.sua_luc,
+        });
       } catch (e) {
         loiXoa.push(thongBaoLoi(e));
       }

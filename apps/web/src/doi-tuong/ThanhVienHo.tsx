@@ -30,7 +30,7 @@ export function ThanhVienHo(props: {
         'GET',
         `/api/doi-tuong?ho_id=${hoId}&ky_nam=${kyNam}&kich_thuoc=200`,
         undefined,
-        !nen,
+        { nen },
       )
         .then((r) => {
           setDs(r.muc);
@@ -63,7 +63,7 @@ export function ThanhVienHo(props: {
   async function xoa(d: DoiTuongDoc) {
     if (!window.confirm(`Xoá thành viên ${d.ho_ten}?`)) return;
     try {
-      await goiApi('DELETE', `/api/doi-tuong/${d.id}`);
+      await goiApi('DELETE', `/api/doi-tuong/${d.id}`, undefined, { coSo: d.sua_luc });
       setTin(`Đã xoá thành viên ${d.ho_ten}.`);
       setMo(null);
       tai();

@@ -65,7 +65,7 @@ const tuyBienSchema = z.object({
   dinh_dang: dinhDang,
 });
 
-const ngay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const ngay = z.iso.date(); // loại cả ngày không có thật (2026-02-31)
 
 async function docJson(c: Context): Promise<unknown> {
   try {
@@ -74,6 +74,8 @@ async function docJson(c: Context): Promise<unknown> {
     return undefined;
   }
 }
+
+const MUI_GIO = 'Asia/Ho_Chi_Minh';
 
 export function tuyenBaoCao(db: Db) {
   const r = new Hono<Env>();
@@ -363,16 +365,18 @@ export function tuyenBaoCao(db: Db) {
     if (!p.success) return c.json({ loi: 'tham_so_sai' }, 400);
     const phamVi = p.data.dia_ban ?? nguoi.diaBan;
     if (!quyen(c, phamVi, 'json', 'xem_nhat_ky')) return c.json({ loi: 'khong_du_quyen' }, 403);
-    const hnay = new Date().toISOString().slice(0, 10);
+    // Ngày, tháng theo giờ Việt Nam: theo UTC thì việc làm trước 7 giờ sáng rơi sang hôm trước, có khi tháng trước.
+    const hnay = new Date().toLocaleDateString('en-CA', { timeZone: MUI_GIO });
     const tu = p.data.tu ?? `${hnay.slice(0, 4)}-01-01`;
     const den = p.data.den ?? hnay;
     if (tu > den) return c.json({ loi: 'tham_so_sai' }, 400);
     // Khoảng đóng [tu, den]: cận trên là đầu ngày kế tiếp.
     const muc = await db.query(
-      `select to_char(date_trunc('month', luc), 'YYYY-MM') as thang, bang, hanh_dong, count(*)::int as so_luong
+      `select to_char(luc at time zone '${MUI_GIO}', 'YYYY-MM') as thang, bang, hanh_dong, count(*)::int as so_luong
        from qlld.nhat_ky
        where dia_ban is not null and ${TRONG_PHAM_VI('dia_ban', '$1')}
-         and luc >= $2::date and luc < ($3::date + 1)
+         and luc >= ($2::date)::timestamp at time zone '${MUI_GIO}'
+         and luc < ($3::date + 1)::timestamp at time zone '${MUI_GIO}'
        group by 1, 2, 3 order by 1, 2, 3`,
       [phamVi, tu, den],
     );

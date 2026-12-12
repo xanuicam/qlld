@@ -138,7 +138,10 @@ export function tuyenHo(db: Db) {
     const id = idSchema.safeParse(c.req.param('id'));
     if (!id.success) return c.json({ loi: 'tham_so_sai' }, 400);
     const ho = await layHo(db, c, id.data, 'xem');
-    return ho ? c.json(ho) : c.json({ loi: 'khong_co' }, 404);
+    // Bản đã xoá chỉ dành cho người khôi phục được, như bộ lọc "Hộ đã xoá" của danh sách.
+    if (!ho || (ho['da_xoa_luc'] && !canQuyen(c.get('nguoi'), 'khoi_phuc', ho.dia_ban)))
+      return c.json({ loi: 'khong_co' }, 404);
+    return c.json(ho);
   });
 
   r.post('/', async (c) => {
@@ -221,6 +224,8 @@ export function tuyenHo(db: Db) {
       const truoc = await layHo(tx, c, id.data, 'xoa', true);
       if (!truoc) return c.json({ loi: 'khong_co' }, 404);
       if (truoc['da_xoa_luc']) return c.json({ loi: 'ho_da_xoa' }, 409);
+      const xd = kiemPhienBan(c, truoc['sua_luc'] as Date | string, truoc);
+      if (xd) return xd;
       if (!(await kyDangMo(tx, truoc.ky_nam))) return c.json({ loi: 'ky_khong_mo' }, 409);
       // now() cố định trong giao dịch: hộ và thành viên cùng dấu thời gian để khôi phục đúng nhóm.
       const sau = (
