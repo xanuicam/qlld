@@ -16,6 +16,7 @@ export function ThanhVienHo(props: {
   hoId: string;
   kyNam: number;
   yeuCauThem: number;
+  duocGhi: boolean;
   duocXoa: boolean;
 }) {
   const { hoId, kyNam, yeuCauThem } = props;
@@ -111,15 +112,17 @@ export function ThanhVienHo(props: {
                 <td>{ngayViet(d.ngay_sinh)}</td>
                 <td>{trangThai(d)}</td>
                 <td>
-                  <button
-                    type="button"
-                    aria-label={`Sửa thành viên ${d.ho_ten}`}
-                    onClick={() => {
-                      void moSua(d);
-                    }}
-                  >
-                    Sửa
-                  </button>{' '}
+                  {props.duocGhi && (
+                    <button
+                      type="button"
+                      aria-label={`Sửa thành viên ${d.ho_ten}`}
+                      onClick={() => {
+                        void moSua(d);
+                      }}
+                    >
+                      Sửa
+                    </button>
+                  )}{' '}
                   {props.duocXoa && (
                     <button
                       type="button"
@@ -149,11 +152,13 @@ export function ThanhVienHo(props: {
           huy={() => setMo(null)}
         />
       ) : (
-        <div className="thanh-tac-vu">
-          <button type="button" onClick={them}>
-            Thêm thành viên
-          </button>
-        </div>
+        props.duocGhi && (
+          <div className="thanh-tac-vu">
+            <button type="button" onClick={them}>
+              Thêm thành viên
+            </button>
+          </div>
+        )
       )}
     </section>
   );
