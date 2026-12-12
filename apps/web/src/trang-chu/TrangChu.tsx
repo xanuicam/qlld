@@ -36,15 +36,19 @@ function useThongKe() {
           credentials: 'same-origin',
           headers: etag ? { 'if-none-match': etag } : {},
         });
-        if (res.status === 304) return;
+        if (res.status === 304) {
+          if (!dung) setLoi(''); // số liệu không đổi nhưng đã kết nối lại được
+          return;
+        }
         if (res.status === 401) {
           window.location.href = '/api/dang-nhap';
           return;
         }
         if (!res.ok) throw new LoiApi(res.status, 'loi_khong_ro');
-        etag = res.headers.get('etag') ?? '';
+        const moi = (await res.json()) as ThongKe;
+        etag = res.headers.get('etag') ?? ''; // chỉ nhớ khi đã đọc trọn nội dung
         if (!dung) {
-          setTk((await res.json()) as ThongKe);
+          setTk(moi);
           setLoi('');
         }
       } catch (e) {
@@ -284,8 +288,9 @@ export function TrangChu(props: { diaBan: string; vaoDanhSach: () => void }) {
           {loi}
         </p>
       )}
-      <BieuDoCot tieuDe="Trạng thái lao động" muc={trangThai} />
-      <BieuDoCot tieuDe="Lao động có việc làm theo ngành" muc={nganh} />
+      {/* Chưa có số liệu thì không vẽ: cột 0 dễ bị đọc nhầm là số thật. */}
+      {tk && <BieuDoCot tieuDe="Trạng thái lao động" muc={trangThai} />}
+      {tk && <BieuDoCot tieuDe="Lao động có việc làm theo ngành" muc={nganh} />}
       <div className="thanh-tac-vu">
         <button type="button" onClick={props.vaoDanhSach}>
           Vào quản lý hộ gia đình

@@ -17,30 +17,37 @@ const NOI_DUNG_CAM = [
 const BO_QUA = /^(tools\/bao-mat\/|docs\/|\.github\/)/;
 const NHI_PHAN = /\.(png|jpe?g|webp|ico|woff2?|lock)$|package-lock\.json$/;
 
+// Luôn dùng -z: thiếu nó git bọc tên có dấu trong ngoặc kép và mã hoá, nên mẫu tên cấm không khớp.
+const tachTen = (s) => s.split('\0').filter(Boolean);
+
 const loi = new Set();
 const commits = git(['rev-list', '--all']).split('\n').filter(Boolean);
 for (const c of commits) {
   const ngan = c.slice(0, 8);
-  for (const f of git(['ls-tree', '-r', '--name-only', c]).split('\n').filter(Boolean)) {
+  for (const f of tachTen(git(['ls-tree', '-r', '-z', '--name-only', c]))) {
     if (TEN_CAM.test(f) && !TEN_CHO_PHEP.test(f)) loi.add(`tên tệp cấm: ${f} @ ${ngan}`);
   }
-  const doi = git([
-    'diff-tree',
-    '--root',
-    '-r',
-    '--no-commit-id',
-    '--name-only',
-    '--diff-filter=AM',
-    c,
-  ])
-    .split('\n')
-    .filter(Boolean);
+  // -m và T (đổi symlink thành tệp): xét cả nội dung chỉ xuất hiện trong commit gộp.
+  const doi = tachTen(
+    git([
+      'diff-tree',
+      '-m',
+      '-z',
+      '--root',
+      '-r',
+      '--no-commit-id',
+      '--name-only',
+      '--diff-filter=AMT',
+      c,
+    ]),
+  );
   for (const f of doi) {
     if (BO_QUA.test(f) || NHI_PHAN.test(f)) continue;
     let nd;
     try {
       nd = git(['show', `${c}:${f}`]);
     } catch {
+      loi.add(`không đọc được để quét: ${f} @ ${ngan}`); // không quét được thì không được coi là sạch
       continue;
     }
     if (NOI_DUNG_CAM.some((re) => re.test(nd)))

@@ -61,6 +61,7 @@ export function App() {
 
   // Chỉ để ẩn nút; máy chủ vẫn tự kiểm quyền ở mọi yêu cầu.
   const quanLy = nguoi !== null && canQuyen(nguoi, 'sap_nhap', nguoi.diaBan);
+  const kiemTra = nguoi !== null && canQuyen(nguoi, 'kiem_tra', nguoi.diaBan);
 
   if (daDangXuat) {
     return (
@@ -125,13 +126,15 @@ export function App() {
               Biến động hộ
             </button>
           )}
-          <button
-            type="button"
-            aria-current={man.loai === 'kiem-tra' ? 'page' : undefined}
-            onClick={() => setMan({ loai: 'kiem-tra' })}
-          >
-            Kiểm tra dữ liệu lỗi
-          </button>
+          {kiemTra && (
+            <button
+              type="button"
+              aria-current={man.loai === 'kiem-tra' ? 'page' : undefined}
+              onClick={() => setMan({ loai: 'kiem-tra' })}
+            >
+              Kiểm tra dữ liệu lỗi
+            </button>
+          )}
           <button
             type="button"
             aria-current={man.loai === 'bao-cao' ? 'page' : undefined}
@@ -155,6 +158,7 @@ export function App() {
           <DanhSachHo
             diaBanGoc={nguoi.diaBan}
             quanLy={quanLy}
+            duocThem={canQuyen(nguoi, 'them', nguoi.diaBan)}
             moForm={(id) => setMan({ loai: 'form', id })}
           />
         )}
@@ -162,8 +166,13 @@ export function App() {
           <DanhSachDoiTuong moHo={(id) => setMan({ loai: 'form', id })} />
         )}
         {quanLy && man.loai === 'bien-dong' && <BienDongHo />}
-        {nguoi && man.loai === 'kiem-tra' && <KiemTra />}
-        {nguoi && man.loai === 'bao-cao' && <BaoCao />}
+        {kiemTra && man.loai === 'kiem-tra' && <KiemTra />}
+        {nguoi && man.loai === 'bao-cao' && (
+          <BaoCao
+            duocXuat={canQuyen(nguoi, 'xuat', nguoi.diaBan)}
+            xemBienDong={canQuyen(nguoi, 'xem_nhat_ky', nguoi.diaBan)}
+          />
+        )}
         {nguoi && man.loai === 'form' && (
           <FormHo
             key={man.id ?? 'moi'}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { goiApi, thongBaoLoi } from '../api';
 import {
   bienDongSangBang,
@@ -50,49 +50,50 @@ const duongXlsx = (l: Loai) =>
       ? `/api/bao-cao/danh-sach?loai=${l}&dinh_dang=xlsx`
       : null;
 
-export function BaoCao() {
+async function taiBang(loai: Loai, nhom: string[]): Promise<BangBaoCao | null> {
+  switch (loai) {
+    case 'tong-hop':
+      return tongHopSangBang(await goiApi('GET', '/api/bao-cao/tong-hop'));
+    case 'ntm':
+      return chiTieuSangBang(await goiApi('GET', '/api/bao-cao/chi-tieu-ntm'));
+    case 'bien-dong':
+      return bienDongSangBang(await goiApi('GET', '/api/bao-cao/bien-dong'));
+    case 'tuy-bien':
+      if (nhom.length === 0) return null;
+      return tuyBienSangBang(await goiApi('POST', '/api/bao-cao/tuy-bien', { nhom_theo: nhom }));
+    default:
+      return danhSachSangBang(
+        await goiApi('GET', `/api/bao-cao/danh-sach?loai=${loai}&kich_thuoc=200`),
+      );
+  }
+}
+
+export function BaoCao(props: { duocXuat: boolean; xemBienDong: boolean }) {
   const [loai, setLoai] = useState<Loai>('tong-hop');
   const [nhom, setNhom] = useState<string[]>(['gioi_tinh', 'trang_thai']);
   const [bang, setBang] = useState<BangBaoCao | null>(null);
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
 
-  const tai = useCallback(async () => {
+  useEffect(() => {
+    let cu = false; // đã chuyển sang báo cáo khác: kết quả về muộn không được đè lên
     setDang(true);
     setLoi('');
-    try {
-      if (loai === 'tong-hop') {
-        setBang(tongHopSangBang(await goiApi('GET', '/api/bao-cao/tong-hop')));
-      } else if (loai === 'ntm') {
-        setBang(chiTieuSangBang(await goiApi('GET', '/api/bao-cao/chi-tieu-ntm')));
-      } else if (loai === 'bien-dong') {
-        setBang(bienDongSangBang(await goiApi('GET', '/api/bao-cao/bien-dong')));
-      } else if (loai === 'tuy-bien') {
-        if (nhom.length === 0) {
-          setBang(null);
-        } else {
-          setBang(
-            tuyBienSangBang(await goiApi('POST', '/api/bao-cao/tuy-bien', { nhom_theo: nhom })),
-          );
-        }
-      } else {
-        setBang(
-          danhSachSangBang(
-            await goiApi('GET', `/api/bao-cao/danh-sach?loai=${loai}&kich_thuoc=200`),
-          ),
-        );
-      }
-    } catch (e) {
-      setBang(null);
-      setLoi(thongBaoLoi(e));
-    } finally {
-      setDang(false);
-    }
+    setBang(null); // không để bảng của báo cáo trước nằm dưới tên báo cáo mới (dễ in nhầm)
+    taiBang(loai, nhom)
+      .then((b) => {
+        if (!cu) setBang(b);
+      })
+      .catch((e) => {
+        if (!cu) setLoi(thongBaoLoi(e));
+      })
+      .finally(() => {
+        if (!cu) setDang(false);
+      });
+    return () => {
+      cu = true;
+    };
   }, [loai, nhom]);
-
-  useEffect(() => {
-    void tai();
-  }, [tai]);
 
   const xlsx = duongXlsx(loai);
 
@@ -100,7 +101,7 @@ export function BaoCao() {
     <section aria-labelledby="tieu-de-bc">
       <h2 id="tieu-de-bc">Báo cáo</h2>
       <div className="the-luat" role="tablist" aria-label="Loại báo cáo">
-        {MUC.map((m) => (
+        {MUC.filter((m) => m.ma !== 'bien-dong' || props.xemBienDong).map((m) => (
           <button
             key={m.ma}
             role="tab"
@@ -136,7 +137,7 @@ export function BaoCao() {
         <button type="button" onClick={() => window.print()} disabled={!bang}>
           In / Lưu PDF
         </button>
-        {xlsx && (
+        {xlsx && props.duocXuat && (
           <a className="nut-lien-ket" href={xlsx} download>
             Xuất Excel
           </a>
@@ -149,9 +150,17 @@ export function BaoCao() {
         </p>
       )}
 
+      {dang && <p role="status">Đang tải báo cáo…</p>}
+
       {bang && (
-        <div className="bang-cuon khu-in" aria-busy={dang}>
+        <div className="bang-cuon khu-in">
           <h3 className="tieu-de-in">{bang.tieuDe}</h3>
+          {bang.canhBao && (
+            <p className="loi">
+              {bang.canhBao}
+              {props.duocXuat && ' Xuất Excel để có đủ.'}
+            </p>
+          )}
           <table>
             <thead>
               <tr>

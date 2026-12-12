@@ -15,3 +15,4 @@ Chỉ dùng dữ liệu bịa; không trỏ bất kỳ bước nào vào CSDL th
 4. `apps/api/.dev.vars` (đã gitignore): `DATABASE_URL=postgres://qlld_app@127.0.0.1:55432/qlld`, `OIDC_CLIENT_ID=qlld-dev`, `OIDC_ISSUER=http://127.0.0.1:8788`, `OIDC_AUTHORIZE_URL=http://127.0.0.1:8788/authorize`, `OIDC_JWKS_URL=http://127.0.0.1:8788/.well-known/jwks.json`, `OIDC_REDIRECT_URI=http://localhost:8787/api/dang-nhap/callback`.
 5. `npm run build --workspace=@qlld/web`, rồi `npm run dev --workspace=@qlld/api`. Build lại giao diện thì khởi động lại `wrangler dev` (có lúc trả 404 cho `/` sau khi thư mục `out` bị thay).
 6. `PLAYWRIGHT_TU=<tệp trong gói có playwright> node tools/kiem-thu/trinh-duyet.mjs`.
+7. `PLAYWRIGHT_TU=... node tools/kiem-thu/trinh-duyet-tre.mjs`: máy chủ trả lời chậm/lỗi và ẩn chức năng theo vai trò. API giả lập trong trình duyệt nên chỉ cần bước 5.
