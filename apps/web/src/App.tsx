@@ -158,6 +158,7 @@ export function App() {
           <DanhSachHo
             diaBanGoc={nguoi.diaBan}
             quanLy={quanLy}
+            duocThem={canQuyen(nguoi, 'them', nguoi.diaBan)}
             moForm={(id) => setMan({ loai: 'form', id })}
           />
         )}

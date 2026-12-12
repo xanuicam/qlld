@@ -32,6 +32,7 @@ interface KetQua {
 export function DanhSachHo(props: {
   diaBanGoc: string;
   quanLy: boolean;
+  duocThem: boolean;
   moForm: (id: string | null) => void;
 }) {
   const [loc, setLoc] = useState<BoLocHo>({ ...LOC_MAC_DINH, dia_ban: props.diaBanGoc });
@@ -203,9 +204,11 @@ export function DanhSachHo(props: {
       </form>
 
       <div className="thanh-tac-vu">
-        <button type="button" onClick={() => props.moForm(null)}>
-          Thêm hộ
-        </button>
+        {props.duocThem && (
+          <button type="button" onClick={() => props.moForm(null)}>
+            Thêm hộ
+          </button>
+        )}
         {props.quanLy && (
           <button
             type="button"

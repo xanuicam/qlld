@@ -24,6 +24,7 @@ describe('cổng quét dữ liệu cá nhân', () => {
     git('config', 'user.name', 'thu');
     git('config', 'user.email', 'thu@example.invalid');
     git('config', 'commit.gpgsign', 'false');
+    git('config', 'core.hooksPath', '/dev/null');
   });
   afterEach(() => rmSync(kho, { recursive: true, force: true }));
 

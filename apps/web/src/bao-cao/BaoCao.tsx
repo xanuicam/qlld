@@ -155,7 +155,12 @@ export function BaoCao(props: { duocXuat: boolean; xemBienDong: boolean }) {
       {bang && (
         <div className="bang-cuon khu-in">
           <h3 className="tieu-de-in">{bang.tieuDe}</h3>
-          {bang.canhBao && <p className="loi">{bang.canhBao}</p>}
+          {bang.canhBao && (
+            <p className="loi">
+              {bang.canhBao}
+              {props.duocXuat && ' Xuất Excel để có đủ.'}
+            </p>
+          )}
           <table>
             <thead>
               <tr>

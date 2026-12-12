@@ -77,6 +77,8 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [ ] Huỷ phiên khi đổi/thu hồi quyền (hiện trễ tới 8 giờ): cần chốt với `ubnd` cách IdP báo thu hồi
 - [ ] Khi có Worker thật: đo xuất Excel lớn; giới hạn tần suất theo IP chung của trụ sở; kết nối TLS tới pooler Supabase
 - [ ] Thử lại trên `qlld.xanuicam.vn` thật (chờ IdP `ubnd`, Supabase, secret) và vỏ Android bằng adb
+- [ ] Vỏ Android: "Xuất Excel" và "In / Lưu PDF" không chạy vì Capacitor không xử lý tải tệp và in (đọc mã nguồn 12/12/2026, chưa thử trên máy); cần thêm ở `MainActivity` rồi thử thật
+- [ ] 👤 Máy ảo Android trên máy này cần quyền `/dev/kvm` (tài khoản chưa thuộc nhóm `kvm`), hoặc cắm điện thoại qua adb
 - [ ] Rà bảo mật: OWASP ASVS, Luật BVDLCN 91/2025/QH15, kiểm tra Observatory/SSL Labs
 
 ## Phase 9 - Phát hành + thu hồi token [ ]

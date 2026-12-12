@@ -35,7 +35,7 @@ export function danhSachSangBang(r: {
 }): BangBaoCao {
   return {
     ...(r.tong > r.muc.length && {
-      canhBao: `Chỉ hiện ${r.muc.length}/${r.tong} người đầu tiên, chưa phải danh sách đầy đủ. Danh sách đầy đủ có trong tệp Excel.`,
+      canhBao: `Chỉ hiện ${r.muc.length}/${r.tong} người đầu tiên, chưa phải danh sách đầy đủ.`,
     }),
     tieuDe: `${r.tieu_de} - kỳ ${r.ky_nam}`,
     cot: [

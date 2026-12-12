@@ -27,7 +27,7 @@ for (const c of commits) {
   for (const f of tachTen(git(['ls-tree', '-r', '-z', '--name-only', c]))) {
     if (TEN_CAM.test(f) && !TEN_CHO_PHEP.test(f)) loi.add(`tên tệp cấm: ${f} @ ${ngan}`);
   }
-  // -m: xét cả nội dung chỉ xuất hiện trong commit gộp.
+  // -m và T (đổi symlink thành tệp): xét cả nội dung chỉ xuất hiện trong commit gộp.
   const doi = tachTen(
     git([
       'diff-tree',
@@ -37,7 +37,7 @@ for (const c of commits) {
       '-r',
       '--no-commit-id',
       '--name-only',
-      '--diff-filter=AM',
+      '--diff-filter=AMT',
       c,
     ]),
   );

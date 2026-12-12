@@ -87,6 +87,7 @@ export function KiemTra() {
     // Bỏ danh sách và lựa chọn cũ ngay: nếu giữ, dòng chọn ở luật trước có thể bị sửa theo luật mới.
     setKq(null);
     setChon(new Set());
+    setLoi('');
     goiApi<KetQua>('GET', `/api/kiem-tra?luat=${luat}&trang=${trang}&kich_thuoc=${kichThuoc}`)
       .then((r) => {
         if (cu) return;
@@ -157,12 +158,14 @@ export function KiemTra() {
             role="tab"
             aria-selected={l.luat === luat}
             className={l.luat === luat ? 'chon' : ''}
+            disabled={dangSua}
             onClick={() => {
               setLuat(l.luat);
               setTrang(1);
               setGt({});
               setTin('');
               setLoi('');
+              setLan((n) => n + 1); // bấm lại đúng mục đang xem cũng tải lại
             }}
           >
             {l.luat}. {TEN_LUAT[l.luat]} ({l.so_luong})
@@ -220,6 +223,7 @@ export function KiemTra() {
         </p>
       )}
 
+      {!kq && !loi && <p role="status">Đang tải…</p>}
       <div className="bang-cuon">
         <table>
           <thead>
