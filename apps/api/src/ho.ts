@@ -228,11 +228,14 @@ export function tuyenHo(db: Db) {
           id.data,
         ])
       )[0]!;
-      await tx.query(
-        'update qlld.doi_tuong set da_xoa_luc = now() where ho_id = $1 and da_xoa_luc is null',
+      const tv = await tx.query<{ id: string }>(
+        'update qlld.doi_tuong set da_xoa_luc = now() where ho_id = $1 and da_xoa_luc is null returning id',
         [id.data],
       );
-      await ghiNhatKy(tx, nguoi, 'ho', 'xoa_mem', sau.id, sau.dia_ban, truoc, sau);
+      await ghiNhatKy(tx, nguoi, 'ho', 'xoa_mem', sau.id, sau.dia_ban, truoc, {
+        ...sau,
+        thanh_vien: tv.map((x) => x.id),
+      });
       return c.json({ ok: true });
     });
   });
@@ -248,9 +251,9 @@ export function tuyenHo(db: Db) {
         if (!truoc['da_xoa_luc']) return c.json({ loi: 'ho_chua_xoa' }, 409);
         if (!(await kyDangMo(tx, truoc.ky_nam))) return c.json({ loi: 'ky_khong_mo' }, 409);
         // So dấu thời gian ngay trong SQL, TRƯỚC khi xoá dấu ở hộ: Date của JS chỉ tới mili giây, now() tới micro giây.
-        await tx.query(
+        const tv = await tx.query<{ id: string }>(
           `update qlld.doi_tuong d set da_xoa_luc = null from qlld.ho h
-            where h.id = $1 and d.ho_id = h.id and d.da_xoa_luc = h.da_xoa_luc`,
+            where h.id = $1 and d.ho_id = h.id and d.da_xoa_luc = h.da_xoa_luc returning d.id`,
           [id.data],
         );
         const sau = (
@@ -259,7 +262,10 @@ export function tuyenHo(db: Db) {
             [id.data],
           )
         )[0]!;
-        await ghiNhatKy(tx, nguoi, 'ho', 'khoi_phuc', sau.id, sau.dia_ban, truoc, sau);
+        await ghiNhatKy(tx, nguoi, 'ho', 'khoi_phuc', sau.id, sau.dia_ban, truoc, {
+          ...sau,
+          thanh_vien: tv.map((x) => x.id),
+        });
         return c.json(sau);
       });
     } catch (e) {

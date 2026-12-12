@@ -86,6 +86,12 @@ const nhomNghe = z
   .string()
   .refine((m) => (MA_NHOM_NGHE as readonly string[]).includes(m), 'mã nhóm nghề lạ');
 
+// Date.parse nhận cả 1990-02-31 (tự dồn sang tháng sau); đối chiếu ngược để loại.
+function laNgayCoThat(s: string): boolean {
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
 const doiTuongGoc = z.object({
   ho_ten: z.string().trim().min(1).max(120),
   gioi_tinh: z.enum(['nam', 'nu']).nullable(),
@@ -93,7 +99,7 @@ const doiTuongGoc = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .refine(
-      (s) => !Number.isNaN(Date.parse(s)) && s >= '1900-01-01' && s <= '2100-01-01',
+      (s) => laNgayCoThat(s) && s >= '1900-01-01' && s <= '2100-01-01',
       'ngày sinh không hợp lệ',
     )
     .nullable(),

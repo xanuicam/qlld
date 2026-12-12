@@ -393,7 +393,9 @@ export function tuyenBaoCao(db: Db) {
       .safeParse(c.req.query());
     if (!p.success || phanTichDiaBan(p.data.dia_ban)?.cap !== 'thon')
       return c.json({ loi: 'tham_so_sai' }, 400);
-    if (!quyen(c, p.data.dia_ban, p.data.dinh_dang)) return c.json({ loi: 'khong_du_quyen' }, 403);
+    // Cả sổ của một thôn trong một lần gọi: dạng JSON cũng cần quyền xuất như Excel.
+    if (!quyen(c, p.data.dia_ban, p.data.dinh_dang, 'xuat'))
+      return c.json({ loi: 'khong_du_quyen' }, 403);
     const ky = await kyHieuLuc(p.data.ky_nam);
     if (ky === null) return c.json({ loi: 'khong_co_ky' }, 404);
     const dong = await db.query<Record<string, O>>(

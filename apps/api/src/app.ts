@@ -3,6 +3,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import type { Db } from '@qlld/db';
 import type { NguoiDung } from '@qlld/shared';
 import { chongTrung } from './chong-trung';
+import { taoDbTheoYeuCau } from './giao-dich-yeu-cau';
 import { tuyenBaoCao } from './bao-cao';
 import { tuyenBienDong } from './bien-dong';
 import { tuyenDiaBan, tuyenKy } from './dia-ban';
@@ -69,6 +70,11 @@ export function taoApp(pt?: PhuThuoc) {
 
   const bao = new Hono<{ Variables: { nguoi: NguoiDung; phien: BanGhiPhien } }>();
   bao.use('*', gioiHanChung, xacThuc(pt.khoPhien, bay));
+  // Phản hồi chứa dữ liệu cá nhân: không để lại trong cache đĩa của trình duyệt (tuyến tự đặt thì giữ).
+  bao.use('*', async (c, next) => {
+    await next();
+    if (!c.res.headers.has('cache-control')) c.header('cache-control', 'no-store');
+  });
   // Trả cả token CSRF của phiên: client mất token khi tải lại trang. An toàn vì là GET cùng nguồn gốc, cookie SameSite=Strict
   // và không có CORS nên trang khác không đọc được phản hồi; không cache.
   bao.get('/toi', (c) => {
@@ -80,15 +86,17 @@ export function taoApp(pt?: PhuThuoc) {
     return c.json({ ok: true });
   });
   if (pt.db) {
-    bao.use('*', chongTrung(pt.db));
-    bao.route('/ho', tuyenHo(pt.db));
-    bao.route('/dia-ban', tuyenDiaBan(pt.db));
-    bao.route('/ky', tuyenKy(pt.db));
-    bao.route('/doi-tuong', tuyenDoiTuong(pt.db));
-    bao.route('/kiem-tra', tuyenKiemTra(pt.db));
-    bao.route('/bien-dong', tuyenBienDong(pt.db));
-    bao.route('/bao-cao', tuyenBaoCao(pt.db));
-    bao.route('/thong-ke', tuyenThongKe(pt.db));
+    const ht = taoDbTheoYeuCau(pt.db);
+    const db = ht.db;
+    bao.use('*', chongTrung(ht));
+    bao.route('/ho', tuyenHo(db));
+    bao.route('/dia-ban', tuyenDiaBan(db));
+    bao.route('/ky', tuyenKy(db));
+    bao.route('/doi-tuong', tuyenDoiTuong(db));
+    bao.route('/kiem-tra', tuyenKiemTra(db));
+    bao.route('/bien-dong', tuyenBienDong(db));
+    bao.route('/bao-cao', tuyenBaoCao(db));
+    bao.route('/thong-ke', tuyenThongKe(db));
   }
   app.route('/api', bao);
   // Route chưa định nghĩa trong /api cũng phải đăng nhập mới biết là 404.

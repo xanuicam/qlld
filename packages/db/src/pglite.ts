@@ -7,6 +7,8 @@ import { taoDbPostgres } from './postgres';
 
 type Truy = { query: PGlite['query'] };
 
+let soSavepoint = 0;
+
 function boc(p: Truy, goc: PGlite | null): Db {
   return {
     async query<T>(sql: string, tham_so: readonly unknown[] = []) {
@@ -14,7 +16,19 @@ function boc(p: Truy, goc: PGlite | null): Db {
       return r.rows;
     },
     async giaoDich<T>(fn: (tx: Db) => Promise<T>) {
-      if (!goc) return fn(boc(p, null)); // đã trong giao dịch: dùng lại
+      if (!goc) {
+        // Đã trong giao dịch: savepoint, cùng hành vi với adapter Postgres.
+        const ten = `sp_${++soSavepoint}`;
+        await p.query(`savepoint ${ten}`);
+        try {
+          const kq = await fn(boc(p, null));
+          await p.query(`release savepoint ${ten}`);
+          return kq;
+        } catch (e) {
+          await p.query(`rollback to savepoint ${ten}`);
+          throw e;
+        }
+      }
       return goc.transaction(async (tx) => fn(boc(tx as unknown as Truy, null)));
     },
   };
