@@ -13,21 +13,35 @@ export function theoDoiHangDoi(cb: () => void): () => void {
 
 // Gửi một thao tác; ném lỗi khi mất mạng (fetch ném TypeError), trả PhanHoi cho mọi mã HTTP.
 export async function guiOp(op: Op): Promise<PhanHoi> {
-  if (!layCsrf()) await lamMoiCsrf().catch(() => undefined); // mở lại ứng dụng/tải lại trang: lấy token mới
-  const headers: Record<string, string> = {
-    'idempotency-key': op.id,
-    'x-csrf-token': layCsrf(),
+  const gui = async (): Promise<PhanHoi> => {
+    const headers: Record<string, string> = {
+      'idempotency-key': op.id,
+      'x-csrf-token': layCsrf(),
+      'x-nguoi-tao': encodeURIComponent(op.nguoiId), // máy chủ từ chối nếu phiên đã là của người khác
+    };
+    if (op.body !== undefined) headers['content-type'] = 'application/json';
+    if (op.coSo) headers['x-co-so-sua-luc'] = op.coSo;
+    const res = await fetch(op.url, {
+      method: op.method,
+      headers,
+      credentials: 'same-origin',
+      body: op.body === undefined ? undefined : JSON.stringify(op.body),
+    });
+    const json: unknown = await res.json().catch(() => ({}));
+    return { status: res.status, json };
   };
-  if (op.body !== undefined) headers['content-type'] = 'application/json';
-  if (op.coSo) headers['x-co-so-sua-luc'] = op.coSo;
-  const res = await fetch(op.url, {
-    method: op.method,
-    headers,
-    credentials: 'same-origin',
-    body: op.body === undefined ? undefined : JSON.stringify(op.body),
-  });
-  const json: unknown = await res.json().catch(() => ({}));
-  return { status: res.status, json };
+  // Mở lại ứng dụng/tải lại trang: chưa có token thì lấy trước; không lấy được thì không gửi (giữ thao tác chờ).
+  if (!layCsrf()) {
+    const st = await lamMoiCsrf();
+    if (st !== 200) return { status: st, json: {} };
+  }
+  const kq = await gui();
+  // Tab khác đăng nhập lại làm token cũ hết hiệu lực: lấy token mới rồi gửi lại đúng một lần.
+  if (kq.status === 403 && (kq.json as { loi?: string }).loi === 'csrf_khong_hop_le') {
+    const st = await lamMoiCsrf();
+    return st === 200 ? gui() : { status: st, json: {} };
+  }
+  return kq;
 }
 
 export interface KetQuaGhi {
@@ -35,11 +49,12 @@ export interface KetQuaGhi {
   // xung_dot: giữ trong hàng đợi chờ người dùng chọn; loi: máy chủ từ chối, đã bỏ khỏi hàng đợi.
   trangThai: 'da_ghi' | 'da_xep' | 'xung_dot' | 'loi' | 'can_dang_nhap';
   phanHoi?: PhanHoi;
+  opId?: string; // thao tác còn chờ, để lần lưu sau thay thế nó
 }
 
 // Ghi bền vào hàng đợi TRƯỚC khi gửi (không mất dữ liệu nếu tab đóng giữa chừng), rồi thử gửi ngay.
 export async function ghiCoXepHang(
-  p: Pick<Op, 'method' | 'url' | 'body' | 'coSo' | 'nhan'>,
+  p: Pick<Op, 'method' | 'url' | 'body' | 'coSo' | 'nhan'> & { thayThe?: string },
 ): Promise<KetQuaGhi> {
   const op = await hangDoi.xep(p);
   baoDoi();
@@ -58,7 +73,11 @@ export async function ghiCoXepHang(
     baoDoi();
     return { trangThai: 'loi', phanHoi };
   }
-  return { trangThai: kq.dungVi === 'dang_nhap' ? 'can_dang_nhap' : 'da_xep', phanHoi };
+  return {
+    trangThai: kq.dungVi === 'dang_nhap' ? 'can_dang_nhap' : 'da_xep',
+    phanHoi,
+    opId: op.id,
+  };
 }
 
 export async function dongBoNgay(): Promise<KetQuaDongBo> {

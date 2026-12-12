@@ -42,7 +42,4 @@ export class KhoIndexedDb implements KhoLuu {
   async xoa(id: string): Promise<void> {
     await chay('readwrite', (s) => s.delete(id));
   }
-  async xoaHet(): Promise<void> {
-    await chay('readwrite', (s) => s.clear());
-  }
 }

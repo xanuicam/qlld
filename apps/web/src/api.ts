@@ -17,11 +17,28 @@ export function docCsrfTuFragment(hash: string): string {
 export const layCsrf = (): string => csrf;
 
 // Lấy lại token CSRF của phiên hiện tại (tải lại trang làm mất token trong bộ nhớ).
-export async function lamMoiCsrf(): Promise<void> {
+// Trả mã HTTP để nơi gọi phân biệt hết phiên (401) với máy chủ bận.
+export async function lamMoiCsrf(): Promise<number> {
   const res = await fetch('/api/toi', { credentials: 'same-origin' });
-  if (!res.ok) return;
+  if (!res.ok) return res.status;
   const j = (await res.json().catch(() => null)) as { csrf?: unknown } | null;
-  if (typeof j?.csrf === 'string') csrf = j.csrf;
+  if (typeof j?.csrf !== 'string') return 502;
+  csrf = j.csrf;
+  return 200;
+}
+
+// true khi máy chủ xác nhận phiên đã kết thúc. false/ném lỗi: cookie phiên CÒN HIỆU LỰC, không được báo là đã đăng xuất.
+export async function dangXuatMayChu(): Promise<boolean> {
+  const st = await lamMoiCsrf(); // luôn lấy token mới: token trong bộ nhớ có thể đã cũ
+  if (st === 401) return true;
+  if (st !== 200) return false;
+  const res = await fetch('/api/dang-xuat', {
+    method: 'POST',
+    headers: { 'x-csrf-token': csrf },
+    credentials: 'same-origin',
+  });
+  if (res.ok) csrf = '';
+  return res.ok || res.status === 401;
 }
 
 // Thông tin người dùng lưu máy để mở lại ứng dụng khi ngoại tuyến (không chứa token/khoá; xoá khi đăng xuất).

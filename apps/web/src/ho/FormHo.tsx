@@ -38,6 +38,7 @@ export function FormHo(props: { id: string | null; diaBanGoc: string; quayLai: (
   const kyNam = useRef(NAM_HIEN_TAI);
   const suaLuc = useRef<string | undefined>(undefined);
   const [daXep, setDaXep] = useState(false);
+  const opCho = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     // Kỳ nhập liệu cho hộ mới: kỳ đang mở gần nhất (API trả giảm dần theo năm).
@@ -79,7 +80,7 @@ export function FormHo(props: { id: string | null; diaBanGoc: string; quayLai: (
       .catch((e) => setLoi(thongBaoLoi(e)));
   }, [id]);
 
-  // Sửa nội dung sau khi đã xếp hàng đợi = một thao tác mới (cho phép lưu lại).
+  // Sửa nội dung sau khi đã xếp hàng đợi: lần lưu sau thay thế thao tác đang chờ.
   const dat = (k: keyof TruongForm) => (e: { target: { value: string } }) => {
     setF((c) => ({ ...c, [k]: e.target.value }));
     setDaXep(false);
@@ -112,8 +113,10 @@ export function FormHo(props: { id: string | null; diaBanGoc: string; quayLai: (
               url: '/api/ho',
               body: { ...chung, dia_ban: f.dia_ban, ky_nam: kyNam.current },
               nhan: `Thêm hộ ${chung.ma_ho}`,
+              thayThe: opCho.current,
             },
       );
+      opCho.current = kq.opId;
       if (kq.trangThai === 'da_xep') {
         setDaXep(true);
         setTin('Chưa có mạng: đã lưu tạm trên máy, sẽ tự đồng bộ khi có mạng.');
@@ -151,6 +154,8 @@ export function FormHo(props: { id: string | null; diaBanGoc: string; quayLai: (
       else if (h === 'luu') void luu();
       else if (h === 'them_ho_moi') {
         setId(null);
+        opCho.current = undefined; // hộ khác, không thay thao tác của hộ trước
+        setDaXep(false);
         setF(trong(f.dia_ban));
         setTin('');
         setLoi('');

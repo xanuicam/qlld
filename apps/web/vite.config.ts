@@ -5,7 +5,8 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
 // Sinh out/sw.js từ sw/sw.template.js: danh sách tệp vỏ ứng dụng + phiên bản = băm nội dung (đổi bản => cache mới).
-const KHONG_LUU = new Set(['/sw.js', '/_headers', '/gioi-thieu.json']);
+// /index.html: Cloudflare Assets chuyển hướng về '/', mà trình duyệt từ chối phản hồi đã chuyển hướng cho điều hướng.
+const KHONG_LUU = new Set(['/sw.js', '/index.html', '/_headers', '/gioi-thieu.json']);
 
 function duyet(thuMuc: string): string[] {
   return readdirSync(thuMuc).flatMap((t) => {

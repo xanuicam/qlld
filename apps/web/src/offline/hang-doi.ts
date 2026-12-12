@@ -6,12 +6,14 @@
 // - 409 xung_dot (bản ghi đã bị sửa từ máy khác sau khi mình lấy cơ sở): MÁY CHỦ THẮNG - thao tác chuyển sang
 //   "xung đột" kèm bản máy chủ; người dùng chọn giữ bản máy chủ (bỏ thao tác) hoặc ghi đè (gửi lại với cơ sở mới).
 // - Lỗi nghiệp vụ khác (400/403/404/409/422): đánh dấu "lỗi", không tự thử lại; người dùng xem lý do rồi bỏ.
-// - 401: dừng, cần đăng nhập lại.
+// - 401, hoặc phiên thuộc người khác: dừng, cần đăng nhập lại. Token CSRF cũ không phải lỗi nghiệp vụ: giữ để thử lại.
+// - Thao tác thuộc về người đã tạo: người khác đăng nhập cùng máy không thấy và không gửi hộ.
 
 export type TrangThaiOp = 'cho' | 'xung_dot' | 'loi';
 
 export interface Op {
   id: string; // cũng là Idempotency-Key
+  nguoiId: string;
   luc: number;
   method: 'POST' | 'PUT' | 'DELETE';
   url: string;
@@ -28,7 +30,6 @@ export interface KhoLuu {
   tatCa(): Promise<Op[]>;
   dat(op: Op): Promise<void>;
   xoa(id: string): Promise<void>;
-  xoaHet(): Promise<void>;
 }
 
 export class KhoBoNho implements KhoLuu {
@@ -41,9 +42,6 @@ export class KhoBoNho implements KhoLuu {
   }
   async xoa(id: string) {
     this.m.delete(id);
-  }
-  async xoaHet() {
-    this.m.clear();
   }
 }
 
@@ -62,43 +60,70 @@ export interface KetQuaDongBo {
 }
 
 export class HangDoi {
+  private nguoiId: string | null = null;
+
   constructor(
     private readonly kho: KhoLuu,
     private readonly taoId: () => string,
     private readonly bay: () => number = Date.now,
   ) {}
 
+  datNguoi(id: string | null): void {
+    this.nguoiId = id;
+  }
+
+  private async cuaToi(): Promise<Op[]> {
+    return (await this.kho.tatCa()).filter((o) => o.nguoiId === this.nguoiId);
+  }
+
+  // Người dùng có thể bỏ/thay thao tác trong lúc đang gửi: chỉ cập nhật khi thao tác còn đó, không làm nó sống lại.
+  private async capNhat(op: Op): Promise<void> {
+    if ((await this.kho.tatCa()).some((o) => o.id === op.id)) await this.kho.dat(op);
+  }
+
+  // Sửa tiếp bản ghi đang chờ gửi thì THAY thao tác cũ (cùng PUT một bản ghi, hoặc `thayThe` chỉ rõ) thay vì xếp hai
+  // thao tác tự xung đột nhau. Khoá mới: nếu bản cũ thật ra đã tới máy chủ, máy chủ báo xung đột/trùng chứ không nuốt bản sửa.
   async xep(
-    p: Pick<Op, 'method' | 'url' | 'body' | 'coSo' | 'nhan'> & { id?: string },
+    p: Pick<Op, 'method' | 'url' | 'body' | 'coSo' | 'nhan'> & { id?: string; thayThe?: string },
   ): Promise<Op> {
+    if (this.nguoiId === null) throw new Error('chua_co_nguoi_dung');
+    const cu = (await this.cuaToi()).find(
+      (o) =>
+        o.trangThai === 'cho' &&
+        o.method === p.method &&
+        o.url === p.url &&
+        (p.method === 'PUT' || o.id === p.thayThe),
+    );
     const op: Op = {
       id: p.id ?? this.taoId(),
-      luc: this.bay(),
+      nguoiId: this.nguoiId,
+      luc: cu?.luc ?? this.bay(),
       method: p.method,
       url: p.url,
       body: p.body,
-      coSo: p.coSo,
+      coSo: cu ? cu.coSo : p.coSo,
       nhan: p.nhan,
       trangThai: 'cho',
       soLanThu: 0,
     };
     await this.kho.dat(op);
+    if (cu) await this.kho.xoa(cu.id);
     return op;
   }
 
   danhSach(): Promise<Op[]> {
-    return this.kho.tatCa();
+    return this.cuaToi();
   }
 
   async dongBo(gui: HamGui): Promise<KetQuaDongBo> {
     const kq: KetQuaDongBo = { daDongBo: 0, xungDot: 0, loi: 0, conCho: 0, dungVi: 'het' };
-    const ds = (await this.kho.tatCa()).filter((o) => o.trangThai === 'cho');
+    const ds = (await this.cuaToi()).filter((o) => o.trangThai === 'cho');
     for (const op of ds) {
       let ph: PhanHoi;
       try {
         ph = await gui(op);
       } catch {
-        await this.kho.dat({ ...op, soLanThu: op.soLanThu + 1 });
+        await this.capNhat({ ...op, soLanThu: op.soLanThu + 1 });
         kq.dungVi = 'mang';
         break;
       }
@@ -108,18 +133,23 @@ export class HangDoi {
         continue;
       }
       const ma = (ph.json as { loi?: string } | null)?.loi ?? `http_${ph.status}`;
-      if (ph.status === 401) {
+      if (ph.status === 401 || ma === 'khac_nguoi_dung') {
         kq.dungVi = 'dang_nhap';
         break;
       }
-      if (ph.status === 429 || ph.status >= 500 || (ph.status === 409 && ma === 'dang_xu_ly')) {
-        await this.kho.dat({ ...op, soLanThu: op.soLanThu + 1 });
+      if (
+        ph.status === 429 ||
+        ph.status >= 500 ||
+        ma === 'dang_xu_ly' ||
+        ma === 'csrf_khong_hop_le'
+      ) {
+        await this.capNhat({ ...op, soLanThu: op.soLanThu + 1 });
         kq.dungVi = 'may_chu';
         break;
       }
       if (ph.status === 409 && ma === 'xung_dot') {
         const ban = (ph.json as { ban_hien_tai?: unknown }).ban_hien_tai;
-        await this.kho.dat({
+        await this.capNhat({
           ...op,
           trangThai: 'xung_dot',
           lyDo: ma,
@@ -129,16 +159,16 @@ export class HangDoi {
         kq.xungDot += 1;
         continue;
       }
-      await this.kho.dat({ ...op, trangThai: 'loi', lyDo: ma, soLanThu: op.soLanThu + 1 });
+      await this.capNhat({ ...op, trangThai: 'loi', lyDo: ma, soLanThu: op.soLanThu + 1 });
       kq.loi += 1;
     }
-    kq.conCho = (await this.kho.tatCa()).filter((o) => o.trangThai === 'cho').length;
+    kq.conCho = (await this.cuaToi()).filter((o) => o.trangThai === 'cho').length;
     return kq;
   }
 
   /** Giải quyết xung đột: 'giu_may_chu' bỏ thao tác; 'ghi_de' gửi lại với cơ sở là bản máy chủ hiện tại (khoá mới). */
   async giaiQuyet(id: string, cach: 'giu_may_chu' | 'ghi_de'): Promise<void> {
-    const op = (await this.kho.tatCa()).find((o) => o.id === id);
+    const op = (await this.cuaToi()).find((o) => o.id === id);
     if (!op) return;
     if (cach === 'giu_may_chu') {
       await this.kho.xoa(id);
@@ -162,7 +192,8 @@ export class HangDoi {
     await this.kho.xoa(id);
   }
 
+  // Chỉ xoá thao tác của người đang dùng; phần chờ gửi của người khác trên máy chung vẫn nguyên.
   async xoaHet(): Promise<void> {
-    await this.kho.xoaHet();
+    for (const o of await this.cuaToi()) await this.kho.xoa(o.id);
   }
 }

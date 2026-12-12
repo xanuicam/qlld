@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { NguoiDung } from '@qlld/shared';
-import { goiApi, layNguoiHienTai, thongBaoLoi, xoaDuLieuMay } from './api';
+import { dangXuatMayChu, layNguoiHienTai, thongBaoLoi, xoaDuLieuMay } from './api';
 import { DanhSachHo } from './ho/DanhSachHo';
 import { FormHo } from './ho/FormHo';
 import { DanhSachDoiTuong } from './doi-tuong/DanhSachDoiTuong';
@@ -22,10 +22,14 @@ export function App() {
   const [nguoi, setNguoi] = useState<NguoiDung | null>(null);
   const [loi, setLoi] = useState('');
   const [man, setMan] = useState<Man>({ loai: 'trang-chu' });
+  const [daDangXuat, setDaDangXuat] = useState(false);
 
   useEffect(() => {
     layNguoiHienTai()
-      .then((r) => setNguoi(r.nguoi))
+      .then((r) => {
+        hangDoi.datNguoi(r.nguoi.id); // trước khi TrangThaiDongBo chạy
+        setNguoi(r.nguoi);
+      })
       .catch((e) => setLoi(thongBaoLoi(e)));
   }, []);
 
@@ -38,13 +42,33 @@ export function App() {
       )
     )
       return;
-    try {
-      await goiApi('POST', '/api/dang-xuat');
-    } finally {
-      xoaDuLieuMay();
-      await xoaHangDoi(); // không để dữ liệu cá nhân chưa đồng bộ nằm lại trên máy dùng chung
-      window.location.href = '/';
+    setLoi('');
+    if (!(await dangXuatMayChu().catch(() => false))) {
+      // Cookie phiên là HttpOnly: chỉ máy chủ huỷ được. Không giả vờ đã đăng xuất.
+      setLoi('CHƯA đăng xuất được (cần có mạng). Đừng rời máy dùng chung, hãy thử lại.');
+      return;
     }
+    xoaDuLieuMay();
+    await xoaHangDoi(); // không để dữ liệu cá nhân chưa đồng bộ nằm lại trên máy dùng chung
+    hangDoi.datNguoi(null);
+    setNguoi(null);
+    setDaDangXuat(true); // dừng ở đây, không về '/' vì sẽ tự đăng nhập lại qua phiên id.xanuicam.vn
+  }
+
+  if (daDangXuat) {
+    return (
+      <main>
+        <h1>Đã đăng xuất</h1>
+        <p>
+          Trên máy dùng chung, hãy đăng xuất cả tài khoản tại{' '}
+          <a href="https://id.xanuicam.vn/">id.xanuicam.vn</a>; nếu không, người sau có thể vào lại
+          bằng tài khoản của bạn.
+        </p>
+        <p>
+          <a href="/api/dang-nhap">Đăng nhập lại</a>
+        </p>
+      </main>
+    );
   }
 
   return (

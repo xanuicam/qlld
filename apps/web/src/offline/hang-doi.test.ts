@@ -2,15 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { HangDoi, KhoBoNho, type HamGui, type PhanHoi } from './hang-doi';
 
 let dem = 0;
-const tao = () =>
-  new HangDoi(
-    new KhoBoNho(),
+const tao = (kho = new KhoBoNho(), nguoi = 'A') => {
+  let t = 0;
+  const h = new HangDoi(
+    kho,
     () => `id-${++dem}`,
-    (() => {
-      let t = 0;
-      return () => ++t;
-    })(),
+    () => ++t,
   );
+  h.datNguoi(nguoi);
+  return h;
+};
 const xepHo = (h: HangDoi, nhan: string, url = '/api/ho') =>
   h.xep({ method: 'POST', url, body: { x: nhan }, nhan });
 const ph = (status: number, json: unknown = {}): PhanHoi => ({ status, json });
@@ -113,6 +114,66 @@ describe('xung đột', () => {
     const thay: string[] = [];
     await h.dongBo(async (o) => (thay.push(`${o.coSo}|${o.id}`), ph(200)));
     expect(thay).toEqual([`v2|${moi?.id}`]);
+    expect(await h.danhSach()).toEqual([]);
+  });
+});
+
+describe('máy dùng chung và token cũ', () => {
+  it('người B không thấy, không gửi, không xoá thao tác của người A', async () => {
+    const kho = new KhoBoNho();
+    const a = tao(kho, 'A');
+    await xepHo(a, 'của A');
+    const b = tao(kho, 'B');
+    let goi = 0;
+    await b.dongBo(async () => (goi++, ph(201)));
+    expect(goi).toBe(0);
+    expect(await b.danhSach()).toEqual([]);
+    await b.xoaHet();
+    expect(await a.danhSach()).toHaveLength(1);
+  });
+
+  it('phiên đã là của người khác: dừng, giữ thao tác; token CSRF cũ: giữ để thử lại', async () => {
+    for (const [status, loi, vi] of [
+      [409, 'khac_nguoi_dung', 'dang_nhap'],
+      [403, 'csrf_khong_hop_le', 'may_chu'],
+    ] as const) {
+      const h = tao();
+      await xepHo(h, 'A');
+      const kq = await h.dongBo(async () => ph(status, { loi }));
+      expect(kq).toMatchObject({ dungVi: vi, conCho: 1, loi: 0 });
+    }
+  });
+});
+
+describe('sửa tiếp thao tác đang chờ', () => {
+  it('PUT cùng bản ghi: giữ một thao tác, nội dung mới, cơ sở cũ, khoá mới', async () => {
+    const h = tao();
+    const put = (x: string, coSo: string) =>
+      h.xep({ method: 'PUT', url: '/api/ho/1', body: { x }, coSo, nhan: 'Sửa' });
+    const cu = await put('lần 1', 'v1');
+    await put('lần 2', 'v1');
+    const ds = await h.danhSach();
+    expect(ds).toHaveLength(1);
+    expect(ds[0]).toMatchObject({ body: { x: 'lần 2' }, coSo: 'v1' });
+    expect(ds[0]?.id).not.toBe(cu.id);
+  });
+
+  it('POST chỉ thay khi chỉ rõ thao tác cũ; hai hộ mới khác nhau vẫn là hai thao tác', async () => {
+    const h = tao();
+    const a = await xepHo(h, 'hộ 1');
+    await xepHo(h, 'hộ 2');
+    expect(await h.danhSach()).toHaveLength(2);
+    await h.xep({ method: 'POST', url: '/api/ho', body: {}, nhan: 'hộ 1 sửa', thayThe: a.id });
+    expect((await h.danhSach()).map((o) => o.nhan)).toEqual(['hộ 1 sửa', 'hộ 2']);
+  });
+
+  it('bỏ thao tác trong lúc đang gửi: gửi hỏng không làm nó sống lại', async () => {
+    const h = tao();
+    const a = await xepHo(h, 'A');
+    await h.dongBo(async () => {
+      await h.bo(a.id);
+      throw new TypeError('mất mạng');
+    });
     expect(await h.danhSach()).toEqual([]);
   });
 });
