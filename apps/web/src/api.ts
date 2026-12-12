@@ -3,6 +3,9 @@ import type { NguoiDung } from '@qlld/shared';
 // Client API. Token CSRF được API giao qua fragment (#csrf=...) sau đăng nhập; chỉ giữ trong bộ nhớ,
 // không lưu localStorage/sessionStorage (giảm bề mặt bị XSS đánh cắp).
 let csrf = '';
+// Người đang hiển thị ở tab này. Gửi kèm mọi yêu cầu ghi: nếu tab khác đã đăng nhập người khác thì máy chủ từ chối
+// thay vì ghi dưới tên người đó.
+let nguoiTab: string | null = null;
 
 export function docCsrfTuFragment(hash: string): string {
   const m = /(?:^#|&)csrf=([^&]+)/.exec(hash);
@@ -70,12 +73,16 @@ export async function layNguoiHienTai(): Promise<{ nguoi: NguoiDung; ngoaiTuyen:
     const t = await goiApi<NguoiDung & { csrf?: string }>('GET', '/api/toi');
     if (typeof t.csrf === 'string') csrf = t.csrf;
     const nguoi: NguoiDung = { id: t.id, vaiTro: t.vaiTro, diaBan: t.diaBan };
+    nguoiTab = nguoi.id;
     localStorage.setItem(KHOA_NGUOI, JSON.stringify(nguoi));
     return { nguoi, ngoaiTuyen: false };
   } catch (e) {
     if (e instanceof LoiApi) throw e; // máy chủ trả lời (vd. 401) thì không dùng bản lưu
     const da = docNguoiDaLuu();
-    if (da) return { nguoi: da, ngoaiTuyen: true };
+    if (da) {
+      nguoiTab = da.id;
+      return { nguoi: da, ngoaiTuyen: true };
+    }
     throw e;
   }
 }
@@ -128,7 +135,10 @@ export async function goiApi<T>(
   const gui = () => {
     const headers: Record<string, string> = {};
     if (body !== undefined) headers['content-type'] = 'application/json';
-    if (method !== 'GET') headers['x-csrf-token'] = csrf;
+    if (method !== 'GET') {
+      headers['x-csrf-token'] = csrf;
+      if (nguoiTab !== null) headers['x-nguoi-tao'] = encodeURIComponent(nguoiTab);
+    }
     return fetch(duongDan, {
       method,
       headers,
@@ -162,6 +172,8 @@ const THONG_BAO: Record<string, string> = {
   dia_ban_khong_ton_tai: 'Địa bàn không tồn tại.',
   ho_da_xoa: 'Hộ đã bị xoá.',
   da_xoa: 'Bản ghi đã bị xoá.',
+  khac_nguoi_dung:
+    'Trình duyệt này đã đăng nhập tài khoản khác ở tab khác. Hãy tải lại trang trước khi thao tác.',
   chua_dang_nhap: 'Phiên đăng nhập đã hết. Lưu nội dung đang nhập rồi đăng nhập lại.',
   rang_buoc_lao_dong: 'Thông tin lao động mâu thuẫn nhau, vui lòng kiểm tra lại.',
   khong_co: 'Không tìm thấy dữ liệu.',
