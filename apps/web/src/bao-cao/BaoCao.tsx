@@ -50,6 +50,13 @@ const duongXlsx = (l: Loai) =>
       ? `/api/bao-cao/danh-sach?loai=${l}&dinh_dang=xlsx`
       : null;
 
+// Vỏ Android (WebView) bỏ qua window.print(), nên gọi cầu nối riêng khi có.
+function inTrang() {
+  const android = (window as { QlldAndroid?: { inTrang(): void } }).QlldAndroid;
+  if (android) android.inTrang();
+  else window.print();
+}
+
 async function taiBang(loai: Loai, nhom: string[]): Promise<BangBaoCao | null> {
   switch (loai) {
     case 'tong-hop':
@@ -134,7 +141,7 @@ export function BaoCao(props: { duocXuat: boolean; xemBienDong: boolean }) {
       )}
 
       <div className="thanh-tac-vu">
-        <button type="button" onClick={() => window.print()} disabled={!bang}>
+        <button type="button" onClick={inTrang} disabled={!bang}>
           In / Lưu PDF
         </button>
         {xlsx && props.duocXuat && (

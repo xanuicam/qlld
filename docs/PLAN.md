@@ -77,10 +77,12 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [ ] Huỷ phiên khi đổi/thu hồi quyền (hiện trễ tới 8 giờ): cần chốt với `ubnd` cách IdP báo thu hồi
 - [ ] Khi có Worker thật: đo xuất Excel lớn; giới hạn tần suất theo IP chung của trụ sở; kết nối TLS tới pooler Supabase
 - [ ] Thử lại trên `qlld.xanuicam.vn` thật (chờ IdP `ubnd`, Supabase, secret) và vỏ Android bằng adb
-- [ ] Vỏ Android: "Xuất Excel" và "In / Lưu PDF" không chạy vì Capacitor không xử lý tải tệp và in (đọc mã nguồn 12/12/2026, chưa thử trên máy); cần thêm ở `MainActivity` rồi thử thật
+- [x] Vỏ Android: thêm tải tệp (chỉ từ `qlld.xanuicam.vn`, kèm cookie) và cầu nối in ở `MainActivity`; biên dịch được
+- [ ] Thử tải Excel và in trên Android thật
 - [ ] 👤 Máy ảo Android trên máy này cần quyền `/dev/kvm` (tài khoản chưa thuộc nhóm `kvm`), hoặc cắm điện thoại qua adb
 - [x] Rà bảo mật theo nhóm OWASP ASVS trên mã nguồn (`docs/RA-BAO-MAT.md`)
-- [ ] 👤 Các quyết định theo Luật BVDLCN 91/2025/QH15 (danh sách ở `docs/RA-BAO-MAT.md`)
+- [x] Dự thảo hồ sơ BVDLCN (`docs/BVDLCN.md`), hướng dẫn hạ tầng và token (`docs/HUONG-DAN-HA-TANG.md`), script `tools/trien-khai/` (kiểm, gộp migration, sinh kết nối DB, nạp secret)
+- [ ] 👤 Duyệt các mục ☐ trong `docs/BVDLCN.md` (căn cứ, chuyển dữ liệu ra nước ngoài, thời hạn lưu giữ, đầu mối)
 - [ ] Observatory/SSL Labs và header thật sau khi triển khai
 
 ## Phase 9 - Phát hành + thu hồi token [ ]

@@ -1,5 +1,7 @@
 # Triển khai qlld.xanuicam.vn
 
+Hướng dẫn từng bước cho chủ dự án (token, Supabase, OIDC): `docs/HUONG-DAN-HA-TANG.md`. Kiểm: `bash tools/trien-khai/kiem.sh`.
+
 Điều kiện trước khi chạy workflow `Triển khai` lần đầu (việc của chủ dự án 👤, không đưa giá trị vào repo/chat):
 
 1. Environment `production` trên GitHub, nhánh `main` duy nhất được phép; nên bật required reviewer.
