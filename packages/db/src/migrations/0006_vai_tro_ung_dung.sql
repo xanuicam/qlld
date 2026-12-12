@@ -5,6 +5,9 @@ begin
   if not exists (select 1 from pg_roles where rolname = 'qlld_app') then
     create role qlld_app nologin nosuperuser nocreatedb nocreaterole nobypassrls;
   end if;
+exception
+  -- Vai trò dùng chung cả cụm: hai CSDL chạy migration cùng lúc thì bên sau gặp vai trò vừa tạo.
+  when duplicate_object or unique_violation then null;
 end $$;
 
 grant usage on schema qlld to qlld_app;
