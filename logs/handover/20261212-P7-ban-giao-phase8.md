@@ -5,6 +5,7 @@ Nhánh `p7-pwa-android` (xếp trên `p6-giao-dien`).
 Đã làm: `api/chong-trung.ts`, `phien-ban.ts`, migration `0005`; `web/offline/*` (hang-doi.ts lõi thuần có test, kho-indexeddb, dong-bo, TrangThaiDongBo), `sw/sw.template.js` + plugin Vite sinh `out/sw.js`, manifest, `tools/tao-bieu-tuong.mjs`; `apps/android` (Capacitor 9, `server.url` = site thật).
 
 Điểm cần kiểm ở Phase 8 (chưa thử trên trình duyệt/thiết bị thật):
+
 - Luồng offline thật: tạo hộ khi ngoại tuyến -> mở lại -> đồng bộ; xung đột hai tab/hai máy; đăng xuất khi còn hàng đợi.
 - Service worker đăng ký ở `/sw.js` (header `no-cache`), cập nhật phiên bản, CSP `worker-src`.
 - Android: cài APK debug, đăng nhập OIDC trong WebView (`allowNavigation` id.xanuicam.vn), cookie `__Host-`, mở lại khi mất mạng.
