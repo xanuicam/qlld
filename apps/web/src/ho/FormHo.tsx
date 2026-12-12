@@ -32,6 +32,7 @@ const trong = (dia_ban: string): TruongForm => ({
 export function FormHo(props: {
   id: string | null;
   diaBanGoc: string;
+  duocGhi: boolean;
   duocXoa: boolean;
   quayLai: () => void;
 }) {
@@ -161,6 +162,8 @@ export function FormHo(props: {
   const xuLyPhim = useCallback(
     (h: HanhDongPhimTat) => {
       if (h === 'quay_lai') props.quayLai();
+      else if (!props.duocGhi)
+        return; // phím tắt cũng không được xếp hàng thao tác mà máy chủ sẽ từ chối
       else if (h === 'luu') void luu();
       else if (h === 'them_ho_moi') {
         setId(null);
@@ -184,67 +187,76 @@ export function FormHo(props: {
 
   return (
     <section aria-labelledby="tieu-de-form">
-      <h2 id="tieu-de-form">{id ? 'Sửa hộ gia đình' : 'Thêm hộ gia đình'}</h2>
+      <h2 id="tieu-de-form">
+        {!props.duocGhi ? 'Xem hộ gia đình' : id ? 'Sửa hộ gia đình' : 'Thêm hộ gia đình'}
+      </h2>
       <form
         className="form-ho"
         onSubmit={(e) => {
           e.preventDefault();
-          void luu();
+          if (props.duocGhi) void luu();
         }}
       >
-        <label>
-          Thôn/Khóm/Tổ
-          <select value={f.dia_ban} onChange={dat('dia_ban')} disabled={!!id} required>
-            {thon.map((d) => (
-              <option key={d.duong_dan} value={d.duong_dan}>
-                {d.ten}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Mã hộ
-          <input value={f.ma_ho} onChange={dat('ma_ho')} maxLength={30} required />
-        </label>
-        <label>
-          Số sổ
-          <select value={f.so_so} onChange={dat('so_so')}>
-            {Array.from({ length: 30 }, (_, i) => String(i + 1)).map((n) => (
-              <option key={n} value={n}>
-                {n.padStart(2, '0')}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Loại hộ
-          <select value={f.loai_ho} onChange={dat('loai_ho')}>
-            {DANH_MUC.loai_ho.map((m) => (
-              <option key={m.ma} value={m.ma}>
-                {m.ma} - {m.ten}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="rong">
-          Họ tên chủ hộ
-          <input value={f.ho_ten_chu_ho} onChange={dat('ho_ten_chu_ho')} maxLength={120} required />
-        </label>
-        <label className="rong">
-          Địa chỉ
-          <input value={f.dia_chi} onChange={dat('dia_chi')} maxLength={300} />
-        </label>
-        <label>
-          Loại biến động
-          <select value={f.loai_bien_dong} onChange={dat('loai_bien_dong')}>
-            <option value="">Không</option>
-            {LOAI_BIEN_DONG.map((b) => (
-              <option key={b} value={b}>
-                {b}
-              </option>
-            ))}
-          </select>
-        </label>
+        <fieldset className="khong-khung" disabled={!props.duocGhi}>
+          <label>
+            Thôn/Khóm/Tổ
+            <select value={f.dia_ban} onChange={dat('dia_ban')} disabled={!!id} required>
+              {thon.map((d) => (
+                <option key={d.duong_dan} value={d.duong_dan}>
+                  {d.ten}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Mã hộ
+            <input value={f.ma_ho} onChange={dat('ma_ho')} maxLength={30} required />
+          </label>
+          <label>
+            Số sổ
+            <select value={f.so_so} onChange={dat('so_so')}>
+              {Array.from({ length: 30 }, (_, i) => String(i + 1)).map((n) => (
+                <option key={n} value={n}>
+                  {n.padStart(2, '0')}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Loại hộ
+            <select value={f.loai_ho} onChange={dat('loai_ho')}>
+              {DANH_MUC.loai_ho.map((m) => (
+                <option key={m.ma} value={m.ma}>
+                  {m.ma} - {m.ten}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="rong">
+            Họ tên chủ hộ
+            <input
+              value={f.ho_ten_chu_ho}
+              onChange={dat('ho_ten_chu_ho')}
+              maxLength={120}
+              required
+            />
+          </label>
+          <label className="rong">
+            Địa chỉ
+            <input value={f.dia_chi} onChange={dat('dia_chi')} maxLength={300} />
+          </label>
+          <label>
+            Loại biến động
+            <select value={f.loai_bien_dong} onChange={dat('loai_bien_dong')}>
+              <option value="">Không</option>
+              {LOAI_BIEN_DONG.map((b) => (
+                <option key={b} value={b}>
+                  {b}
+                </option>
+              ))}
+            </select>
+          </label>
+        </fieldset>
 
         {loi && (
           <p role="alert" className="loi rong">
@@ -261,15 +273,19 @@ export function FormHo(props: {
           <button type="button" onClick={props.quayLai}>
             Quay lại (F7)
           </button>
-          <button type="submit" disabled={dangLuu || daXep}>
-            Lưu (F8)
-          </button>
-          <button type="button" onClick={() => xuLyPhim('them_thanh_vien')}>
-            Thêm thành viên (F9)
-          </button>
-          <button type="button" onClick={() => xuLyPhim('them_ho_moi')}>
-            Thêm hộ mới (F10)
-          </button>
+          {props.duocGhi && (
+            <>
+              <button type="submit" disabled={dangLuu || daXep}>
+                Lưu (F8)
+              </button>
+              <button type="button" onClick={() => xuLyPhim('them_thanh_vien')}>
+                Thêm thành viên (F9)
+              </button>
+              <button type="button" onClick={() => xuLyPhim('them_ho_moi')}>
+                Thêm hộ mới (F10)
+              </button>
+            </>
+          )}
         </div>
       </form>
       {id && daTai === id && (
@@ -278,6 +294,7 @@ export function FormHo(props: {
           hoId={id}
           kyNam={kyNam.current}
           yeuCauThem={yeuCauThem}
+          duocGhi={props.duocGhi}
           duocXoa={props.duocXoa}
         />
       )}

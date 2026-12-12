@@ -181,6 +181,8 @@ const THONG_BAO: Record<string, string> = {
     'Trình duyệt này đã đăng nhập tài khoản khác ở tab khác. Hãy tải lại trang trước khi thao tác.',
   chua_dang_nhap: 'Phiên đăng nhập đã hết. Lưu nội dung đang nhập rồi đăng nhập lại.',
   rang_buoc_lao_dong: 'Thông tin lao động mâu thuẫn nhau, vui lòng kiểm tra lại.',
+  yeu_cau_qua_lon: 'Chọn quá nhiều dòng trong một lần, hãy chia nhỏ thao tác.',
+  loi_may_chu: 'Máy chủ gặp lỗi, vui lòng thử lại sau.',
   khong_co: 'Không tìm thấy dữ liệu.',
   xung_dot: 'Bản ghi đã được người khác sửa, hãy tải lại rồi sửa tiếp.',
   qua_nhieu_yeu_cau: 'Thao tác quá nhanh, vui lòng thử lại sau ít giây.',

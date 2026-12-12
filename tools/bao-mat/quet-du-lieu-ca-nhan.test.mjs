@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -31,6 +31,13 @@ describe('cổng quét dữ liệu cá nhân', () => {
   it('kho sạch thì qua, kể cả tên tệp có dấu', () => {
     ghi('ghi chú.txt', 'không có gì');
     expect(quet().status).toBe(0);
+  });
+  it('chặn số định danh khi symlink được thay bằng tệp thường', () => {
+    symlinkSync('dich', join(kho, 'a.txt'));
+    ghi('khac.txt', 'x');
+    rmSync(join(kho, 'a.txt'));
+    ghi('a.txt', '0' + '12345678901');
+    expect(quet().status).toBe(1);
   });
   it('chặn tệp cấm có tên tiếng Việt', () => {
     ghi('danh sách hộ.xlsx', 'x');

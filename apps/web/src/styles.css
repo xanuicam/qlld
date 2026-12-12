@@ -233,6 +233,11 @@ td.so {
 fieldset.bo-loc {
   margin: 0.5rem 0;
 }
+/* Nhóm ô nhập để khoá cùng lúc, không đổi bố cục lưới của biểu mẫu. */
+.khong-khung {
+  display: contents;
+}
+
 @media print {
   .thanh-tren,
   .menu,
