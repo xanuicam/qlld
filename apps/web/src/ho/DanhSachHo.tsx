@@ -28,13 +28,20 @@ interface KetQua {
   tong_khau: number;
 }
 
-export function DanhSachHo(props: { diaBanGoc: string; moForm: (id: string | null) => void }) {
+export function DanhSachHo(props: {
+  diaBanGoc: string;
+  quanLy: boolean;
+  moForm: (id: string | null) => void;
+}) {
   const [loc, setLoc] = useState<BoLocHo>({ ...LOC_MAC_DINH, dia_ban: props.diaBanGoc });
   const [diaBan, setDiaBan] = useState<MucDiaBan[]>([]);
   const [kq, setKq] = useState<KetQua | null>(null);
   const [loi, setLoi] = useState('');
   const [dangTai, setDangTai] = useState(false);
   const [chon, setChon] = useState<Set<string>>(new Set());
+  const [tin, setTin] = useState('');
+  const [dich, setDich] = useState('');
+  const [soSoMoi, setSoSoMoi] = useState('');
 
   useEffect(() => {
     goiApi<{ muc: MucDiaBan[] }>('GET', '/api/dia-ban')
@@ -75,6 +82,23 @@ export function DanhSachHo(props: { diaBanGoc: string; moForm: (id: string | nul
     }
     if (loiXoa.length) setLoi(`${loiXoa.length} hộ không xoá được: ${loiXoa[0]}`);
     void tai(loc);
+  }
+
+  // Biến động cả lô: máy chủ nhận hết hoặc không hộ nào, có nhật ký từng hộ.
+  async function bienDong(hoi: string, duongDan: string, them: Record<string, unknown>) {
+    if (chon.size === 0 || !window.confirm(hoi)) return;
+    setLoi('');
+    setTin('');
+    try {
+      const r = await goiApi<{ da_chuyen?: number; da_doi?: number }>('POST', duongDan, {
+        ho_ids: [...chon],
+        ...them,
+      });
+      await tai(loc);
+      setTin(`Đã cập nhật ${r.da_chuyen ?? r.da_doi ?? 0} hộ.`);
+    } catch (e) {
+      setLoi(thongBaoLoi(e));
+    }
   }
 
   async function khoiPhuc(id: string) {
@@ -179,14 +203,76 @@ export function DanhSachHo(props: { diaBanGoc: string; moForm: (id: string | nul
         <button type="button" onClick={() => props.moForm(null)}>
           Thêm hộ
         </button>
-        <button
-          type="button"
-          disabled={chon.size === 0 || loc.da_xoa}
-          onClick={() => void xoaDaChon()}
-        >
-          Xoá hộ đã chọn ({chon.size})
-        </button>
+        {props.quanLy && (
+          <button
+            type="button"
+            disabled={chon.size === 0 || loc.da_xoa}
+            onClick={() => void xoaDaChon()}
+          >
+            Xoá hộ đã chọn ({chon.size})
+          </button>
+        )}
       </div>
+
+      {props.quanLy && chon.size > 0 && !loc.da_xoa && (
+        <fieldset className="bo-loc">
+          <legend>Biến động {chon.size} hộ đã chọn</legend>
+          <label>
+            Chuyển sang thôn
+            <select value={dich} onChange={(e) => setDich(e.target.value)}>
+              <option value="">Chọn thôn</option>
+              {diaBan
+                .filter((d) => d.cap === 'thon')
+                .map((d) => (
+                  <option key={d.duong_dan} value={d.duong_dan}>
+                    {d.ten}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            disabled={!dich}
+            onClick={() =>
+              void bienDong(
+                `Chuyển ${chon.size} hộ sang ${tenDiaBan(dich)}?`,
+                '/api/bien-dong/chuyen-ho',
+                { dia_ban_dich: dich },
+              )
+            }
+          >
+            Chuyển hộ
+          </button>
+          <label>
+            Số sổ mới
+            <input
+              type="number"
+              min={1}
+              max={30}
+              value={soSoMoi}
+              onChange={(e) => setSoSoMoi(e.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            disabled={!(Number(soSoMoi) >= 1 && Number(soSoMoi) <= 30)}
+            onClick={() =>
+              void bienDong(
+                `Đổi số sổ của ${chon.size} hộ thành ${soSoMoi}?`,
+                '/api/bien-dong/cap-nhat-so-so',
+                { so_so: Number(soSoMoi) },
+              )
+            }
+          >
+            Cập nhật số sổ
+          </button>
+        </fieldset>
+      )}
+      {tin && (
+        <p role="status" className="tin">
+          {tin}
+        </p>
+      )}
 
       {loi && (
         <p role="alert" className="loi">

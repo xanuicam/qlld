@@ -288,8 +288,15 @@ fieldset.bo-loc {
   border-radius: 10px;
   padding: 1rem;
 }
+.dong-ho {
+  container-type: inline-size;
+}
+.bieu-do {
+  margin: 0; /* bỏ lề 40px mặc định của figure */
+}
 .dong-ho .gio {
-  font-size: clamp(2.5rem, 7vw, 5rem);
+  /* Theo bề rộng của THẺ chứ không của màn hình: thẻ hẹp khi nằm cạnh lịch. */
+  font-size: clamp(2rem, 20cqi, 5rem);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;

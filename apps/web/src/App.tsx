@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { NguoiDung } from '@qlld/shared';
-import { goiApi, layNguoiHienTai, thongBaoLoi, xoaDuLieuMay } from './api';
+import { canQuyen, type NguoiDung } from '@qlld/shared';
+import { dangXuatMayChu, goiApiCoDuPhong, layNguoiHienTai, thongBaoLoi, xoaDuLieuMay } from './api';
 import { DanhSachHo } from './ho/DanhSachHo';
 import { FormHo } from './ho/FormHo';
+import { BienDongHo } from './ho/BienDongHo';
 import { DanhSachDoiTuong } from './doi-tuong/DanhSachDoiTuong';
 import { KiemTra } from './kiem-tra/KiemTra';
 import { hangDoi, xoaHangDoi } from './offline/dong-bo';
@@ -15,6 +16,7 @@ type Man =
   | { loai: 'danh-sach' }
   | { loai: 'form'; id: string | null }
   | { loai: 'doi-tuong' }
+  | { loai: 'bien-dong' }
   | { loai: 'kiem-tra' }
   | { loai: 'bao-cao' };
 
@@ -22,10 +24,16 @@ export function App() {
   const [nguoi, setNguoi] = useState<NguoiDung | null>(null);
   const [loi, setLoi] = useState('');
   const [man, setMan] = useState<Man>({ loai: 'trang-chu' });
+  const [daDangXuat, setDaDangXuat] = useState(false);
 
   useEffect(() => {
     layNguoiHienTai()
-      .then((r) => setNguoi(r.nguoi))
+      .then((r) => {
+        hangDoi.datNguoi(r.nguoi.id); // trước khi TrangThaiDongBo chạy
+        setNguoi(r.nguoi);
+        // Nạp sẵn dữ liệu tham chiếu của biểu mẫu: mất mạng trước khi mở form lần đầu vẫn nhập được.
+        for (const u of ['/api/ky', '/api/dia-ban']) goiApiCoDuPhong(u).catch(() => undefined);
+      })
       .catch((e) => setLoi(thongBaoLoi(e)));
   }, []);
 
@@ -38,13 +46,36 @@ export function App() {
       )
     )
       return;
-    try {
-      await goiApi('POST', '/api/dang-xuat');
-    } finally {
-      xoaDuLieuMay();
-      await xoaHangDoi(); // không để dữ liệu cá nhân chưa đồng bộ nằm lại trên máy dùng chung
-      window.location.href = '/';
+    setLoi('');
+    if (!(await dangXuatMayChu().catch(() => false))) {
+      // Cookie phiên là HttpOnly: chỉ máy chủ huỷ được. Không giả vờ đã đăng xuất.
+      setLoi('CHƯA đăng xuất được (cần có mạng). Đừng rời máy dùng chung, hãy thử lại.');
+      return;
     }
+    xoaDuLieuMay();
+    await xoaHangDoi(); // không để dữ liệu cá nhân chưa đồng bộ nằm lại trên máy dùng chung
+    hangDoi.datNguoi(null);
+    setNguoi(null);
+    setDaDangXuat(true); // dừng ở đây, không về '/' vì sẽ tự đăng nhập lại qua phiên id.xanuicam.vn
+  }
+
+  // Chỉ để ẩn nút; máy chủ vẫn tự kiểm quyền ở mọi yêu cầu.
+  const quanLy = nguoi !== null && canQuyen(nguoi, 'sap_nhap', nguoi.diaBan);
+
+  if (daDangXuat) {
+    return (
+      <main>
+        <h1>Đã đăng xuất</h1>
+        <p>
+          Trên máy dùng chung, hãy đăng xuất cả tài khoản tại{' '}
+          <a href="https://id.xanuicam.vn/">id.xanuicam.vn</a>; nếu không, người sau có thể vào lại
+          bằng tài khoản của bạn.
+        </p>
+        <p>
+          <a href="/api/dang-nhap">Đăng nhập lại</a>
+        </p>
+      </main>
+    );
   }
 
   return (
@@ -85,6 +116,15 @@ export function App() {
           >
             Đối tượng
           </button>
+          {quanLy && (
+            <button
+              type="button"
+              aria-current={man.loai === 'bien-dong' ? 'page' : undefined}
+              onClick={() => setMan({ loai: 'bien-dong' })}
+            >
+              Biến động hộ
+            </button>
+          )}
           <button
             type="button"
             aria-current={man.loai === 'kiem-tra' ? 'page' : undefined}
@@ -112,9 +152,16 @@ export function App() {
           <TrangChu diaBan={nguoi.diaBan} vaoDanhSach={() => setMan({ loai: 'danh-sach' })} />
         )}
         {nguoi && man.loai === 'danh-sach' && (
-          <DanhSachHo diaBanGoc={nguoi.diaBan} moForm={(id) => setMan({ loai: 'form', id })} />
+          <DanhSachHo
+            diaBanGoc={nguoi.diaBan}
+            quanLy={quanLy}
+            moForm={(id) => setMan({ loai: 'form', id })}
+          />
         )}
-        {nguoi && man.loai === 'doi-tuong' && <DanhSachDoiTuong />}
+        {nguoi && man.loai === 'doi-tuong' && (
+          <DanhSachDoiTuong moHo={(id) => setMan({ loai: 'form', id })} />
+        )}
+        {quanLy && man.loai === 'bien-dong' && <BienDongHo />}
         {nguoi && man.loai === 'kiem-tra' && <KiemTra />}
         {nguoi && man.loai === 'bao-cao' && <BaoCao />}
         {nguoi && man.loai === 'form' && (
@@ -122,6 +169,7 @@ export function App() {
             key={man.id ?? 'moi'}
             id={man.id}
             diaBanGoc={nguoi.diaBan}
+            duocXoa={canQuyen(nguoi, 'xoa', nguoi.diaBan)}
             quayLai={() => setMan({ loai: 'danh-sach' })}
           />
         )}

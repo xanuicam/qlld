@@ -2,7 +2,6 @@ import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import type { Db } from '@qlld/db';
 import { canQuyen, phanTichDiaBan, type NguoiDung } from '@qlld/shared';
-import { ghiNhatKy } from './nhat-ky';
 
 type Env = { Variables: { nguoi: NguoiDung } };
 
@@ -80,8 +79,8 @@ export function tuyenBienDong(db: Db) {
     for (const h of dong) {
       if (!canQuyen(nguoi, hanhDong, h.dia_ban)) throw new LoiNghiepVu(404, 'khong_co');
       if (h.da_xoa_luc) throw new LoiNghiepVu(409, 'ho_da_xoa');
-      await kiemKyMo(tx, h.ky_nam);
     }
+    for (const nam of new Set(dong.map((h) => h.ky_nam))) await kiemKyMo(tx, nam);
     return dong;
   }
 
@@ -111,17 +110,20 @@ export function tuyenBienDong(db: Db) {
         trong_lo: tuTrung.slice(0, 50),
       });
     }
-    for (const h of can) {
-      const sau = (
-        await tx.query<HoDong>(
-          'update qlld.ho set dia_ban = $2, sua_luc = now() where id = $1 returning *',
-          [h.id, dich],
-        )
-      )[0]!;
-      await ghiNhatKy(tx, nguoi, 'ho', 'chuyen_dia_ban', h.id, dich, h, sau);
-      // Nhật ký thứ hai ghi dưới địa bàn nguồn để truy vết từ phía nguồn.
-      await ghiNhatKy(tx, nguoi, 'ho', 'chuyen_di', h.id, h.dia_ban, h, sau);
-    }
+    // Một câu lệnh cho cả lô (thôn hàng trăm hộ): mỗi hộ hai dòng nhật ký, dưới địa bàn nhận và địa bàn nguồn để truy vết
+    // được từ cả hai phía. CTE `truoc` đọc ảnh trước khi cập nhật.
+    await tx.query(
+      `with truoc as (select * from qlld.ho where id = any($1::uuid[])),
+            sau as (update qlld.ho h set dia_ban = $2, sua_luc = now()
+                    from truoc t where h.id = t.id returning h.*)
+       insert into qlld.nhat_ky(nguoi_dung, hanh_dong, bang, ban_ghi, dia_ban, truoc, sau)
+       select $3::text, v.hanh_dong, 'ho', t.id::text, v.dia_ban, to_jsonb(t), to_jsonb(s)
+       from truoc t join sau s on s.id = t.id
+       cross join lateral (values (1, 'chuyen_dia_ban', s.dia_ban), (2, 'chuyen_di', t.dia_ban))
+         as v(stt, hanh_dong, dia_ban)
+       order by t.id, v.stt`,
+      [can.map((h) => h.id), dich, nguoi.id],
+    );
     return can.length;
   }
 
@@ -186,27 +188,31 @@ export function tuyenBienDong(db: Db) {
            order by so_so, ma_ho, id for update`,
           [dia_ban, ky_nam],
         );
-        // Hai bước: đặt mã tạm duy nhất (= id) rồi mã cuối, tránh va chạm khoá duy nhất giữa chừng.
-        await tx.query(
-          `update qlld.ho set ma_ho = id::text
-           where dia_ban = $1 and ky_nam = $2 and da_xoa_luc is null`,
-          [dia_ban, ky_nam],
-        );
-        let doi = 0;
-        for (const [i, h] of ho.entries()) {
-          const moi = `${tien_to}${String(bat_dau + i).padStart(4, '0')}`;
-          const sau = (
-            await tx.query<HoDong>(
-              'update qlld.ho set ma_ho = $2, sua_luc = now() where id = $1 returning *',
-              [h.id, moi],
-            )
-          )[0]!;
-          if (moi !== h.ma_ho) {
-            doi += 1;
-            await ghiNhatKy(tx, nguoi, 'ho', 'danh_lai_ma_ho', h.id, dia_ban, h, sau);
-          }
+        const doi = ho
+          .map((h, i) => ({
+            id: h.id,
+            cu: h.ma_ho,
+            moi: `${tien_to}${String(bat_dau + i).padStart(4, '0')}`,
+          }))
+          .filter((x) => x.cu !== x.moi);
+        if (doi.length > 0) {
+          const ids = doi.map((x) => x.id);
+          // Hai bước: đặt mã tạm duy nhất (= id) rồi mã cuối, tránh va chạm khoá duy nhất giữa chừng.
+          // Hộ giữ nguyên mã thì không đụng tới (không đổi sua_luc, không gây xung đột giả cho người đang sửa).
+          await tx.query('update qlld.ho set ma_ho = id::text where id = any($1::uuid[])', [ids]);
+          await tx.query(
+            `with moi as (select * from unnest($1::uuid[], $2::text[], $3::text[]) as x(id, cu, moi)),
+                  truoc as (select m.cu, h.* from qlld.ho h join moi m on m.id = h.id),
+                  sau as (update qlld.ho h set ma_ho = m.moi, sua_luc = now()
+                          from moi m where h.id = m.id returning h.*)
+             insert into qlld.nhat_ky(nguoi_dung, hanh_dong, bang, ban_ghi, dia_ban, truoc, sau)
+             select $4::text, 'danh_lai_ma_ho', 'ho', t.id::text, s.dia_ban,
+                    (to_jsonb(t) - 'cu') || jsonb_build_object('ma_ho', t.cu), to_jsonb(s)
+             from truoc t join sau s on s.id = t.id order by t.id`,
+            [ids, doi.map((x) => x.cu), doi.map((x) => x.moi), nguoi.id],
+          );
         }
-        return c.json({ tong: ho.length, da_doi: doi });
+        return c.json({ tong: ho.length, da_doi: doi.length });
       }),
     );
   });
@@ -220,19 +226,17 @@ export function tuyenBienDong(db: Db) {
     return chay(c, () =>
       db.giaoDich(async (tx) => {
         const ho = await khoaHo(tx, nguoi, p.data.ho_ids, 'sap_nhap');
-        let doi = 0;
-        for (const h of ho) {
-          if (h.so_so === p.data.so_so) continue;
-          const sau = (
-            await tx.query<HoDong>(
-              'update qlld.ho set so_so = $2, sua_luc = now() where id = $1 returning *',
-              [h.id, p.data.so_so],
-            )
-          )[0]!;
-          await ghiNhatKy(tx, nguoi, 'ho', 'cap_nhat_so_so', h.id, h.dia_ban, h, sau);
-          doi += 1;
-        }
-        return c.json({ da_doi: doi });
+        const ids = ho.filter((h) => h.so_so !== p.data.so_so).map((h) => h.id);
+        await tx.query(
+          `with truoc as (select * from qlld.ho where id = any($1::uuid[])),
+                sau as (update qlld.ho h set so_so = $2::int, sua_luc = now()
+                        from truoc t where h.id = t.id returning h.*)
+           insert into qlld.nhat_ky(nguoi_dung, hanh_dong, bang, ban_ghi, dia_ban, truoc, sau)
+           select $3::text, 'cap_nhat_so_so', 'ho', t.id::text, s.dia_ban, to_jsonb(t), to_jsonb(s)
+           from truoc t join sau s on s.id = t.id order by t.id`,
+          [ids, p.data.so_so, nguoi.id],
+        );
+        return c.json({ da_doi: ids.length });
       }),
     );
   });

@@ -44,6 +44,7 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [x] CRUD đối tượng theo hộ, ràng buộc logic việc làm/thất nghiệp/không HĐKT
 - [x] 9 luật kiểm tra dữ liệu lỗi + sửa hàng loạt có xác nhận
 - [x] Sáp nhập/chuyển hộ giữa địa bàn, đánh lại mã hộ, cập nhật số sổ (giao dịch + nhật ký)
+- [x] Giao diện thêm/sửa/xoá thành viên và biến động hộ (Phase 4 chỉ có API, bổ sung ở Phase 8)
 
 ## Phase 5 - Báo cáo + xuất dữ liệu [x]
 
@@ -67,7 +68,12 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 
 ## Phase 8 - Kiểm thử toàn diện bằng agent (phiên mới) [ ]
 
-- [ ] Phiên mới điều khiển trình duyệt + adb, thử từng chức năng, ghi lỗi vào AKB, sửa triệt để
+- [x] Entry Worker thật: adapter Postgres (TLS bắt buộc), kho phiên Postgres, OIDC từ env, vai trò `qlld_app`
+- [x] Cả bộ test chạy trên Postgres thật, có job CI
+- [x] Thử trên trình duyệt thật với Worker + Postgres cục bộ: 25 bước đạt (`docs/KIEM-THU.md`)
+- [x] Rà độc lập mã Phase 2-7, sửa nhóm CAO (trừ phần chờ IdP) và phần lớn nhóm VỪA
+- [ ] Còn từ bản rà: huỷ phiên khi đổi/thu hồi quyền (độ trễ tới 8 giờ); đo xuất Excel lớn trên Worker thật; DELETE chưa kiểm phiên bản; GET bản đã xoá mềm theo id cho vai trò "xem"; báo cáo biến động tính ngày theo UTC; giới hạn tần suất theo IP chung của trụ sở
+- [ ] Thử lại trên `qlld.xanuicam.vn` thật (chờ IdP `ubnd`, Supabase, secret) và vỏ Android bằng adb
 - [ ] Rà bảo mật: OWASP ASVS, Luật BVDLCN 91/2025/QH15, kiểm tra Observatory/SSL Labs
 
 ## Phase 9 - Phát hành + thu hồi token [ ]

@@ -75,6 +75,25 @@ export function TrangThaiDongBo() {
           </button>
         </p>
       )}
+      {/* Bỏ được cả thao tác đang chờ: một thao tác kẹt không được chặn các thao tác sau nó mãi. */}
+      {cho
+        .filter((o) => o.soLanThu >= 3)
+        .map((o) => (
+          <div key={o.id} className="xung-dot">
+            <strong>Chưa gửi được:</strong> {o.nhan} (đã thử {o.soLanThu} lần).
+            <span className="thao-tac">
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm(`Bỏ "${o.nhan}"? Nội dung chưa gửi sẽ mất.`))
+                    void hangDoi.bo(o.id).then(lam);
+                }}
+              >
+                Bỏ thao tác
+              </button>
+            </span>
+          </div>
+        ))}
       {xungDot.map((o) => (
         <div key={o.id} className="xung-dot">
           <strong>Xung đột:</strong> {o.nhan} - bản ghi đã được người khác sửa trước.

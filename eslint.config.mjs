@@ -9,6 +9,8 @@ export default tseslint.config(
       '**/dist/**',
       '**/out/**',
       '**/coverage/**',
+      // Bản bundle tạm của wrangler dev (đã gitignore).
+      '**/.wrangler/**',
       'packages/db/src/migrations/**',
       // Template sinh mã lúc build (chứa placeholder __DANH_SACH__); hành vi được kiểm bằng apps/web/src/sw.test.ts.
       'apps/web/sw/sw.template.js',

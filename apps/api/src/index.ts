@@ -1,3 +1,46 @@
-import { app } from './app';
+import { taoDbPostgres } from '@qlld/db/src/postgres';
+import { app as appChuaCauHinh, taoApp } from './app';
+import { KhoDemBoNho } from './gioi-han';
+import { thanhPhanOidcThat } from './oidc';
+import { KhoPhienPostgres } from './phien-postgres';
 
-export default app;
+// Secret + biến của Worker. Thiếu giá trị bắt buộc ⇒ /api/* trả 503 (không lộ gì).
+interface Env {
+  DATABASE_URL?: string; // secret: chuỗi kết nối pooler Supabase
+  OIDC_CLIENT_ID?: string;
+  OIDC_ISSUER?: string; // mặc định https://id.xanuicam.vn/api/oidc
+  OIDC_AUTHORIZE_URL?: string;
+  OIDC_TOKEN_URL?: string;
+  OIDC_JWKS_URL?: string;
+  OIDC_REDIRECT_URI?: string; // mặc định https://qlld.xanuicam.vn/api/dang-nhap/callback
+}
+
+// Bộ đếm tần suất sống theo isolate; Durable Object chỉ khi cần giới hạn toàn cục (THREAT_MODEL #5).
+const khoDem = new KhoDemBoNho();
+
+export default {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    if (!env.DATABASE_URL || !env.OIDC_CLIENT_ID) return appChuaCauHinh.fetch(req);
+    const issuer = env.OIDC_ISSUER ?? 'https://id.xanuicam.vn/api/oidc';
+    const kn = taoDbPostgres(env.DATABASE_URL);
+    const app = taoApp({
+      oidc: {
+        issuer,
+        clientId: env.OIDC_CLIENT_ID,
+        redirectUri: env.OIDC_REDIRECT_URI ?? 'https://qlld.xanuicam.vn/api/dang-nhap/callback',
+        authorizeUrl: env.OIDC_AUTHORIZE_URL ?? 'https://id.xanuicam.vn/authorize',
+        tokenUrl: env.OIDC_TOKEN_URL ?? `${issuer}/token`,
+        jwksUrl: env.OIDC_JWKS_URL ?? `${issuer}/jwks`,
+      },
+      thanhPhanOidc: thanhPhanOidcThat,
+      khoPhien: new KhoPhienPostgres(kn.db),
+      khoDem,
+      db: kn.db,
+    });
+    try {
+      return await app.fetch(req);
+    } finally {
+      ctx.waitUntil(kn.dong());
+    }
+  },
+};

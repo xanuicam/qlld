@@ -3,6 +3,9 @@ import type { NguoiDung } from '@qlld/shared';
 // Client API. Token CSRF được API giao qua fragment (#csrf=...) sau đăng nhập; chỉ giữ trong bộ nhớ,
 // không lưu localStorage/sessionStorage (giảm bề mặt bị XSS đánh cắp).
 let csrf = '';
+// Người đang hiển thị ở tab này. Gửi kèm mọi yêu cầu ghi: nếu tab khác đã đăng nhập người khác thì máy chủ từ chối
+// thay vì ghi dưới tên người đó.
+let nguoiTab: string | null = null;
 
 export function docCsrfTuFragment(hash: string): string {
   const m = /(?:^#|&)csrf=([^&]+)/.exec(hash);
@@ -17,11 +20,28 @@ export function docCsrfTuFragment(hash: string): string {
 export const layCsrf = (): string => csrf;
 
 // Lấy lại token CSRF của phiên hiện tại (tải lại trang làm mất token trong bộ nhớ).
-export async function lamMoiCsrf(): Promise<void> {
+// Trả mã HTTP để nơi gọi phân biệt hết phiên (401) với máy chủ bận.
+export async function lamMoiCsrf(): Promise<number> {
   const res = await fetch('/api/toi', { credentials: 'same-origin' });
-  if (!res.ok) return;
+  if (!res.ok) return res.status;
   const j = (await res.json().catch(() => null)) as { csrf?: unknown } | null;
-  if (typeof j?.csrf === 'string') csrf = j.csrf;
+  if (typeof j?.csrf !== 'string') return 502;
+  csrf = j.csrf;
+  return 200;
+}
+
+// true khi máy chủ xác nhận phiên đã kết thúc. false/ném lỗi: cookie phiên CÒN HIỆU LỰC, không được báo là đã đăng xuất.
+export async function dangXuatMayChu(): Promise<boolean> {
+  const st = await lamMoiCsrf(); // luôn lấy token mới: token trong bộ nhớ có thể đã cũ
+  if (st === 401) return true;
+  if (st !== 200) return false;
+  const res = await fetch('/api/dang-xuat', {
+    method: 'POST',
+    headers: { 'x-csrf-token': csrf },
+    credentials: 'same-origin',
+  });
+  if (res.ok) csrf = '';
+  return res.ok || res.status === 401;
 }
 
 // Thông tin người dùng lưu máy để mở lại ứng dụng khi ngoại tuyến (không chứa token/khoá; xoá khi đăng xuất).
@@ -53,12 +73,16 @@ export async function layNguoiHienTai(): Promise<{ nguoi: NguoiDung; ngoaiTuyen:
     const t = await goiApi<NguoiDung & { csrf?: string }>('GET', '/api/toi');
     if (typeof t.csrf === 'string') csrf = t.csrf;
     const nguoi: NguoiDung = { id: t.id, vaiTro: t.vaiTro, diaBan: t.diaBan };
+    nguoiTab = nguoi.id;
     localStorage.setItem(KHOA_NGUOI, JSON.stringify(nguoi));
     return { nguoi, ngoaiTuyen: false };
   } catch (e) {
     if (e instanceof LoiApi) throw e; // máy chủ trả lời (vd. 401) thì không dùng bản lưu
     const da = docNguoiDaLuu();
-    if (da) return { nguoi: da, ngoaiTuyen: true };
+    if (da) {
+      nguoiTab = da.id;
+      return { nguoi: da, ngoaiTuyen: true };
+    }
     throw e;
   }
 }
@@ -101,18 +125,38 @@ export class LoiApi extends Error {
   }
 }
 
-export async function goiApi<T>(method: string, duongDan: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = {};
-  if (body !== undefined) headers['content-type'] = 'application/json';
-  if (method !== 'GET') headers['x-csrf-token'] = csrf;
-  const res = await fetch(duongDan, {
-    method,
-    headers,
-    credentials: 'same-origin',
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+export async function goiApi<T>(
+  method: string,
+  duongDan: string,
+  body?: unknown,
+  // Tải nền đặt false: hết phiên thì chỉ báo, không chuyển trang làm mất nội dung đang nhập.
+  tuChuyenDangNhap = true,
+): Promise<T> {
+  const gui = () => {
+    const headers: Record<string, string> = {};
+    if (body !== undefined) headers['content-type'] = 'application/json';
+    if (method !== 'GET') {
+      headers['x-csrf-token'] = csrf;
+      if (nguoiTab !== null) headers['x-nguoi-tao'] = encodeURIComponent(nguoiTab);
+    }
+    return fetch(duongDan, {
+      method,
+      headers,
+      credentials: 'same-origin',
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  };
+  let res = await gui();
+  // Token chưa có (ứng dụng mở lúc ngoại tuyến) hoặc đã cũ: máy chủ từ chối trước khi xử lý nên gửi lại một lần là an toàn.
+  if (res.status === 403 && method !== 'GET') {
+    const tuChoi = (await res
+      .clone()
+      .json()
+      .catch(() => ({}))) as { loi?: string };
+    if (tuChoi.loi === 'csrf_khong_hop_le' && (await lamMoiCsrf()) === 200) res = await gui();
+  }
   if (res.status === 401) {
-    window.location.href = '/api/dang-nhap';
+    if (tuChuyenDangNhap) window.location.href = '/api/dang-nhap';
     throw new LoiApi(401, 'chua_dang_nhap');
   }
   const j = (await res.json().catch(() => ({}))) as { loi?: string };
@@ -127,6 +171,11 @@ const THONG_BAO: Record<string, string> = {
   du_lieu_sai: 'Dữ liệu chưa hợp lệ, vui lòng kiểm tra lại.',
   dia_ban_khong_ton_tai: 'Địa bàn không tồn tại.',
   ho_da_xoa: 'Hộ đã bị xoá.',
+  da_xoa: 'Bản ghi đã bị xoá.',
+  khac_nguoi_dung:
+    'Trình duyệt này đã đăng nhập tài khoản khác ở tab khác. Hãy tải lại trang trước khi thao tác.',
+  chua_dang_nhap: 'Phiên đăng nhập đã hết. Lưu nội dung đang nhập rồi đăng nhập lại.',
+  rang_buoc_lao_dong: 'Thông tin lao động mâu thuẫn nhau, vui lòng kiểm tra lại.',
   khong_co: 'Không tìm thấy dữ liệu.',
   xung_dot: 'Bản ghi đã được người khác sửa, hãy tải lại rồi sửa tiếp.',
   qua_nhieu_yeu_cau: 'Thao tác quá nhanh, vui lòng thử lại sau ít giây.',

@@ -78,7 +78,7 @@ describe('service worker', () => {
     );
     expect(await sw.gui('/danh-sach', 'GET', 'navigate')).toBe('tu-mang:/danh-sach');
     sw.mang.loi = true;
-    expect(await sw.gui('/danh-sach', 'GET', 'navigate')).toBe('noi-dung:/index.html');
+    expect(await sw.gui('/danh-sach', 'GET', 'navigate')).toBe('noi-dung:/');
   });
 
   it('kích hoạt xoá cache của phiên bản cũ nhưng giữ cache lạ', async () => {

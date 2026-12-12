@@ -137,7 +137,7 @@ describe('9 luật kiểm tra: SQL khớp hàm kiemTraLoi trên mọi tổ hợp
     await db.query(
       `insert into qlld.doi_tuong(ho_id,ho_ten,gioi_tinh,hoc_van,cmkt,nganh,co_viec_lam,that_nghiep,khong_hdkt)
        select $1, 'T'||i, x.gioi_tinh, x.hoc_van, x.cmkt, x.nganh, x.co_viec_lam, x.that_nghiep, x.khong_hdkt
-       from jsonb_to_recordset($2::jsonb) as x(gioi_tinh text, hoc_van text, cmkt text, nganh text,
+       from jsonb_to_recordset($2::text::jsonb) as x(gioi_tinh text, hoc_van text, cmkt text, nganh text,
             co_viec_lam boolean, that_nghiep boolean, khong_hdkt boolean, i int)`,
       [hoSach, JSON.stringify(tapHop.map((d, i) => ({ ...d, i })))],
     );
