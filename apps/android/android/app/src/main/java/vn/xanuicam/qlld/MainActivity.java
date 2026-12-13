@@ -10,10 +10,13 @@ import android.print.PrintManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.URLUtil;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebViewClient;
 
 public class MainActivity extends BridgeActivity {
 
@@ -25,6 +28,19 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         WebView web = getBridge().getWebView();
+        // Với server.url, Capacitor tự tải mọi trang HTML (Accept: text/html) bằng HttpURLConnection để chèn JS của nó:
+        // HttpURLConnection tự theo chuyển hướng nên mất cookie OIDC đặt ở bước 302 (đăng nhập hỏng, trang đăng nhập
+        // của IdP hiện dưới địa chỉ qlld), gửi lại Cookie tới máy chủ chuyển hướng tới, và trả tệp tải về (Excel) như
+        // một trang HTML thay vì gọi DownloadListener. Giao diện không dùng plugin Capacitor nào, nên chỉ để Capacitor
+        // phục vụ máy chủ cục bộ (trang báo WebView cũ); mọi yêu cầu khác WebView tự tải theo chuẩn trình duyệt.
+        // Đã thử trên máy ảo (docs/KIEM-THU.md, mục Vỏ Android).
+        getBridge().setWebViewClient(new BridgeWebViewClient(getBridge()) {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                if (!getBridge().getHost().equals(request.getUrl().getHost())) return null;
+                return super.shouldInterceptRequest(view, request);
+            }
+        });
         // WebView không tự xử lý tải tệp (nút "Xuất Excel").
         web.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) ->
             taiTep(url, userAgent, contentDisposition, mimetype)
