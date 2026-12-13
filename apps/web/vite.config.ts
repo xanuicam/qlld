@@ -6,7 +6,13 @@ import react from '@vitejs/plugin-react';
 
 // Sinh out/sw.js từ sw/sw.template.js: danh sách tệp vỏ ứng dụng + phiên bản = băm nội dung (đổi bản => cache mới).
 // /index.html: Cloudflare Assets chuyển hướng về '/', mà trình duyệt từ chối phản hồi đã chuyển hướng cho điều hướng.
-const KHONG_LUU = new Set(['/sw.js', '/index.html', '/_headers', '/gioi-thieu.json']);
+const KHONG_LUU = new Set([
+  '/sw.js',
+  '/index.html',
+  '/_headers',
+  '/gioi-thieu.json',
+  '/webview-cu.html',
+]);
 
 function duyet(thuMuc: string): string[] {
   return readdirSync(thuMuc).flatMap((t) => {
@@ -40,4 +46,11 @@ function serviceWorker(): Plugin {
   };
 }
 
-export default defineConfig({ plugins: [react(), serviceWorker()], build: { outDir: 'out' } });
+// Ghi rõ đích build (= mặc định 'baseline-widely-available' của Vite 8): vỏ Android chặn WebView thấp hơn
+// bằng android.minWebViewVersion trong apps/android/capacitor.config.json. Đổi đích thì đổi cả hai.
+const DICH_BUILD = ['chrome111', 'edge111', 'firefox114', 'safari16.4', 'ios16.4'];
+
+export default defineConfig({
+  plugins: [react(), serviceWorker()],
+  build: { outDir: 'out', target: DICH_BUILD },
+});

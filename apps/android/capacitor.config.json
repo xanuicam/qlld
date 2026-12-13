@@ -5,10 +5,12 @@
   "server": {
     "url": "https://qlld.xanuicam.vn",
     "cleartext": false,
-    "allowNavigation": ["qlld.xanuicam.vn", "id.xanuicam.vn"]
+    "allowNavigation": ["qlld.xanuicam.vn", "id.xanuicam.vn"],
+    "errorPath": "webview-cu.html"
   },
   "android": {
     "allowMixedContent": false,
-    "webContentsDebuggingEnabled": false
+    "webContentsDebuggingEnabled": false,
+    "minWebViewVersion": 111
   }
 }

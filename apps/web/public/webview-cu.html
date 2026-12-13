@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cần cập nhật WebView</title>
+  </head>
+  <!-- Vỏ Android mở trang này khi WebView của máy thấp hơn minWebViewVersion (capacitor.config.json).
+       Không dùng JS: WebView cũ không chạy được mã của ứng dụng. CSP chỉ cho style trong thuộc tính. -->
+  <body style="margin: 0; font-family: sans-serif; background: #f7f8fa; color: #1f2933">
+    <main style="max-width: 32rem; margin: 0 auto; padding: 2rem 1.25rem; line-height: 1.6">
+      <h1 style="font-size: 1.4rem; margin: 0 0 1rem">Máy cần cập nhật WebView</h1>
+      <p>
+        Ứng dụng quản lý lao động cần thành phần <strong>Android System WebView</strong> (hoặc
+        Chrome) bản 111 trở lên. Thành phần trên máy này đã cũ nên ứng dụng chưa chạy được.
+      </p>
+      <ol style="padding-left: 1.25rem">
+        <li>
+          Mở <strong>CH Play</strong>, tìm <strong>Android System WebView</strong>, bấm
+          <strong>Cập nhật</strong>.
+        </li>
+        <li>Cập nhật cả <strong>Google Chrome</strong> nếu máy có.</li>
+        <li>Đóng hẳn ứng dụng rồi mở lại.</li>
+      </ol>
+      <p>
+        Máy không cập nhật được (Android quá cũ) thì dùng trình duyệt trên máy tính tại địa chỉ
+        <strong>qlld.xanuicam.vn</strong>.
+      </p>
+    </main>
+  </body>
+</html>
