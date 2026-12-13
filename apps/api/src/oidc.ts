@@ -114,10 +114,14 @@ export const thanhPhanOidcThat: ThanhPhanOidc = {
       }),
     });
     if (!r.ok) {
-      // Chỉ mã HTTP + mã lỗi OAuth (không mã đăng nhập, không token) để phân biệt bị chặn ở biên với IdP từ chối.
-      const loi = ((await r.json().catch(() => null)) as { error?: unknown } | null)?.error;
-      const maLoi = typeof loi === 'string' && /^[a-z_]{1,40}$/.test(loi) ? loi : 'khong_ro';
-      console.warn(`oidc_token ${r.status} ${maLoi}`);
+      // Chỉ siêu dữ liệu và các trường mã lỗi (không mã đăng nhập, không token) để biết lớp nào từ chối.
+      const than = (await r.json().catch(() => null)) as Record<string, unknown> | null;
+      const sach = (v: unknown) =>
+        typeof v === 'string' && /^[\w./;= +-]{1,60}$/.test(v) ? v : '-';
+      console.warn(
+        `oidc_token ${r.status} ${sach(than?.['error'])} code=${sach(than?.['code'])} lyDo=${sach(than?.['lyDo'])}` +
+          ` ct=${sach(r.headers.get('content-type'))} ray=${sach(r.headers.get('cf-ray'))}`,
+      );
       throw new Error('doi_ma_that_bai');
     }
     const j = (await r.json()) as { id_token?: unknown };
