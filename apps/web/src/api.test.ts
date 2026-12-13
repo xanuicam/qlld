@@ -7,7 +7,7 @@ const tra = (status: number, json: unknown) => new Response(JSON.stringify(json)
 
 describe('goiApi khi phiên của trình duyệt đã đổi', () => {
   it('lấy token mới và gửi lại một lần, nhưng vẫn khai đúng người của tab này', async () => {
-    let phien = { id: 'nguoi-a', vaiTro: 'quan_ly', diaBan: 'AG/TB/NC', csrf: 'token-a' };
+    let phien = { id: 'nguoi-a', vaiTro: 'quan_ly', diaBan: 'AG/NC', csrf: 'token-a' };
     const ghi: Record<string, string>[] = [];
     vi.stubGlobal('localStorage', { setItem: () => undefined });
     vi.stubGlobal('fetch', async (url: string, o: RequestInit) => {

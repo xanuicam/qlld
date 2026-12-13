@@ -22,7 +22,7 @@ describe('TLS tới Postgres', () => {
 describe('vai trò qlld_app (tối thiểu quyền)', () => {
   it('đủ quyền cho luồng nghiệp vụ, không sửa/xoá được nhật ký, không xoá cứng hộ', async () => {
     const { db, dangNhapGia, goi } = await dungMoiTruong();
-    const h = await dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/TB/NC' });
+    const h = await dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/NC' });
     await db.query('set role qlld_app');
     const khoa = { ...h, 'idempotency-key': 'vai-tro-0001' };
     const tao = await goi(khoa, 'POST', '/api/ho', hoMau({ ma_ho: 'VT1' }));
@@ -54,7 +54,7 @@ describe('vai trò qlld_app (tối thiểu quyền)', () => {
 describe('khoá chống trùng cùng giao dịch với ghi nghiệp vụ', () => {
   it('lỗi 5xx giữa chừng: hoàn tác cả khoá, gửi lại cùng khoá thì ghi được', async () => {
     const { db, dangNhapGia, goi } = await dungMoiTruong();
-    const h = await dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/TB/NC' });
+    const h = await dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/NC' });
     const khoa = { ...h, 'idempotency-key': 'dut-giua-0001' };
     // Hộ đã INSERT xong, ghi nhật ký mới hỏng: không được để lại hộ hay khoá.
     await db.query('alter table qlld.nhat_ky rename to nhat_ky_hong');
@@ -70,7 +70,7 @@ describe('khoá chống trùng cùng giao dịch với ghi nghiệp vụ', () =>
 
   it('hai yêu cầu song song cùng khoá: chỉ ghi một lần, cả hai nhận cùng kết quả', async () => {
     const { dangNhapGia, goi, db } = await dungMoiTruong();
-    const h = await dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/TB/NC' });
+    const h = await dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/NC' });
     const khoa = { ...h, 'idempotency-key': 'song-song-0001' };
     const gui = () => goi(khoa, 'POST', '/api/ho', hoMau({ ma_ho: 'SS1' }));
     const [a, b] = await Promise.all([gui(), gui()]);
@@ -81,7 +81,7 @@ describe('khoá chống trùng cùng giao dịch với ghi nghiệp vụ', () =>
 
   it('khoá gửi tới tuyến không tồn tại: 404, không treo vì chờ kết nối duy nhất', async () => {
     const { dangNhapGia, db } = await dungMoiTruong();
-    const h = await dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/TB/NC' });
+    const h = await dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/NC' });
     // Kho phiên dùng chung CSDL như production (môi trường thử mặc định dùng bộ nhớ nên không lộ).
     const khoPhien = new KhoPhienPostgres(db);
     const app = taoApp({
@@ -95,7 +95,7 @@ describe('khoá chống trùng cùng giao dịch với ghi nghiệp vụ', () =>
       maBam: await bamSha256('ma-ql'),
       nguoiDung: 'ql',
       vaiTro: 'quan_ly',
-      diaBan: 'AG/TB/NC',
+      diaBan: 'AG/NC',
       csrf: 'csrf-ql',
       hetHan: Date.now() + 60_000,
     });
@@ -109,7 +109,7 @@ describe('khoá chống trùng cùng giao dịch với ghi nghiệp vụ', () =>
 
   it('thao tác do người khác tạo bị từ chối, không ghi gì', async () => {
     const { dangNhapGia, goi, db } = await dungMoiTruong();
-    const h = await dangNhapGia({ id: 'nguoi-b', vaiTro: 'quan_ly', diaBan: 'AG/TB/NC' });
+    const h = await dangNhapGia({ id: 'nguoi-b', vaiTro: 'quan_ly', diaBan: 'AG/NC' });
     const r = await goi(
       { ...h, 'idempotency-key': 'khac-nguoi-0001', 'x-nguoi-tao': 'nguoi-a' },
       'POST',
@@ -125,8 +125,8 @@ describe('khoá chống trùng cùng giao dịch với ghi nghiệp vụ', () =>
 describe('dữ liệu cá nhân trong phản hồi', () => {
   it('GET có no-store; ngày không tồn tại trả 400 chứ không 500; vai trò xem không lấy được sổ thôn', async () => {
     const { dangNhapGia, goi } = await dungMoiTruong();
-    const h = await dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/TB/NC' });
-    const hXem = await dangNhapGia({ id: 'xem', vaiTro: 'xem', diaBan: 'AG/TB/NC' });
+    const h = await dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/NC' });
+    const hXem = await dangNhapGia({ id: 'xem', vaiTro: 'xem', diaBan: 'AG/NC' });
     const ho = await json<{ id: string }>(await goi(h, 'POST', '/api/ho', hoMau()));
     const ds = await goi(h, 'GET', '/api/ho');
     expect(ds.headers.get('cache-control')).toContain('no-store');
@@ -136,7 +136,7 @@ describe('dữ liệu cá nhân trong phản hồi', () => {
       ngay_sinh: '1990-02-31',
     });
     expect(sai.status).toBe(400);
-    const url = '/api/bao-cao/so-thon?dia_ban=AG/TB/NC/T1&ky_nam=2026';
+    const url = '/api/bao-cao/so-thon?dia_ban=AG/NC/T1&ky_nam=2026';
     expect((await goi(hXem, 'GET', url)).status).toBe(403);
     expect((await goi(h, 'GET', url)).status).toBe(200);
   });
@@ -145,8 +145,8 @@ describe('dữ liệu cá nhân trong phản hồi', () => {
 describe('bản ghi đã xoá, xoá theo phiên bản, múi giờ báo cáo', () => {
   it('xoá với phiên bản cũ bị từ chối; bản đã xoá chỉ người khôi phục được mới xem', async () => {
     const { dangNhapGia, goi } = await dungMoiTruong();
-    const h = await dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/TB/NC' });
-    const hXem = await dangNhapGia({ id: 'xem', vaiTro: 'xem', diaBan: 'AG/TB/NC' });
+    const h = await dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/NC' });
+    const hXem = await dangNhapGia({ id: 'xem', vaiTro: 'xem', diaBan: 'AG/NC' });
     type Ban = { id: string; sua_luc: string };
     const ho = await json<Ban>(await goi(h, 'POST', '/api/ho', hoMau()));
     const tv = await json<Ban>(
@@ -168,11 +168,11 @@ describe('bản ghi đã xoá, xoá theo phiên bản, múi giờ báo cáo', ()
 
   it('biến động tính ngày, tháng theo giờ Việt Nam', async () => {
     const { db, dangNhapGia, goi } = await dungMoiTruong();
-    const h = await dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/TB/NC' });
+    const h = await dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/NC' });
     // 1 giờ 30 sáng 01/04 ở Việt Nam = 18 giờ 30 ngày 31/03 UTC.
     await db.query(
       `insert into qlld.nhat_ky(luc, nguoi_dung, hanh_dong, bang, ban_ghi, dia_ban)
-       values ('2026-03-31T18:30:00Z', 'ql', 'sua', 'ho', 'x', 'AG/TB/NC/T1')`,
+       values ('2026-03-31T18:30:00Z', 'ql', 'sua', 'ho', 'x', 'AG/NC/T1')`,
     );
     const lay = async (tu: string, den: string) =>
       (

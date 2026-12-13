@@ -51,11 +51,11 @@ beforeAll(async () => {
   const mt = await dungMoiTruong();
   db = mt.db;
   goi = mt.goi;
-  hQL = await mt.dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/TB/NC' });
-  hNhap = await mt.dangNhapGia({ id: 'nhap', vaiTro: 'nhap', diaBan: 'AG/TB/NC/T1' });
-  hXem = await mt.dangNhapGia({ id: 'xem', vaiTro: 'xem', diaBan: 'AG/TB/NC' });
-  hKhac = await mt.dangNhapGia({ id: 'khac', vaiTro: 'quan_ly', diaBan: 'AG/TB/KH' });
-  const a = await themHo(hQL, 'A1', 'AG/TB/NC/T1');
+  hQL = await mt.dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/NC' });
+  hNhap = await mt.dangNhapGia({ id: 'nhap', vaiTro: 'nhap', diaBan: 'AG/NC/T1' });
+  hXem = await mt.dangNhapGia({ id: 'xem', vaiTro: 'xem', diaBan: 'AG/NC' });
+  hKhac = await mt.dangNhapGia({ id: 'khac', vaiTro: 'quan_ly', diaBan: 'AG/KH' });
+  const a = await themHo(hQL, 'A1', 'AG/NC/T1');
   await themTv(a, {
     ten: 'Nguyễn Văn Một',
     gt: 'nam',
@@ -84,7 +84,7 @@ beforeAll(async () => {
     cmkt: '5107',
     nn: true,
   });
-  const b = await themHo(hQL, 'B1', 'AG/TB/NC/T2');
+  const b = await themHo(hQL, 'B1', 'AG/NC/T2');
   await themTv(b, {
     ten: 'Đinh Sáu',
     gt: 'nam',
@@ -93,7 +93,7 @@ beforeAll(async () => {
     nganh: 'NN',
     cmkt: '5104',
   });
-  const k = await themHo(hKhac, 'K1', 'AG/TB/KH/T1');
+  const k = await themHo(hKhac, 'K1', 'AG/KH/T1');
   await themTv(k, { ten: 'Người xã khác', gt: 'nam', ns: '1980-01-01', vl: true, nganh: 'NN' });
 });
 
@@ -102,7 +102,7 @@ describe('biểu tổng hợp', () => {
     const r = await json<{ muc: Record<string, number | string>[]; tong: Record<string, number> }>(
       await goi(hQL, 'GET', '/api/bao-cao/tong-hop'),
     );
-    expect(r.muc.map((m) => m['dia_ban'])).toEqual(['AG/TB/NC/T1', 'AG/TB/NC/T2']);
+    expect(r.muc.map((m) => m['dia_ban'])).toEqual(['AG/NC/T1', 'AG/NC/T2']);
     const t1 = r.muc[0]!;
     expect(t1).toMatchObject({
       so_ho: 1,
@@ -123,7 +123,7 @@ describe('biểu tổng hợp', () => {
   });
 
   it('người ngoài địa bàn không thấy; vai trò xem đọc được JSON nhưng không xuất Excel', async () => {
-    expect((await goi(hKhac, 'GET', '/api/bao-cao/tong-hop?dia_ban=AG/TB/NC')).status).toBe(403);
+    expect((await goi(hKhac, 'GET', '/api/bao-cao/tong-hop?dia_ban=AG/NC')).status).toBe(403);
     expect((await goi(hXem, 'GET', '/api/bao-cao/tong-hop')).status).toBe(200);
     expect((await goi(hXem, 'GET', '/api/bao-cao/tong-hop?dinh_dang=xlsx')).status).toBe(403);
     expect((await goi(hQL, 'GET', '/api/bao-cao/tong-hop?ky_nam=2024')).status).toBe(404);
@@ -246,18 +246,18 @@ describe('chỉ tiêu NTM, biến động, sổ thôn', () => {
   });
   it('sổ thôn: chỉ cấp thôn, đủ hộ + thành viên, xuất xlsx', async () => {
     const r = await json<{ hang: unknown[][] }>(
-      await goi(hQL, 'GET', '/api/bao-cao/so-thon?dia_ban=AG/TB/NC/T1'),
+      await goi(hQL, 'GET', '/api/bao-cao/so-thon?dia_ban=AG/NC/T1'),
     );
     expect(r.hang.length).toBe(6);
     const nk = await db.query<{ n: number }>(
-      "select count(*)::int as n from qlld.nhat_ky where hanh_dong = 'xem_so_thon' and dia_ban = 'AG/TB/NC/T1'",
+      "select count(*)::int as n from qlld.nhat_ky where hanh_dong = 'xem_so_thon' and dia_ban = 'AG/NC/T1'",
     );
     expect(nk[0]?.n).toBe(1);
-    expect((await goi(hQL, 'GET', '/api/bao-cao/so-thon?dia_ban=AG/TB/NC')).status).toBe(400);
+    expect((await goi(hQL, 'GET', '/api/bao-cao/so-thon?dia_ban=AG/NC')).status).toBe(400);
     expect(
-      (await goi(hQL, 'GET', '/api/bao-cao/so-thon?dia_ban=AG/TB/NC/T1&dinh_dang=xlsx')).status,
+      (await goi(hQL, 'GET', '/api/bao-cao/so-thon?dia_ban=AG/NC/T1&dinh_dang=xlsx')).status,
     ).toBe(200);
-    expect((await goi(hNhap, 'GET', '/api/bao-cao/so-thon?dia_ban=AG/TB/NC/T2')).status).toBe(403);
+    expect((await goi(hNhap, 'GET', '/api/bao-cao/so-thon?dia_ban=AG/NC/T2')).status).toBe(403);
   });
 });
 

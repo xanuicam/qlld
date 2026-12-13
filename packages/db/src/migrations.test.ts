@@ -9,7 +9,7 @@ beforeAll(async () => {
   db = new PGlite();
   await db.exec(sql);
   await db.exec(`
-    insert into qlld.dia_ban values ('AG/TB/NC','xa','Núi Cấm');
+    insert into qlld.dia_ban values ('AG/NC','xa','Núi Cấm');
     insert into qlld.ky_nhap_lieu(nam) values (2026);
   `);
 });
@@ -17,7 +17,7 @@ beforeAll(async () => {
 const themHo = (ma: string) =>
   db.query(
     `insert into qlld.ho(ma_ho,dia_ban,so_so,loai_ho,ho_ten_chu_ho,ky_nam)
-     values ($1,'AG/TB/NC',1,'HK','Hộ thử',2026)`,
+     values ($1,'AG/NC',1,'HK','Hộ thử',2026)`,
     [ma],
   );
 
@@ -41,12 +41,12 @@ describe('migration 0001', () => {
   it('ràng buộc: loại hộ, số sổ, địa bàn sai định dạng', async () => {
     await expect(
       db.exec(
-        `insert into qlld.ho(ma_ho,dia_ban,so_so,loai_ho,ho_ten_chu_ho,ky_nam) values ('X','AG/TB/NC',31,'HK','a',2026)`,
+        `insert into qlld.ho(ma_ho,dia_ban,so_so,loai_ho,ho_ten_chu_ho,ky_nam) values ('X','AG/NC',31,'HK','a',2026)`,
       ),
     ).rejects.toThrow();
     await expect(
       db.exec(
-        `insert into qlld.ho(ma_ho,dia_ban,so_so,loai_ho,ho_ten_chu_ho,ky_nam) values ('X','AG/TB/NC',1,'ZZ','a',2026)`,
+        `insert into qlld.ho(ma_ho,dia_ban,so_so,loai_ho,ho_ten_chu_ho,ky_nam) values ('X','AG/NC',1,'ZZ','a',2026)`,
       ),
     ).rejects.toThrow();
     await expect(db.exec(`insert into qlld.dia_ban values ('a/../b','xa','x')`)).rejects.toThrow();

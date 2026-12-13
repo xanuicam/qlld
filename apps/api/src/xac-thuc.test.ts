@@ -17,7 +17,7 @@ const cfg: CauHinhOidc = {
 let claim: Record<string, unknown> = {
   sub: 'u1',
   qlld_vai_tro: 'quan_ly',
-  qlld_dia_ban: 'AG/TB/NC',
+  qlld_dia_ban: 'AG/NC',
 };
 const gia: ThanhPhanOidc = {
   async doiMa(_c, ma) {
@@ -98,10 +98,10 @@ describe('OIDC', () => {
       headers: { cookie: oidc },
     });
     expect(maSai.status).toBe(401);
-    claim = { sub: 'u1', qlld_vai_tro: 'root', qlld_dia_ban: 'AG/TB/NC' };
+    claim = { sub: 'u1', qlld_vai_tro: 'root', qlld_dia_ban: 'AG/NC' };
     const { r2 } = await dangNhap(app);
     expect(r2.status).toBe(401);
-    claim = { sub: 'u1', qlld_vai_tro: 'quan_ly', qlld_dia_ban: 'AG/TB/NC' };
+    claim = { sub: 'u1', qlld_vai_tro: 'quan_ly', qlld_dia_ban: 'AG/NC' };
   });
 
   it('anhXaClaim từ chối thiếu sub, vai trò lạ, địa bàn rác', () => {
@@ -130,7 +130,7 @@ describe('phiên + CSRF', () => {
     expect(await toi.json()).toEqual({
       id: 'u1',
       vaiTro: 'quan_ly',
-      diaBan: 'AG/TB/NC',
+      diaBan: 'AG/NC',
       csrf, // lấy lại token sau khi tải lại trang
     });
     expect(toi.headers.get('cache-control')).toBe('no-store');
@@ -194,9 +194,9 @@ describe('canQuyenRoute', () => {
       (c) => c.json({ ok: true }),
     );
     const h = { headers: { cookie: phien! } };
-    expect((await test.request('/dia-ban/AG.TB.NC.T1', h)).status).toBe(200);
-    expect((await test.request('/dia-ban/AG.TB.KH', h)).status).toBe(403);
-    expect((await test.request('/dia-ban/AG.TB', h)).status).toBe(403);
+    expect((await test.request('/dia-ban/AG.NC.T1', h)).status).toBe(200);
+    expect((await test.request('/dia-ban/AG.KH', h)).status).toBe(403);
+    expect((await test.request('/dia-ban/AG', h)).status).toBe(403);
   });
 });
 

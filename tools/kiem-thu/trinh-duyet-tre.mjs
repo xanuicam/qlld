@@ -21,7 +21,7 @@ async function mo(vaiTro, api) {
     const u = new URL(r.request().url());
     const kq =
       u.pathname === '/api/toi'
-        ? { than: { id: 'thu', vaiTro, diaBan: 'AG/TB/NC', csrf: 'x' } }
+        ? { than: { id: 'thu', vaiTro, diaBan: 'AG/NC', csrf: 'x' } }
         : (api(u, r.request()) ?? { than: { muc: [], tong: 0, luat: [] } });
     if (kq.tre) await cho(kq.tre);
     await r
@@ -172,7 +172,7 @@ await buoc('vai trò xem: mở hộ chỉ để đọc, phím tắt không ghi g
   const ho = {
     id: 'h1',
     ma_ho: 'H1',
-    dia_ban: 'AG/TB/NC/T1',
+    dia_ban: 'AG/NC/T1',
     so_so: 1,
     loai_ho: 'HK',
     ky_nam: 2026,
@@ -182,7 +182,7 @@ await buoc('vai trò xem: mở hộ chỉ để đọc, phím tắt không ghi g
     if (u.pathname === '/api/ho/h1') return { than: { ...ho, ho_ten_chu_ho: 'C', dia_chi: '' } };
     if (u.pathname === '/api/doi-tuong') return { than: { muc: [nguoi('h1', 'An')], tong: 1 } };
     if (u.pathname === '/api/dia-ban')
-      return { than: { muc: [{ duong_dan: 'AG/TB/NC/T1', cap: 'thon', ten: 'T1' }] } };
+      return { than: { muc: [{ duong_dan: 'AG/NC/T1', cap: 'thon', ten: 'T1' }] } };
   });
   await menu(p, 'Đối tượng').click();
   await p.getByRole('button', { name: 'Mở hộ của An' }).click();

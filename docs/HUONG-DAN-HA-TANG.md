@@ -95,17 +95,11 @@ Agent không cần, và không nên giữ, mật khẩu quản trị CSDL của 
 5. Mở `qlld-dat-mat-khau.sql` bằng `nano`, chép dòng `alter role ...` vào SQL Editor, **Run**. Dòng này chỉ chứa chuỗi băm SCRAM-SHA-256, không có mật khẩu rõ, nên lịch sử SQL Editor và log của Postgres không giữ mật khẩu. Sau đó xoá: `shred -u ~/.config/tsumind/qlld-dat-mat-khau.sql`.
 6. **Bật bắt buộc SSL**: Project Settings › Database › **SSL Configuration › Enforce SSL on incoming connections**. Bật cài đặt này không ảnh hưởng backend `ubnd` nếu backend đó đã dùng SSL. Nếu chưa chắc, hỏi phiên `ubnd` trước.
 7. **KHÔNG** thêm `qlld` vào Settings › API › **Exposed schemas**.
-8. **Địa bàn và kỳ nhập liệu thật**. Agent cần bạn cung cấp danh sách, vì mã phải khớp claim `qlld_dia_ban` do `id.xanuicam.vn` cấp. Mẫu (thay mã/tên thật, chạy ở SQL Editor):
-   ```sql
-   insert into qlld.dia_ban (duong_dan, cap, ten) values
-     ('AG', 'tinh', 'An Giang'),
-     ('AG/TB', 'huyen', '<tên huyện/thị>'),
-     ('AG/TB/NC', 'xa', 'Xã Núi Cấm'),
-     ('AG/TB/NC/<MÃ_THÔN_1>', 'thon', '<tên thôn/khóm/tổ 1>');
-     -- thêm một dòng cho mỗi thôn/khóm/tổ
-   insert into qlld.ky_nhap_lieu (nam) values (2026);
+8. **Địa bàn và kỳ nhập liệu thật** (13/12/2026: không còn cấp huyện; mã địa bàn là `tỉnh/xã/ấp`, mã ấp trùng mã `ubnd` đang dùng). Một khối SQL gồm migration 0007 (bỏ cấp huyện) và địa bàn xã Núi Cấm (7 ấp) cùng kỳ nhập liệu 2026:
+   ```bash
+   { node tools/trien-khai/gop-migration.mjs --tu 0007; cat packages/db/src/du-lieu/dia-ban-nui-cam.sql; } > ~/qlld-migration.sql
    ```
-   Nếu sau khi sáp nhập tỉnh/huyện địa bàn không còn cấp huyện, hãy báo agent: mã địa bàn hỗ trợ 1-4 cấp và cần thống nhất với `ubnd`.
+   Dán toàn bộ `~/qlld-migration.sql` vào SQL Editor › **Run** (kết quả "Success. No rows returned"), rồi `rm ~/qlld-migration.sql`. Chạy lại không hỏng gì. Claim `qlld_dia_ban` do `id.xanuicam.vn` cấp phải đúng một trong các mã: `an-giang`, `an-giang/nui-cam`, `an-giang/nui-cam/<mã ấp>` với mã ấp `an-hoa`, `an-thanh`, `an-loi`, `thien-tue`, `vo-dau`, `tan-thanh`, `tan-dinh`.
 
 ## Bước 5 - Nhà cung cấp đăng nhập `id.xanuicam.vn` (phiên agent ở repo `ubnd`)
 
