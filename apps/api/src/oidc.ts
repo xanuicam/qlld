@@ -115,7 +115,9 @@ export const thanhPhanOidcThat: ThanhPhanOidc = {
     const { payload } = await jwtVerify(idToken, createRemoteJWKSet(new URL(cfg.jwksUrl)), {
       issuer: cfg.issuer,
       audience: cfg.clientId,
-      algorithms: ['RS256', 'ES256', 'EdDSA'],
+      // Đúng thuật toán IdP công bố (id_token_signing_alg_values_supported = ES256); bắt buộc exp/iat có mặt.
+      algorithms: ['ES256'],
+      requiredClaims: ['exp', 'iat', 'sub'],
     });
     if (typeof payload['nonce'] !== 'string' || !soSanhAnToan(payload['nonce'], nonce)) {
       throw new Error('nonce_sai');
