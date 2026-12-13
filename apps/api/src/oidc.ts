@@ -92,12 +92,19 @@ export function anhXaClaim(p: JWTPayload): NguoiDung | null {
   return { id: p.sub, vaiTro: vaiTro as VaiTro, diaBan };
 }
 
+export const UA_UNG_DUNG = 'qlld-worker/1.0 (+https://qlld.xanuicam.vn)';
+
 /** Thành phần chạy thật: fetch token endpoint + JWKS từ xa của id.xanuicam.vn. */
 export const thanhPhanOidcThat: ThanhPhanOidc = {
   async doiMa(cfg, ma, verifier) {
     const r = await fetch(cfg.tokenUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded',
+        // fetch của Worker không tự gửi User-Agent, mà tường lửa của xanuicam.vn chặn UA rỗng. Lượt gọi cùng zone
+        // còn giữ IP người dùng gốc nên miễn trừ theo ASN Cloudflare không khớp: phải tự khai danh.
+        'user-agent': UA_UNG_DUNG,
+      },
       body: new URLSearchParams({
         grant_type: 'authorization_code',
         code: ma,
