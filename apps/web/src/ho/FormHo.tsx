@@ -199,7 +199,7 @@ export function FormHo(props: {
       >
         <fieldset className="khong-khung" disabled={!props.duocGhi}>
           <label>
-            Thôn/Khóm/Tổ
+            Ấp
             <select value={f.dia_ban} onChange={dat('dia_ban')} disabled={!!id} required>
               {thon.map((d) => (
                 <option key={d.duong_dan} value={d.duong_dan}>

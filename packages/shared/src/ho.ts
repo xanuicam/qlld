@@ -4,7 +4,7 @@ import { phanTichDiaBan } from './quyen';
 
 const diaBanThon = z
   .string()
-  .refine((s) => phanTichDiaBan(s)?.cap === 'thon', 'dia_ban phải là cấp ấp/thôn (T/X/A)');
+  .refine((s) => phanTichDiaBan(s)?.cap === 'thon', 'dia_ban phải là cấp ấp (T/X/A)');
 
 // Schema gốc KHÔNG có giá trị mặc định: .partial() của zod vẫn áp default nên sửa một trường
 // sẽ ghi đè trường khác. Mặc định chỉ thêm ở schema tạo.

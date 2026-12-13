@@ -446,7 +446,7 @@ export function tuyenBaoCao(db: Db) {
         c,
         `so-thon-${ky}`,
         p.data.dia_ban,
-        [{ ten: 'Sổ thôn', tieuDe: `Sổ cấp thôn - kỳ ${ky}`, cot, hang }],
+        [{ ten: 'Sổ ấp', tieuDe: `Sổ cấp ấp - kỳ ${ky}`, cot, hang }],
         {
           ky,
         },
