@@ -14,3 +14,8 @@ run_worker_first = ["/api/*"]
 
 # Tên miền riêng qlld.xanuicam.vn gắn MỘT LẦN trên Dashboard (Workers › qlld › Settings › Domains & Routes).
 # Không khai ở đây: khai thì token CI phải có quyền sửa DNS cả zone xanuicam.vn (gồm id.xanuicam.vn).
+
+# Client OIDC `qlld` ở id.xanuicam.vn (repo ubnd, PR #1396, 13/12/2026): client công khai PKCE, chỉ trả id_token.
+# Issuer, authorize, token, JWKS, redirect dùng mặc định trong src/index.ts (khớp IdP).
+[vars]
+OIDC_CLIENT_ID = "qlld"
