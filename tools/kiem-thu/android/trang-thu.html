@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Thử vỏ Android</title>
+  </head>
+  <!-- CHỈ để thử phần mã gốc của vỏ Android trên WebView cũ (ảnh máy ảo API 28 có WebView 66, không chạy
+       được ứng dụng thật). tls-gia.mjs phục vụ trang này thay cho "/" khi chạy với THU_TRANG=1.
+       ES5 thuần; gọi đúng các đường giao diện thật dùng (BaoCao.tsx, App.tsx). -->
+  <body style="font-family: sans-serif; margin: 0; padding: 16px">
+    <p id="toi" style="font-size: 20px">Đang kiểm phiên...</p>
+    <a
+      id="dang-nhap"
+      href="/api/dang-nhap"
+      style="display: block; padding: 24px; margin: 8px 0; background: #ddd; font-size: 24px"
+      >1. Đăng nhập</a
+    >
+    <a
+      id="tai"
+      href="/api/bao-cao/tong-hop?dinh_dang=xlsx"
+      download
+      style="display: block; padding: 24px; margin: 8px 0; background: #ddd; font-size: 24px"
+      >2. Tải Excel (cùng máy chủ)</a
+    >
+    <a
+      id="tai-ngoai"
+      href="https://id.xanuicam.vn/__tep.xlsx"
+      download
+      style="display: block; padding: 24px; margin: 8px 0; background: #ddd; font-size: 24px"
+      >3. Tải từ máy chủ khác (phải bị chặn)</a
+    >
+    <button
+      id="in"
+      style="display: block; width: 100%; padding: 24px; margin: 8px 0; font-size: 24px"
+    >
+      4. In
+    </button>
+    <button
+      id="xoa"
+      style="display: block; width: 100%; padding: 24px; margin: 8px 0; font-size: 24px"
+    >
+      5. Xoá tệp đã tải
+    </button>
+    <script src="/__thu-android.js"></script>
+  </body>
+</html>

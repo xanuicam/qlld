@@ -7,13 +7,14 @@ import { SignJWT, exportJWK, generateKeyPair } from 'jose';
 const cong = Number(process.argv[2] ?? 8787 + 1);
 const vaiTro = process.argv[3] ?? 'quan_ly';
 const diaBan = process.argv[4] ?? 'AG/TB/NC';
-const goc = `http://127.0.0.1:${cong}`;
+// IDP_GOC: issuer khi IdP đứng sau TLS giả (thử vỏ Android, tools/kiem-thu/android/).
+const goc = process.env.IDP_GOC ?? `http://127.0.0.1:${cong}`;
 const { publicKey, privateKey } = await generateKeyPair('ES256');
 const jwk = { ...(await exportJWK(publicKey)), kid: 'dev', alg: 'ES256', use: 'sig' };
 const dsMa = new Map();
 
 createServer(async (req, res) => {
-  const u = new URL(req.url, goc);
+  const u = new URL(req.url, 'http://127.0.0.1');
   if (u.pathname === '/authorize') {
     const ma = randomUUID();
     dsMa.set(ma, {
