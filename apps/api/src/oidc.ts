@@ -106,7 +106,13 @@ export const thanhPhanOidcThat: ThanhPhanOidc = {
         code_verifier: verifier,
       }),
     });
-    if (!r.ok) throw new Error('doi_ma_loi');
+    if (!r.ok) {
+      // Chỉ mã HTTP + mã lỗi OAuth (không mã đăng nhập, không token) để phân biệt bị chặn ở biên với IdP từ chối.
+      const loi = ((await r.json().catch(() => null)) as { error?: unknown } | null)?.error;
+      const maLoi = typeof loi === 'string' && /^[a-z_]{1,40}$/.test(loi) ? loi : 'khong_ro';
+      console.warn(`oidc_token ${r.status} ${maLoi}`);
+      throw new Error('doi_ma_that_bai');
+    }
     const j = (await r.json()) as { id_token?: unknown };
     if (typeof j.id_token !== 'string') throw new Error('thieu_id_token');
     return j.id_token;
