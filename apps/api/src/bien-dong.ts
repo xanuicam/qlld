@@ -16,7 +16,7 @@ class LoiNghiepVu extends Error {
   }
 }
 
-const laThon = z.string().refine((s) => phanTichDiaBan(s)?.cap === 'thon', 'phải là cấp thôn');
+const laThon = z.string().refine((s) => phanTichDiaBan(s)?.cap === 'thon', 'phải là cấp ấp');
 const idsSchema = z.array(z.uuid()).min(1).max(200);
 const kySchema = z.number().int().min(2000).max(2100);
 

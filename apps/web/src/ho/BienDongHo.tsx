@@ -17,7 +17,7 @@ function ChonThon(props: {
     <label>
       {props.nhan}
       <select value={props.giaTri} required onChange={(e) => props.doi(e.target.value)}>
-        <option value="">Chọn thôn</option>
+        <option value="">Chọn ấp</option>
         {props.thon.map((t) => (
           <option key={t.duong_dan} value={t.duong_dan}>
             {t.ten}
@@ -69,7 +69,7 @@ export function BienDongHo() {
   function sapNhap(e: FormEvent) {
     e.preventDefault();
     if (nguon === dich) {
-      setLoi('Thôn nguồn và thôn nhận phải khác nhau.');
+      setLoi('Ấp nguồn và ấp nhận phải khác nhau.');
       return;
     }
     void chay(`Chuyển TẤT CẢ hộ của ${ten(nguon)} sang ${ten(dich)} trong kỳ ${ky}?`, async () => {
@@ -112,17 +112,17 @@ export function BienDongHo() {
           {tin}
         </p>
       )}
-      <form className="form-ho" aria-label="Sáp nhập thôn" onSubmit={sapNhap}>
-        <h3 className="rong">Sáp nhập thôn</h3>
-        <ChonThon nhan="Thôn nguồn" thon={thon} giaTri={nguon} doi={setNguon} />
-        <ChonThon nhan="Thôn nhận" thon={thon} giaTri={dich} doi={setDich} />
+      <form className="form-ho" aria-label="Sáp nhập ấp" onSubmit={sapNhap}>
+        <h3 className="rong">Sáp nhập ấp</h3>
+        <ChonThon nhan="Ấp nguồn" thon={thon} giaTri={nguon} doi={setNguon} />
+        <ChonThon nhan="Ấp nhận" thon={thon} giaTri={dich} doi={setDich} />
         <button type="submit" disabled={dang || ky === null}>
           Sáp nhập
         </button>
       </form>
       <form className="form-ho" aria-label="Đánh lại mã hộ" onSubmit={danhLai}>
         <h3 className="rong">Đánh lại mã hộ (theo số sổ, mã hộ hiện tại)</h3>
-        <ChonThon nhan="Thôn cần đánh lại" thon={thon} giaTri={thonMa} doi={setThonMa} />
+        <ChonThon nhan="Ấp cần đánh lại" thon={thon} giaTri={thonMa} doi={setThonMa} />
         <label>
           Tiền tố mã
           <input

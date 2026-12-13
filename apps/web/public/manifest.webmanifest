@@ -1,7 +1,7 @@
 {
   "name": "Hệ thống quản lý lao động xã Núi Cấm",
   "short_name": "QL lao động",
-  "description": "Nhập, kiểm tra và tổng hợp dữ liệu cung - cầu lao động cấp xã, thôn.",
+  "description": "Nhập, kiểm tra và tổng hợp dữ liệu cung - cầu lao động cấp xã, ấp.",
   "lang": "vi",
   "dir": "ltr",
   "start_url": "/",

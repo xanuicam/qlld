@@ -12,7 +12,7 @@ Trạng thái: dự thảo kỹ thuật (12/12/2026), chưa được người c�
 
 | Nhóm           | Trường                                                                                                                                                                            |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hộ gia đình    | mã hộ, số sổ, loại hộ, họ tên chủ hộ, địa chỉ, thôn/khóm/tổ, loại biến động                                                                                                       |
+| Hộ gia đình    | mã hộ, số sổ, loại hộ, họ tên chủ hộ, địa chỉ, ấp, loại biến động                                                                                                                 |
 | Thành viên     | họ tên, giới tính, ngày sinh, trình độ học vấn, chuyên môn kỹ thuật, ngành, nhóm nghề, tình trạng việc làm, lý do không hoạt động kinh tế, làm việc ở nước ngoài và nước làm việc |
 | Cán bộ sử dụng | mã người dùng từ `id.xanuicam.vn`, vai trò, địa bàn; nhật ký thao tác (thời điểm, giá trị trước và sau)                                                                           |
 

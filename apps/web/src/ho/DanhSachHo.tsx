@@ -224,9 +224,9 @@ export function DanhSachHo(props: {
         <fieldset className="bo-loc">
           <legend>Biến động {chon.size} hộ đã chọn</legend>
           <label>
-            Chuyển sang thôn
+            Chuyển sang ấp
             <select value={dich} onChange={(e) => setDich(e.target.value)}>
-              <option value="">Chọn thôn</option>
+              <option value="">Chọn ấp</option>
               {diaBan
                 .filter((d) => d.cap === 'thon')
                 .map((d) => (

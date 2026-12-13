@@ -188,7 +188,7 @@ await buoc('xoá hộ rồi khôi phục: thành viên còn đủ', async () => 
 await buoc('chuyển hộ sang thôn khác + đổi số sổ', async () => {
   await menu('Hộ gia đình');
   await p.getByLabel(`Chọn hộ ${ma}`).check();
-  await chonO('Chuyển sang thôn', 'AG/NC/T2');
+  await chonO('Chuyển sang ấp', 'AG/NC/T2');
   await p.getByRole('button', { name: 'Chuyển hộ' }).click();
   await co('Đã cập nhật 1 hộ');
   await p.getByLabel(`Chọn hộ ${ma}`).check();
@@ -200,12 +200,12 @@ await buoc('đánh lại mã rồi sáp nhập thôn', async () => {
   await menu('Biến động hộ');
   await p.waitForTimeout(400);
   await p.screenshot({ path: `${S}/bien-dong.png` });
-  await chonO('Thôn cần đánh lại', 'AG/NC/T2');
+  await chonO('Ấp cần đánh lại', 'AG/NC/T2');
   await p.getByLabel('Tiền tố mã').fill(ma.slice(-4));
   await p.getByRole('button', { name: 'Đánh lại mã' }).click();
   await co(/Đã đánh lại \d+\/\d+/);
-  await chonO('Thôn nguồn', 'AG/NC/T2');
-  await chonO('Thôn nhận', 'AG/NC/T1');
+  await chonO('Ấp nguồn', 'AG/NC/T2');
+  await chonO('Ấp nhận', 'AG/NC/T1');
   await p.getByRole('button', { name: 'Sáp nhập', exact: true }).click();
   await co(/Đã chuyển [1-9]\d* hộ/);
 });

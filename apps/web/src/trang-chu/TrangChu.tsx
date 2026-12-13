@@ -253,7 +253,7 @@ function GioiThieuMedia() {
         </div>
       )}
       <p>
-        Hệ thống hỗ trợ cán bộ xã, thôn nhập, kiểm tra và tổng hợp dữ liệu cung - cầu lao động theo
+        Hệ thống hỗ trợ cán bộ xã, ấp nhập, kiểm tra và tổng hợp dữ liệu cung - cầu lao động theo
         Thông tư 01/2022/TT-BLĐTBXH.
       </p>
     </section>
