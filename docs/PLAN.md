@@ -15,10 +15,10 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [x] Khảo sát mẫu, ghi đặc tả (không dữ liệu thật)
 - [x] Kế hoạch phase + STATE + phiếu bàn giao
 
-## Phase 1 - Khung repo + hạ tầng [ ]
+## Phase 1 - Khung repo + hạ tầng [x]
 
 - [x] Tạo `xanuicam/qlld` (Public), CODEOWNERS, pre-push hook
-- [ ] 👤 Bảo vệ nhánh `main` + gộp PR #1 (xem phiếu bàn giao P1)
+- [x] 👤 Bảo vệ nhánh `main` + gộp PR #1: ruleset `bao-ve-main` (id 29413683) do chủ dự án tạo 13/12/2026
 - [x] Monorepo npm workspaces: `apps/api`, `apps/web`, `packages/shared`, `packages/db`
 - [x] CI: lint, type-check, test, quét bí mật + dữ liệu cá nhân trong lịch sử Git; action ghim SHA
 - [x] ADR-0001 kiến trúc, ADR-0002 vỏ Android, THREAT_MODEL.md
