@@ -14,11 +14,11 @@ beforeAll(async () => {
   const mt = await dungMoiTruong();
   db = mt.db;
   goi = mt.goi;
-  hQL = await mt.dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/TB/NC' });
-  hNhap = await mt.dangNhapGia({ id: 'nhap1', vaiTro: 'nhap', diaBan: 'AG/TB/NC/T1' });
-  hNhapT2 = await mt.dangNhapGia({ id: 'nhap2', vaiTro: 'nhap', diaBan: 'AG/TB/NC/T2' });
-  hXem = await mt.dangNhapGia({ id: 'xem', vaiTro: 'xem', diaBan: 'AG/TB/NC/T1' });
-  hKhac = await mt.dangNhapGia({ id: 'khac', vaiTro: 'quan_ly', diaBan: 'AG/TB/KH' });
+  hQL = await mt.dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/NC' });
+  hNhap = await mt.dangNhapGia({ id: 'nhap1', vaiTro: 'nhap', diaBan: 'AG/NC/T1' });
+  hNhapT2 = await mt.dangNhapGia({ id: 'nhap2', vaiTro: 'nhap', diaBan: 'AG/NC/T2' });
+  hXem = await mt.dangNhapGia({ id: 'xem', vaiTro: 'xem', diaBan: 'AG/NC/T1' });
+  hKhac = await mt.dangNhapGia({ id: 'khac', vaiTro: 'quan_ly', diaBan: 'AG/KH' });
   hoT1 = (await json<{ id: string }>(await goi(hQL, 'POST', '/api/ho', hoMau()))).id;
 });
 
@@ -126,12 +126,7 @@ describe('9 luật kiểm tra: SQL khớp hàm kiemTraLoi trên mọi tổ hợp
               });
     const hoSach = (
       await json<{ id: string }>(
-        await goi(
-          hQL,
-          'POST',
-          '/api/ho',
-          hoMau({ ma_ho: 'KT1', dia_ban: 'AG/TB/NC/T2', so_so: 2 }),
-        ),
+        await goi(hQL, 'POST', '/api/ho', hoMau({ ma_ho: 'KT1', dia_ban: 'AG/NC/T2', so_so: 2 })),
       )
     ).id;
     await db.query(
@@ -145,7 +140,7 @@ describe('9 luật kiểm tra: SQL khớp hàm kiemTraLoi trên mọi tổ hợp
 
   it('tổng hợp theo luật bằng đúng số đếm bằng JS', async () => {
     const r = await json<{ tong_doi_tuong: number; luat: { luat: number; so_luong: number }[] }>(
-      await goi(hQL, 'GET', '/api/kiem-tra/tong-hop?dia_ban=AG/TB/NC/T2'),
+      await goi(hQL, 'GET', '/api/kiem-tra/tong-hop?dia_ban=AG/NC/T2'),
     );
     expect(r.tong_doi_tuong).toBe(tapHop.length);
     for (const l of LUAT_LOI) {
@@ -156,19 +151,19 @@ describe('9 luật kiểm tra: SQL khớp hàm kiemTraLoi trên mọi tổ hợp
 
   it('danh sách theo luật phân trang đúng, thiếu/sai luật bị từ chối, cần quyền kiem_tra', async () => {
     const r = await json<{ tong: number; muc: unknown[] }>(
-      await goi(hQL, 'GET', '/api/kiem-tra?luat=9&dia_ban=AG/TB/NC/T2&kich_thuoc=50'),
+      await goi(hQL, 'GET', '/api/kiem-tra?luat=9&dia_ban=AG/NC/T2&kich_thuoc=50'),
     );
     expect(r.tong).toBe(tapHop.filter((d) => d.gioi_tinh === null).length);
     expect(r.muc.length).toBe(50);
     expect((await goi(hQL, 'GET', '/api/kiem-tra')).status).toBe(400);
     expect((await goi(hQL, 'GET', '/api/kiem-tra?luat=10')).status).toBe(400);
     expect((await goi(hXem, 'GET', '/api/kiem-tra?luat=1')).status).toBe(403);
-    expect((await goi(hKhac, 'GET', '/api/kiem-tra?luat=1&dia_ban=AG/TB/NC')).status).toBe(403);
+    expect((await goi(hKhac, 'GET', '/api/kiem-tra?luat=1&dia_ban=AG/NC')).status).toBe(403);
   });
 
   it('sửa hàng loạt: bắt buộc xác nhận, chỉ sửa dòng còn lỗi, bỏ qua dòng hết lỗi, có nhật ký', async () => {
     const r = await json<{ muc: { id: string }[] }>(
-      await goi(hQL, 'GET', '/api/kiem-tra?luat=9&dia_ban=AG/TB/NC/T2&kich_thuoc=3'),
+      await goi(hQL, 'GET', '/api/kiem-tra?luat=9&dia_ban=AG/NC/T2&kich_thuoc=3'),
     );
     const ids = r.muc.map((m) => m.id);
     const thieuXacNhan = await goi(hQL, 'POST', '/api/kiem-tra/sua-hang-loat', {
@@ -212,7 +207,7 @@ describe('9 luật kiểm tra: SQL khớp hàm kiemTraLoi trên mọi tổ hợp
 
   it('sửa hàng loạt không vượt địa bàn, không do vai trò xem', async () => {
     const r = await json<{ muc: { id: string }[] }>(
-      await goi(hQL, 'GET', '/api/kiem-tra?luat=9&dia_ban=AG/TB/NC/T2&kich_thuoc=2'),
+      await goi(hQL, 'GET', '/api/kiem-tra?luat=9&dia_ban=AG/NC/T2&kich_thuoc=2'),
     );
     const ids = r.muc.map((m) => m.id);
     const khac = await json<{ da_sua: number; bo_qua: { ly_do: string }[] }>(
@@ -246,12 +241,12 @@ describe('biến động hộ: chuyển, sáp nhập, đánh lại mã, cập nh
     ).id;
 
   it('chuyển hộ: cần quyền ở cả hai đầu, ghi nhật ký, chặn trùng mã', async () => {
-    const a = await tao('C1', 'AG/TB/NC/T1');
-    const b = await tao('C2', 'AG/TB/NC/T1');
-    await tao('C1', 'AG/TB/NC/T2');
+    const a = await tao('C1', 'AG/NC/T1');
+    const b = await tao('C2', 'AG/NC/T1');
+    await tao('C1', 'AG/NC/T2');
     const trung = await goi(hQL, 'POST', '/api/bien-dong/chuyen-ho', {
       ho_ids: [a],
-      dia_ban_dich: 'AG/TB/NC/T2',
+      dia_ban_dich: 'AG/NC/T2',
     });
     expect(trung.status).toBe(409);
     expect((await json<{ chi_tiet: { voi_dich: string[] } }>(trung)).chi_tiet.voi_dich).toEqual([
@@ -259,28 +254,28 @@ describe('biến động hộ: chuyển, sáp nhập, đánh lại mã, cập nh
     ]);
     const vaiTro = await goi(hNhap, 'POST', '/api/bien-dong/chuyen-ho', {
       ho_ids: [b],
-      dia_ban_dich: 'AG/TB/NC/T2',
+      dia_ban_dich: 'AG/NC/T2',
     });
     expect(vaiTro.status).toBe(404);
     const ngoai = await goi(hKhac, 'POST', '/api/bien-dong/chuyen-ho', {
       ho_ids: [b],
-      dia_ban_dich: 'AG/TB/KH/T1',
+      dia_ban_dich: 'AG/KH/T1',
     });
     expect(ngoai.status).toBe(404);
     const dichNgoai = await goi(hQL, 'POST', '/api/bien-dong/chuyen-ho', {
       ho_ids: [b],
-      dia_ban_dich: 'AG/TB/KH/T1',
+      dia_ban_dich: 'AG/KH/T1',
     });
     expect(dichNgoai.status).toBe(403);
     const ok = await goi(hQL, 'POST', '/api/bien-dong/chuyen-ho', {
       ho_ids: [b],
-      dia_ban_dich: 'AG/TB/NC/T2',
+      dia_ban_dich: 'AG/NC/T2',
     });
     expect(await json(ok)).toEqual({ da_chuyen: 1 });
     const dong = await db.query<{ dia_ban: string }>('select dia_ban from qlld.ho where id=$1', [
       b,
     ]);
-    expect(dong[0]?.dia_ban).toBe('AG/TB/NC/T2');
+    expect(dong[0]?.dia_ban).toBe('AG/NC/T2');
     const nk = await db.query<{ hanh_dong: string }>(
       "select hanh_dong from qlld.nhat_ky where ban_ghi=$1 and hanh_dong like 'chuyen%' order by id",
       [b],
@@ -289,26 +284,26 @@ describe('biến động hộ: chuyển, sáp nhập, đánh lại mã, cập nh
   });
 
   it('lô có một hộ lỗi thì hoàn tác toàn bộ', async () => {
-    const x = await tao('D1', 'AG/TB/NC/T1');
-    const y = await tao('D2', 'AG/TB/NC/T1');
-    await tao('D2', 'AG/TB/NC/T2');
+    const x = await tao('D1', 'AG/NC/T1');
+    const y = await tao('D2', 'AG/NC/T1');
+    await tao('D2', 'AG/NC/T2');
     const r = await goi(hQL, 'POST', '/api/bien-dong/chuyen-ho', {
       ho_ids: [x, y],
-      dia_ban_dich: 'AG/TB/NC/T2',
+      dia_ban_dich: 'AG/NC/T2',
     });
     expect(r.status).toBe(409);
     const dong = await db.query<{ dia_ban: string }>(
       'select dia_ban from qlld.ho where id = any($1::uuid[])',
       [[x, y]],
     );
-    expect(dong.every((d) => d.dia_ban === 'AG/TB/NC/T1')).toBe(true);
+    expect(dong.every((d) => d.dia_ban === 'AG/NC/T1')).toBe(true);
   });
 
   it('sáp nhập toàn thôn', async () => {
-    await tao('S1', 'AG/TB/KH/T1');
+    await tao('S1', 'AG/KH/T1');
     const sapNhap = await goi(hQL, 'POST', '/api/bien-dong/sap-nhap-thon', {
-      nguon: 'AG/TB/NC/T2',
-      dich: 'AG/TB/NC/T1',
+      nguon: 'AG/NC/T2',
+      dich: 'AG/NC/T1',
       ky_nam: 2026,
     });
     // Có mã trùng giữa hai thôn (C1, D2) nên phải bị chặn, không hỏng dữ liệu
@@ -316,8 +311,8 @@ describe('biến động hộ: chuyển, sáp nhập, đánh lại mã, cập nh
     expect(
       (
         await goi(hQL, 'POST', '/api/bien-dong/sap-nhap-thon', {
-          nguon: 'AG/TB/NC/T2',
-          dich: 'AG/TB/NC/T2',
+          nguon: 'AG/NC/T2',
+          dich: 'AG/NC/T2',
           ky_nam: 2026,
         })
       ).status,
@@ -326,7 +321,7 @@ describe('biến động hộ: chuyển, sáp nhập, đánh lại mã, cập nh
 
   it('đánh lại mã hộ theo số sổ rồi sáp nhập được', async () => {
     const r = await goi(hQL, 'POST', '/api/bien-dong/danh-lai-ma-ho', {
-      dia_ban: 'AG/TB/NC/T2',
+      dia_ban: 'AG/NC/T2',
       ky_nam: 2026,
       tien_to: 'T2-',
       bat_dau: 1,
@@ -334,33 +329,33 @@ describe('biến động hộ: chuyển, sáp nhập, đánh lại mã, cập nh
     const kq = await json<{ tong: number; da_doi: number }>(r);
     expect(kq.tong).toBeGreaterThan(1);
     const ma = await db.query<{ ma_ho: string }>(
-      "select ma_ho from qlld.ho where dia_ban='AG/TB/NC/T2' and ky_nam=2026 and da_xoa_luc is null order by so_so, ma_ho",
+      "select ma_ho from qlld.ho where dia_ban='AG/NC/T2' and ky_nam=2026 and da_xoa_luc is null order by so_so, ma_ho",
     );
     expect(ma.every((m) => /^T2-\d{4}$/.test(m.ma_ho))).toBe(true);
     expect(new Set(ma.map((m) => m.ma_ho)).size).toBe(ma.length);
     expect(
       (
         await goi(hNhapT2, 'POST', '/api/bien-dong/danh-lai-ma-ho', {
-          dia_ban: 'AG/TB/NC/T2',
+          dia_ban: 'AG/NC/T2',
           ky_nam: 2026,
         })
       ).status,
     ).toBe(404);
     const sn = await goi(hQL, 'POST', '/api/bien-dong/sap-nhap-thon', {
-      nguon: 'AG/TB/NC/T2',
-      dich: 'AG/TB/NC/T1',
+      nguon: 'AG/NC/T2',
+      dich: 'AG/NC/T1',
       ky_nam: 2026,
     });
     expect(sn.status).toBe(200);
     const con = await db.query<{ n: number }>(
-      "select count(*)::int as n from qlld.ho where dia_ban='AG/TB/NC/T2' and ky_nam=2026 and da_xoa_luc is null",
+      "select count(*)::int as n from qlld.ho where dia_ban='AG/NC/T2' and ky_nam=2026 and da_xoa_luc is null",
     );
     expect(con[0]?.n).toBe(0);
   });
 
   it('cập nhật số sổ hàng loạt: chỉ quản lý, ghi nhật ký những hộ thật sự đổi', async () => {
-    const a = await tao('N1', 'AG/TB/NC/T1', 5);
-    const b = await tao('N2', 'AG/TB/NC/T1', 7);
+    const a = await tao('N1', 'AG/NC/T1', 5);
+    const b = await tao('N2', 'AG/NC/T1', 7);
     expect(
       (await goi(hNhap, 'POST', '/api/bien-dong/cap-nhat-so-so', { ho_ids: [a, b], so_so: 7 }))
         .status,

@@ -25,7 +25,7 @@ export const MA_TRAN_QUYEN: Record<VaiTro, readonly HanhDong[]> = {
   quan_ly: [...HANH_DONG],
 };
 
-// Địa bàn là chuỗi mã nối bằng "/" từ cấp cao xuống: "T", "T/H", "T/H/X", "T/H/X/TH".
+// Địa bàn là chuỗi mã nối bằng "/" từ cấp cao xuống: "T" (tỉnh), "T/X" (xã), "T/X/A" (ấp/thôn).
 // Mã chỉ gồm chữ, số, gạch dưới, gạch ngang.
 const MA_HOP_LE = /^[A-Za-z0-9_-]+$/;
 

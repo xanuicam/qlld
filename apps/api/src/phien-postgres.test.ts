@@ -10,7 +10,7 @@ describe('KhoPhienPostgres', () => {
       maBam: 'h1',
       nguoiDung: 'u1',
       vaiTro: 'nhap',
-      diaBan: 'AG/TB/NC',
+      diaBan: 'AG/NC',
       csrf: 'c',
       hetHan: het,
     });

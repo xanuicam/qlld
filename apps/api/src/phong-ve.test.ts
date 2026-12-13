@@ -17,7 +17,7 @@ async function dung() {
     maBam: await bamSha256('ma'),
     nguoiDung: 'u',
     vaiTro: 'quan_ly',
-    diaBan: 'AG/TB/NC',
+    diaBan: 'AG/NC',
     csrf: 'csrf',
     hetHan: Date.now() + 60_000,
   });

@@ -16,8 +16,8 @@ beforeAll(async () => {
   const mt = await dungMoiTruong();
   db = mt.db;
   goi = mt.goi;
-  hNhap = await mt.dangNhapGia({ id: 'nhap', vaiTro: 'nhap', diaBan: 'AG/TB/NC/T1' });
-  hQL = await mt.dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/TB/NC' });
+  hNhap = await mt.dangNhapGia({ id: 'nhap', vaiTro: 'nhap', diaBan: 'AG/NC/T1' });
+  hQL = await mt.dangNhapGia({ id: 'ql', vaiTro: 'quan_ly', diaBan: 'AG/NC' });
 });
 
 describe('Idempotency-Key (hàng đợi offline gửi lại)', () => {
