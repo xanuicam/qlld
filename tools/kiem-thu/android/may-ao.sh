@@ -31,6 +31,10 @@ gan)
   ca=$(ls "$THU_MUC"/*.0)
   a root >/dev/null
   a wait-for-device
+  if a shell 'grep -q " /system/etc/hosts " /proc/mounts'; then
+    echo "Đã gắn từ trước; chạy '$0 tra $serial' trước khi gắn lại." >&2
+    exit 1
+  fi
   a shell 'mkdir -p /data/local/tmp/qlld/cacerts && cp /system/etc/security/cacerts/* /data/local/tmp/qlld/cacerts/'
   a push "$ca" /data/local/tmp/qlld/cacerts/ >/dev/null
   a shell 'cp /system/etc/hosts /data/local/tmp/qlld/hosts &&
@@ -48,7 +52,7 @@ tra)
   a uninstall vn.xanuicam.qlld >/dev/null 2>&1 || true
   a unroot >/dev/null || true
   a wait-for-device
-  a shell 'grep -c xanuicam /system/etc/hosts' || echo "hosts đã sạch"
+  if a shell 'grep -q xanuicam /system/etc/hosts'; then echo "CẢNH BÁO: hosts vẫn còn tên xanuicam" >&2; else echo "hosts đã sạch"; fi
   ;;
 *)
   sed -n '2,6p' "$0"

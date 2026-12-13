@@ -78,7 +78,7 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [ ] Khi có Worker thật: đo xuất Excel lớn; giới hạn tần suất theo IP chung của trụ sở; kết nối TLS tới pooler Supabase
 - [ ] Thử lại trên `qlld.xanuicam.vn` thật (chờ IdP `ubnd`, Supabase, secret) và vỏ Android bằng adb
 - [x] Vỏ Android: thêm tải tệp (chỉ từ `qlld.xanuicam.vn`, kèm cookie) và cầu nối in ở `MainActivity`; biên dịch được
-- [x] Thử vỏ Android trên máy ảo (TLS giả cho `qlld.xanuicam.vn`, `tools/kiem-thu/android/`): đạt đăng nhập, in, xoá tệp, chặn tải từ máy chủ khác; sửa 2 lỗi (màn hình trắng trên WebView < 111; proxy HTML của Capacitor làm hỏng đăng nhập OIDC và tải tệp)
+- [x] Thử vỏ Android trên máy ảo (TLS giả cho `qlld.xanuicam.vn`, `tools/kiem-thu/android/`): đạt đăng nhập, in, xoá tệp, chặn tải từ máy chủ khác; sửa màn hình trắng trên WebView < 111 và chặn proxy HTML của Capacitor (trên WebView cũ làm hỏng đăng nhập OIDC và tải tệp)
 - [ ] Thử tải Excel trên máy có WebView >= 111 (máy thật hoặc máy ảo ảnh mới): WebView 66 của máy ảo bỏ cookie `SameSite=Strict` khi `getCookie`, `DownloadManager` nhận 401
 - [x] Máy ảo Android: tài khoản đã vào nhóm `kvm` (13/12/2026)
 - [x] Rà bảo mật theo nhóm OWASP ASVS trên mã nguồn (`docs/RA-BAO-MAT.md`)

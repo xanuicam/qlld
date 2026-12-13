@@ -31,6 +31,8 @@ Máy ảo API 28 ảnh `default` (cho phép `adb root`). Máy ảo thường dù
 
 ### Kết quả 13/12/2026 (máy ảo android-28, WebView 66)
 
+Lỗi đăng nhập/tải tệp do proxy HTML của Capacitor chỉ xảy ra trên WebView không hỗ trợ `DOCUMENT_START_SCRIPT` (WebView cũ; WebView mới chèn JS bằng `addDocumentStartJavaScript`, không proxy). Bản sửa trong `MainActivity` là phòng thủ thêm.
+
 | Bước                         | Kết quả                                                                                                                                                                                  |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | WebView 66 với cấu hình thật | Trang `webview-cu.html` hiện đúng, không cần mạng (trước khi sửa: màn hình trắng, `SyntaxError: Unexpected token ?`)                                                                     |
