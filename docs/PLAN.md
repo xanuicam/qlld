@@ -75,7 +75,7 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [x] Từ bản rà: xoá có kiểm phiên bản, bản đã xoá chỉ người khôi phục được mới xem, báo cáo biến động theo giờ Việt Nam
 - [x] Rà nốt `TrangChu`, `DanhSachDoiTuong`, `BaoCao`, `KiemTra`, `tools` và sửa lỗi tìm thấy (`trinh-duyet-tre.mjs`: 6 bước đạt)
 - [ ] Huỷ phiên khi đổi/thu hồi quyền (hiện trễ tới 8 giờ): cần chốt với `ubnd` cách IdP báo thu hồi
-- [ ] Khi có Worker thật: đo xuất Excel lớn; giới hạn tần suất theo IP chung của trụ sở; kết nối TLS tới pooler Supabase
+- [ ] Khi có Worker thật: đo xuất Excel lớn; giới hạn tần suất theo IP chung của trụ sở (chờ đăng nhập thật). Đã đạt 13/12/2026: kết nối TLS tới pooler Supabase bằng `qlld_app`
 - [ ] Thử lại trên `qlld.xanuicam.vn` thật (chờ IdP `ubnd`, Supabase, secret) và vỏ Android bằng adb
 - [x] Vỏ Android: thêm tải tệp (chỉ từ `qlld.xanuicam.vn`, kèm cookie) và cầu nối in ở `MainActivity`; biên dịch được
 - [x] Thử vỏ Android trên máy ảo (TLS giả cho `qlld.xanuicam.vn`, `tools/kiem-thu/android/`): đạt đăng nhập, in, xoá tệp, chặn tải từ máy chủ khác; sửa màn hình trắng trên WebView < 111 và chặn proxy HTML của Capacitor (trên WebView cũ làm hỏng đăng nhập OIDC và tải tệp)
@@ -84,7 +84,7 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [x] Rà bảo mật theo nhóm OWASP ASVS trên mã nguồn (`docs/RA-BAO-MAT.md`)
 - [x] Dự thảo hồ sơ BVDLCN (`docs/BVDLCN.md`), hướng dẫn hạ tầng và token (`docs/HUONG-DAN-HA-TANG.md`), script `tools/trien-khai/` (kiểm, gộp migration, sinh kết nối DB, nạp secret)
 - [ ] 👤 Duyệt các mục ☐ trong `docs/BVDLCN.md` (căn cứ, chuyển dữ liệu ra nước ngoài, thời hạn lưu giữ, đầu mối)
-- [ ] Observatory/SSL Labs và header thật sau khi triển khai
+- [x] Observatory/SSL Labs và header thật sau khi triển khai: 13/12/2026 Observatory A+ (135, 12/12), SSL Labs A+ cả 4 địa chỉ (chỉ TLS 1.2/1.3), HTTP 301 sang HTTPS, đủ header
 
 ## Phase 9 - Phát hành + thu hồi token [ ]
 
