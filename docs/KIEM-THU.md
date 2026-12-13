@@ -16,3 +16,14 @@ Chỉ dùng dữ liệu bịa; không trỏ bất kỳ bước nào vào CSDL th
 5. `npm run build --workspace=@qlld/web`, rồi `npm run dev --workspace=@qlld/api`. Build lại giao diện thì khởi động lại `wrangler dev` (có lúc trả 404 cho `/` sau khi thư mục `out` bị thay).
 6. `PLAYWRIGHT_TU=<tệp trong gói có playwright> node tools/kiem-thu/trinh-duyet.mjs`.
 7. `PLAYWRIGHT_TU=... node tools/kiem-thu/trinh-duyet-tre.mjs`: máy chủ trả lời chậm/lỗi và ẩn chức năng theo vai trò. API giả lập trong trình duyệt nên chỉ cần bước 5.
+
+## Vỏ Android trên máy ảo (không cần hạ tầng thật)
+
+Máy ảo API 28 ảnh `default` (cho phép `adb root`). Máy ảo thường dùng chung với phiên khác: hỏi trước (phiếu), và luôn trả lại.
+
+1. Làm bước 1-2 ở trên (Postgres thử). `tools/kiem-thu/android/may-ao.sh chung-chi`: CA + chứng chỉ cho `qlld.xanuicam.vn`, `id.xanuicam.vn` ở `~/.cache/qlld-android-thu` (hạn 7 ngày, không vào repo).
+2. `apps/api/.dev.vars`: như bước 4 nhưng `OIDC_ISSUER=https://id.xanuicam.vn`, `OIDC_AUTHORIZE_URL=https://id.xanuicam.vn/authorize`, `OIDC_TOKEN_URL=http://127.0.0.1:8788/token`, `OIDC_REDIRECT_URI=https://qlld.xanuicam.vn/api/dang-nhap/callback`.
+3. `IDP_GOC=https://id.xanuicam.vn node tools/kiem-thu/idp-gia.mjs 8788 quan_ly AG/TB/NC`, `node tools/kiem-thu/android/tls-gia.mjs ~/.cache/qlld-android-thu 8443`, `npm run dev --workspace=@qlld/api`.
+4. Thử từ máy chủ trước: `curl --cacert ~/.cache/qlld-android-thu/ca.crt --connect-to qlld.xanuicam.vn:443:127.0.0.1:8443 --connect-to id.xanuicam.vn:443:127.0.0.1:8443 -L https://qlld.xanuicam.vn/api/dang-nhap`.
+5. `may-ao.sh gan emulator-5554` (bind-mount tạm hosts + CA hệ thống, `adb reverse tcp:443 tcp:8443`), `JAVA_HOME=~/tools/jdk-21 npm run build:debug --workspace=@qlld/android` (Java mặc định của máy là 17, Capacitor 9 cần 21: lỗi `invalid source release: 21`), `adb install -r` APK debug, mở ứng dụng.
+6. Xong: `may-ao.sh tra emulator-5554` (gỡ mount, reverse, gói, `adb unroot`).
