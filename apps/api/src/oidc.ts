@@ -129,13 +129,20 @@ export const thanhPhanOidcThat: ThanhPhanOidc = {
     return j.id_token;
   },
   async xacMinh(cfg, idToken, nonce) {
-    const { payload } = await jwtVerify(idToken, createRemoteJWKSet(new URL(cfg.jwksUrl)), {
-      issuer: cfg.issuer,
-      audience: cfg.clientId,
-      // Đúng thuật toán IdP công bố (id_token_signing_alg_values_supported = ES256); bắt buộc exp/iat có mặt.
-      algorithms: ['ES256'],
-      requiredClaims: ['exp', 'iat', 'sub'],
-    });
+    const { payload } = await jwtVerify(
+      idToken,
+      createRemoteJWKSet(new URL(cfg.jwksUrl), {
+        // Cùng UA với lượt đổi mã: không khai thì jose gửi `jose/v<x>`, sổ thiết bị của id. coi là máy lạ (LO-0036 bên ubnd).
+        headers: { 'user-agent': UA_UNG_DUNG },
+      }),
+      {
+        issuer: cfg.issuer,
+        audience: cfg.clientId,
+        // Đúng thuật toán IdP công bố (id_token_signing_alg_values_supported = ES256); bắt buộc exp/iat có mặt.
+        algorithms: ['ES256'],
+        requiredClaims: ['exp', 'iat', 'sub'],
+      },
+    );
     if (typeof payload['nonce'] !== 'string' || !soSanhAnToan(payload['nonce'], nonce)) {
       throw new Error('nonce_sai');
     }
