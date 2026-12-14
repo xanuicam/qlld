@@ -70,6 +70,17 @@ Ghi vào `~/.config/tsumind/qlld-cloudflare-may.env` (cũng `install -m 600 ...`
 
 Khi agent báo Worker `qlld` đã có trên Cloudflare: Dashboard › **Workers & Pages › qlld › Settings › Domains & Routes › Add › Custom domain** › nhập `qlld.xanuicam.vn` › **Add domain**. Cloudflare tự tạo bản ghi DNS và chứng chỉ.
 
+### 3.6 Thêm quyền Hyperdrive cho token máy agent (ADR-0004)
+
+Worker không nối thẳng được pooler Supabase (chứng chỉ do CA riêng của Supabase ký), nên đi qua Cloudflare Hyperdrive.
+Dashboard › **My Profile › API Tokens** › token `qlld-may-agent` › **Edit** › thêm hai dòng quyền:
+
+- Account › **Hyperdrive** › **Edit**
+- Account › **SSL and Certificates** › **Edit** (để nạp CA gốc của Supabase)
+
+Giữ nguyên lọc IP và hạn. Bấm **Continue to summary › Update token**: giá trị token KHÔNG đổi, không phải sửa tệp `.env`.
+Sau đó agent tự nạp CA, tạo cấu hình Hyperdrive và gắn vào Worker.
+
 ### 3.5 Ghi hạn token vào sổ hạn
 
 Chạy `python3 ~/.claude/hooks/so-han.py --help` rồi `so-han.py them ...` cho cả hai token, để hook nhắc trước khi hết hạn 14 ngày.
