@@ -74,6 +74,17 @@ Khi agent báo Worker `qlld` đã có trên Cloudflare: Dashboard › **Workers 
 
 Chạy `python3 ~/.claude/hooks/so-han.py --help` rồi `so-han.py them ...` cho cả hai token, để hook nhắc trước khi hết hạn 14 ngày.
 
+### 3.6 Thêm quyền Hyperdrive cho token máy agent (ADR-0004)
+
+Worker không nối thẳng được pooler Supabase (chứng chỉ do CA riêng của Supabase ký), nên đi qua Cloudflare Hyperdrive.
+Dashboard › **My Profile › API Tokens** › token `qlld-may-agent` › **Edit** › thêm hai dòng quyền:
+
+- Account › **Hyperdrive** › **Edit**
+- Account › **SSL and Certificates** › **Edit** (để nạp CA gốc của Supabase)
+
+Giữ nguyên lọc IP và hạn. Bấm **Continue to summary › Update token**: giá trị token KHÔNG đổi, không phải sửa tệp `.env`.
+Sau đó agent tự nạp CA, tạo cấu hình Hyperdrive và gắn vào Worker.
+
 ## Bước 4 - Supabase của UBND: schema `qlld` và vai trò `qlld_app` (chủ dự án, khoảng 10 phút)
 
 Agent không cần, và không nên giữ, mật khẩu quản trị CSDL của UBND. Bạn tự chạy SQL trong giao diện Supabase. Agent chỉ nhận chuỗi kết nối của vai trò `qlld_app`, vai trò tối thiểu quyền.

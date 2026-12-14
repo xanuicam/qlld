@@ -75,7 +75,7 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [x] Từ bản rà: xoá có kiểm phiên bản, bản đã xoá chỉ người khôi phục được mới xem, báo cáo biến động theo giờ Việt Nam
 - [x] Rà nốt `TrangChu`, `DanhSachDoiTuong`, `BaoCao`, `KiemTra`, `tools` và sửa lỗi tìm thấy (`trinh-duyet-tre.mjs`: 6 bước đạt)
 - [ ] Huỷ phiên khi đổi/thu hồi quyền (hiện trễ tới 8 giờ): cần chốt với `ubnd` cách IdP báo thu hồi
-- [ ] Khi có Worker thật: đo xuất Excel lớn; giới hạn tần suất theo IP chung của trụ sở (chờ đăng nhập thật). Đã đạt 13/12/2026: kết nối TLS tới pooler Supabase bằng `qlld_app`
+- [ ] Khi có Worker thật: đo xuất Excel lớn; giới hạn tần suất theo IP chung của trụ sở (chờ đăng nhập thật). 13/12/2026 kết nối tới pooler bằng `qlld_app` từ máy agent đạt, nhưng 14/12 Worker thật lỗi `TLS_HANDSHAKE_FAILED` (CA riêng Supabase) ⇒ chuyển sang Hyperdrive (ADR-0004), chờ quyền token mục 3.6. Thay CA gốc Supabase trước 26/04/2031
 - [ ] Thử lại trên `qlld.xanuicam.vn` thật (chờ IdP `ubnd`, Supabase, secret) và vỏ Android bằng adb
 - [x] Vỏ Android: thêm tải tệp (chỉ từ `qlld.xanuicam.vn`, kèm cookie) và cầu nối in ở `MainActivity`; biên dịch được
 - [x] Thử vỏ Android trên máy ảo (TLS giả cho `qlld.xanuicam.vn`, `tools/kiem-thu/android/`): đạt đăng nhập, in, xoá tệp, chặn tải từ máy chủ khác; sửa màn hình trắng trên WebView < 111 và chặn proxy HTML của Capacitor (trên WebView cũ làm hỏng đăng nhập OIDC và tải tệp)

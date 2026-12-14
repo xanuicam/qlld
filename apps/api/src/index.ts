@@ -6,7 +6,10 @@ import { KhoPhienPostgres } from './phien-postgres';
 
 // Secret + biến của Worker. Thiếu giá trị bắt buộc ⇒ /api/* trả 503 (không lộ gì).
 interface Env {
-  DATABASE_URL?: string; // secret: chuỗi kết nối pooler Supabase
+  // Binding Hyperdrive tới Supabase (ADR-0004). Worker không nối thẳng được pooler: chứng chỉ do CA riêng của Supabase ký,
+  // mà bắt tay TLS trong Worker chỉ tin CA công khai (TLS_HANDSHAKE_FAILED, 14/12/2026).
+  HYPERDRIVE?: Hyperdrive;
+  DATABASE_URL?: string; // secret: chuỗi kết nối pooler Supabase (chỉ dùng khi chưa có HYPERDRIVE)
   OIDC_CLIENT_ID?: string;
   OIDC_ISSUER?: string; // mặc định https://id.xanuicam.vn/api/oidc
   OIDC_AUTHORIZE_URL?: string;
@@ -20,9 +23,12 @@ const khoDem = new KhoDemBoNho();
 
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    if (!env.DATABASE_URL || !env.OIDC_CLIENT_ID) return appChuaCauHinh.fetch(req);
+    // Cờ miễn TLS và chuỗi kết nối lấy từ CÙNG một nguồn: không bao giờ tắt TLS cho DATABASE_URL tự nhập.
+    const urlHyperdrive = env.HYPERDRIVE?.connectionString || undefined;
+    const urlDb = urlHyperdrive ?? env.DATABASE_URL;
+    if (!urlDb || !env.OIDC_CLIENT_ID) return appChuaCauHinh.fetch(req);
     const issuer = env.OIDC_ISSUER ?? 'https://id.xanuicam.vn/api/oidc';
-    const kn = taoDbPostgres(env.DATABASE_URL);
+    const kn = taoDbPostgres(urlDb, { quaHyperdrive: urlHyperdrive !== undefined });
     const app = taoApp({
       oidc: {
         issuer,

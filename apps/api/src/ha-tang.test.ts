@@ -16,6 +16,10 @@ describe('TLS tới Postgres', () => {
     expect(tuyChonTls('postgres://u@localhost.vi-du.test/x')).toBe('require');
     expect(tuyChonTls('postgres://u@127.0.0.1:55432/x')).toBe(false);
     expect(() => tuyChonTls('postgres://u@localhost/x?host=db.vi-du.test')).toThrow(/host/);
+    // Chỉ binding Hyperdrive mới tắt TLS ở chặng Worker → Hyperdrive; mặc định vẫn bắt buộc.
+    expect(tuyChonTls('postgres://u@abc.hyperdrive.local:5432/x', true)).toBe(false);
+    expect(tuyChonTls('postgres://u@abc.hyperdrive.local:5432/x')).toBe('require');
+    expect(() => tuyChonTls('postgres://u@h/x?host=db.vi-du.test', true)).toThrow(/host/);
   });
 });
 
