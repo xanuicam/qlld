@@ -23,10 +23,12 @@ const khoDem = new KhoDemBoNho();
 
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    const urlDb = env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL;
+    // Cờ miễn TLS và chuỗi kết nối lấy từ CÙNG một nguồn: không bao giờ tắt TLS cho DATABASE_URL tự nhập.
+    const urlHyperdrive = env.HYPERDRIVE?.connectionString || undefined;
+    const urlDb = urlHyperdrive ?? env.DATABASE_URL;
     if (!urlDb || !env.OIDC_CLIENT_ID) return appChuaCauHinh.fetch(req);
     const issuer = env.OIDC_ISSUER ?? 'https://id.xanuicam.vn/api/oidc';
-    const kn = taoDbPostgres(urlDb, { quaHyperdrive: env.HYPERDRIVE !== undefined });
+    const kn = taoDbPostgres(urlDb, { quaHyperdrive: urlHyperdrive !== undefined });
     const app = taoApp({
       oidc: {
         issuer,

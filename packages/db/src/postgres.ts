@@ -41,7 +41,7 @@ export interface TuyChonKetNoi {
   quaHyperdrive?: boolean;
 }
 
-// `url` là chuỗi kết nối pooler (giao dịch, cổng 6543) nên tắt prepared statement.
+// Tắt prepared statement: đường DATABASE_URL đi qua pooler chế độ giao dịch (cổng 6543); qua Hyperdrive cũng vô hại.
 export function taoDbPostgres(url: string, tuyChon: TuyChonKetNoi = {}): KetNoiPostgres {
   const sql = postgres(url, {
     ssl: tuyChonTls(url, tuyChon.quaHyperdrive),
