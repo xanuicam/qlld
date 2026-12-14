@@ -15,6 +15,7 @@ import { tuyenThongKe } from './thong-ke';
 import { tuyenHo } from './ho';
 import { gioiHanTanSuat, type KhoDem } from './gioi-han';
 import { batDauDangNhap, hoanTatDangNhap, type CauHinhOidc, type ThanhPhanOidc } from './oidc';
+import { trangLoiDangNhap } from './trang-loi-dang-nhap';
 import { huyPhien, taoPhien, xacThuc, type BanGhiPhien, type KhoPhien } from './phien';
 
 export interface PhuThuoc {
@@ -73,7 +74,11 @@ export function taoApp(pt?: PhuThuoc) {
   app.get('/api/dang-nhap', gioiHanDangNhap, (c) => batDauDangNhap(c, pt.oidc));
   app.get('/api/dang-nhap/callback', gioiHanDangNhap, async (c) => {
     const kq = await hoanTatDangNhap(c, pt.oidc, pt.thanhPhanOidc);
-    if (!kq.ok) return c.json({ loi: 'dang_nhap_that_bai', ly_do: kq.lyDo }, 401);
+    if (!kq.ok) {
+      if (c.req.header('accept')?.includes('text/html'))
+        return c.html(trangLoiDangNhap(kq.lyDo), 401);
+      return c.json({ loi: 'dang_nhap_that_bai', ly_do: kq.lyDo }, 401);
+    }
     const csrf = await taoPhien(c, pt.khoPhien, kq.nguoi, bay);
     // Token CSRF giao cho client qua fragment, không qua query (không vào log máy chủ).
     return c.redirect(`/#csrf=${encodeURIComponent(csrf)}`, 302);
