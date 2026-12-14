@@ -58,6 +58,17 @@ async function dangNhap(app: ReturnType<typeof taoApp>) {
 }
 
 describe('OIDC', () => {
+  it('lỗi đăng nhập: trình duyệt nhận trang tiếng Việt có đường thử lại', async () => {
+    const { app } = dung();
+    const r = await app.request('/api/dang-nhap/callback?code=x&state=<script>', {
+      headers: { accept: 'text/html,application/xhtml+xml' },
+    });
+    expect(r.status).toBe(401);
+    expect(r.headers.get('content-type')).toContain('text/html');
+    const trang = await r.text();
+    expect(trang).toContain('href="/api/dang-nhap"');
+    expect(trang).not.toContain('<script>');
+  });
   it('bắt đầu: PKCE S256, state, nonce, cookie HttpOnly Secure', async () => {
     const { app } = dung();
     const r = await app.request('/api/dang-nhap');
