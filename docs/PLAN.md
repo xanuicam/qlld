@@ -88,7 +88,7 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [ ] 👤 Duyệt các mục ☐ trong `docs/BVDLCN.md` (căn cứ, chuyển dữ liệu ra nước ngoài, thời hạn lưu giữ, đầu mối)
 - [x] Observatory/SSL Labs và header thật sau khi triển khai: 13/12/2026 Observatory A+ (135, 12/12), SSL Labs A+ cả 4 địa chỉ (chỉ TLS 1.2/1.3), HTTP 301 sang HTTPS, đủ header
 
-## Phase 8b - Giao diện ứng dụng điện thoại chuyên nghiệp [ ]
+## Phase 8b - Giao diện ứng dụng điện thoại chuyên nghiệp [x]
 
 Chủ dự án yêu cầu 15/12/2026: app Android đủ cấu trúc của một ứng dụng điện thoại chuyên nghiệp, gọn, logic, menu chuyển đổi
 hoàn chỉnh. Vỏ Android tải giao diện từ `qlld.xanuicam.vn`, nên phần lớn việc nằm ở giao diện web chế độ điện thoại (màn
@@ -106,10 +106,13 @@ hoàn chỉnh. Vỏ Android tải giao diện từ `qlld.xanuicam.vn`, nên ph�
 - [x] Hộp xác nhận/thông báo tự dựng tiếng Việt thay `window.confirm` (WebView Android hiện nút `CANCEL/OK` tiếng Anh)
 - [x] Vỏ Android: màu thanh trạng thái/điều hướng theo giao diện, trang báo mất mạng khi mở lần đầu, hiện phiên bản app trong
       màn Giới thiệu (cầu nối), tăng `versionCode`/`versionName`
-- [ ] Tiêu chí nghiệm thu: kịch bản Chromium cỡ 360x800 và 412x915 qua mọi màn không tràn ngang, nút >= 44px, đạt WCAG AA;
+- [x] Tiêu chí nghiệm thu: kịch bản Chromium cỡ 360x800 và 412x915 qua mọi màn không tràn ngang, nút >= 44px, đạt WCAG AA;
       `trinh-duyet*.mjs` cập nhật theo điều hướng mới và đạt; thử trên M32 thật (mọi mục menu, Quay lại, nhập hộ, xuất Excel) - 15/12/2026 cục bộ ĐẠT: `trinh-duyet-dien-thoai.mjs` (mới) 2 cỡ x 18 bước - mọi màn không tràn ngang, vùng bấm >= 44px, axe WCAG 2.2 AA 0 vi phạm, Quay lại/hỏi thoát, giữ từ khoá + vị trí cuộn, hộp xác nhận tiếng Việt (Huỷ
       mặc định khi xoá), kéo để tải lại, menu Xuất; `trinh-duyet.mjs`, `-tre`, `-vi-tri` đạt với điều hướng mới. APK
-      1.1 (mã 2) biên dịch được. CHƯA: thử trên M32 thật (cần triển khai lên `qlld.xanuicam.vn` + cắm máy)
+      1.1 (mã 2) biên dịch được. 15/12/2026 tối, M32 thật + site thật ĐẠT: đủ 5 mục điều hướng và 5 màn con của Thêm,
+      Quay lại lùi đúng màn + hỏi trước khi thoát, giữ từ khoá khi quay lại, thêm hộ + thành viên (bàn phím không che ô
+      đang nhập), xuất Excel, In/Lưu PDF, báo đúng khi tắt định vị. Lỗi thấy và đã sửa (PR #40, Android 1.1.1 mã 3):
+      "Đã lưu." bị thanh Lưu che, biểu tượng thanh trạng thái màu đen, Trang chủ hiện "Phạm vi: an-giang"
 
 ## Phase 9 - Phát hành + thu hồi token [ ]
 
