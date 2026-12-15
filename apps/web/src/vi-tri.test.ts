@@ -100,8 +100,8 @@ describe('guiOp gắn vị trí', () => {
     expect(cu.dau[TIEU_DE_VI_TRI_HANG_DOI]).toBe('1');
   });
 
-  it('không có vị trí lúc tạo, quá 24 giờ hoặc quá kém chính xác: dùng vị trí hiện tại', async () => {
-    for (const v of [undefined, viTri(24 * GIO), viTri(GIO, 5000)]) {
+  it('không có vị trí lúc tạo, quá 24 giờ, ở tương lai hoặc quá kém chính xác: dùng vị trí hiện tại', async () => {
+    for (const v of [undefined, viTri(24 * GIO), viTri(-24 * GIO), viTri(GIO, 5000)]) {
       const { dau } = await gui(op(v));
       expect(dau[TIEU_DE_VI_TRI]).toContain('5.0100,100.0100');
       expect(dau[TIEU_DE_VI_TRI_HANG_DOI]).toBeUndefined();

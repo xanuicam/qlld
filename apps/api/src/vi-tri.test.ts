@@ -138,6 +138,12 @@ describe('API đòi vị trí trong xã', () => {
       403,
     );
     expect((await doc({ ...cu, ...danhDau, ...khoa('0005') })).status).toBe(428);
+    const baoCao = await mt.app.request('/api/bao-cao/tuy-bien', {
+      method: 'POST',
+      headers: { ...h, ...cu, ...danhDau, ...khoa('0006') },
+      body: '{}',
+    });
+    expect(baoCao.status).toBe(428); // POST nhưng chỉ đọc
   });
 
   it('không để lại toạ độ trong CSDL, phản hồi hay log', async () => {

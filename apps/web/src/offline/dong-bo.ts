@@ -13,10 +13,12 @@ export function theoDoiHangDoi(cb: () => void): () => void {
   return () => suKien.removeEventListener('doi', cb);
 }
 
-// Vị trí lúc tạo còn dùng được cho thao tác chờ lâu (chừa 10 phút so với hạn của máy chủ).
+// Vị trí lúc tạo còn dùng được cho thao tác chờ lâu (chừa 10 phút so với hạn của máy chủ). Vị trí ở tương lai là do
+// lúc tạo đồng hồ máy chạy nhanh: máy chủ luôn từ chối, gửi lại mãi sẽ kẹt cả hàng đợi.
 const conHan = (v: ViTri | undefined, bay: number): v is ViTri =>
   v !== undefined &&
   v.saiSo <= VI_TRI_SAI_SO_TOI_DA_M &&
+  v.luc <= bay + 60_000 &&
   bay - v.luc < VI_TRI_HANG_DOI_TOI_DA_MS - 10 * 60_000;
 
 // Gửi một thao tác; ném lỗi khi mất mạng (fetch ném TypeError), trả PhanHoi cho mọi mã HTTP.

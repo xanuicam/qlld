@@ -78,8 +78,15 @@ export class HangDoi {
     this.nguoiId = id;
   }
 
+  // Bản giao diện trước ADR-0005 không gửi vị trí và ghi 428 can_vi_tri thành "lỗi": đó vẫn là thao tác đang chờ.
   private async cuaToi(): Promise<Op[]> {
-    return (await this.kho.tatCa()).filter((o) => o.nguoiId === this.nguoiId);
+    return (await this.kho.tatCa())
+      .filter((o) => o.nguoiId === this.nguoiId)
+      .map((o) =>
+        o.trangThai === 'loi' && o.lyDo === 'can_vi_tri'
+          ? { ...o, trangThai: 'cho', lyDo: undefined }
+          : o,
+      );
   }
 
   // Người dùng có thể bỏ/thay thao tác trong lúc đang gửi: chỉ cập nhật khi thao tác còn đó, không làm nó sống lại.

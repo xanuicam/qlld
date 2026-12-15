@@ -101,11 +101,13 @@ export function kiemViTri(rg: RanhGioi, bay: () => number = Date.now): Middlewar
     if (!chuoi) return tuChoi('thieu');
     const v = docViTri(chuoi);
     if (!v) return tuChoi('sai_dinh_dang');
-    // Hạn dài chỉ cho thao tác ghi có khoá chống trùng (hàng đợi ngoại tuyến), không bao giờ cho việc đọc dữ liệu.
+    // Hạn dài chỉ cho thao tác ghi có khoá chống trùng (hàng đợi ngoại tuyến), không bao giờ cho việc đọc dữ liệu
+    // (báo cáo tuỳ biến là POST nhưng chỉ đọc).
     const hangDoi =
       c.req.header(TIEU_DE_VI_TRI_HANG_DOI) === '1' &&
       c.req.method !== 'GET' &&
       c.req.method !== 'HEAD' &&
+      !c.req.path.startsWith('/api/bao-cao/') &&
       c.req.header(TIEU_DE_KHOA) !== undefined;
     const tuoi = bay() - v.luc;
     if (

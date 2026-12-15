@@ -200,6 +200,7 @@ export function App() {
           <FormHo
             key={man.id ?? 'moi'}
             id={man.id}
+            lanThu={lanThu}
             diaBanGoc={nguoi.diaBan}
             duocGhi={canQuyen(nguoi, 'sua', nguoi.diaBan)}
             duocXoa={canQuyen(nguoi, 'xoa', nguoi.diaBan)}

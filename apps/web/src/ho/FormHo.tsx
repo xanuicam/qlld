@@ -31,6 +31,7 @@ const trong = (dia_ban: string): TruongForm => ({
 
 export function FormHo(props: {
   id: string | null;
+  lanThu: number; // tăng khi đo lại vị trí: nạp lại phần chưa tải được
   diaBanGoc: string;
   duocGhi: boolean;
   duocXoa: boolean;
@@ -42,14 +43,17 @@ export function FormHo(props: {
   const [loi, setLoi] = useState('');
   const [tin, setTin] = useState('');
   const [dangLuu, setDangLuu] = useState(false);
+  const dangLuuRef = useRef(false); // phím tắt cần giá trị tức thời, không chờ vẽ lại
   const kyNam = useRef(NAM_HIEN_TAI);
   const suaLuc = useRef<string | undefined>(undefined);
   const [daXep, setDaXep] = useState(false);
   const opCho = useRef<string | undefined>(undefined);
   const [yeuCauThem, setYeuCauThem] = useState(0);
   const [daTai, setDaTai] = useState<string | null>(null);
+  const daTaiRef = useRef<string | null>(null);
 
   useEffect(() => {
+    if (props.lanThu > 0) setLoi('');
     // Kỳ nhập liệu cho hộ mới: kỳ đang mở gần nhất (API trả giảm dần theo năm).
     goiApiCoDuPhong<{ muc: { nam: number; trang_thai: string }[] }>('/api/ky')
       .then((r) => {
@@ -68,10 +72,10 @@ export function FormHo(props: {
         );
       })
       .catch((e) => setLoi(thongBaoLoi(e)));
-  }, []);
+  }, [props.lanThu]);
 
   useEffect(() => {
-    if (!id) return;
+    if (!id || daTaiRef.current === id) return; // đã tải rồi thì không nạp đè nội dung đang sửa
     goiApi<DongHo & { ky_nam: number }>('GET', `/api/ho/${id}`)
       .then((h) => hangDoi.phuThaoTacCho(`/api/ho/${id}`, h))
       .then((h) => {
@@ -86,10 +90,11 @@ export function FormHo(props: {
           dia_chi: h.dia_chi,
           loai_bien_dong: h.loai_bien_dong ?? '',
         });
+        daTaiRef.current = id;
         setDaTai(id);
       })
       .catch((e) => setLoi(thongBaoLoi(e)));
-  }, [id]);
+  }, [id, props.lanThu]);
 
   // Sửa nội dung sau khi đã xếp hàng đợi: lần lưu sau thay thế thao tác đang chờ.
   const dat = (k: keyof TruongForm) => (e: { target: { value: string } }) => {
@@ -98,6 +103,8 @@ export function FormHo(props: {
   };
 
   const luu = useCallback(async () => {
+    if (dangLuuRef.current) return;
+    dangLuuRef.current = true;
     setLoi('');
     setTin('');
     setDangLuu(true);
@@ -155,6 +162,7 @@ export function FormHo(props: {
     } catch (e) {
       setLoi(thongBaoLoi(e));
     } finally {
+      dangLuuRef.current = false;
       setDangLuu(false);
     }
   }, [f, id]);
@@ -164,9 +172,12 @@ export function FormHo(props: {
       if (h === 'quay_lai') props.quayLai();
       else if (!props.duocGhi)
         return; // phím tắt cũng không được xếp hàng thao tác mà máy chủ sẽ từ chối
+      else if (dangLuuRef.current)
+        setTin('Đang lưu, vui lòng chờ…'); // đổi hộ lúc này thì kết quả lưu gán nhầm vào hộ mới
       else if (h === 'luu') void luu();
       else if (h === 'them_ho_moi') {
         setId(null);
+        daTaiRef.current = null;
         setYeuCauThem(0);
         opCho.current = undefined; // hộ khác, không thay thao tác của hộ trước
         setDaXep(false);

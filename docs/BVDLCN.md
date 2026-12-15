@@ -21,7 +21,7 @@ Ngoài các bảng trên:
 - Bảng `yeu_cau_da_xu_ly` giữ phản hồi của thao tác ghi (có dữ liệu cá nhân) trong 30 ngày, để chống gửi trùng.
 - Trên thiết bị cán bộ: hàng đợi ngoại tuyến (IndexedDB) giữ thay đổi chưa đồng bộ, xoá khi gửi xong hoặc khi đăng xuất. Trên Android, tệp Excel tải về nằm trong thư mục của ứng dụng và bị xoá khi đăng xuất hoặc gỡ ứng dụng.
 
-- Vị trí thiết bị của cán bộ (ADR-0005): gửi kèm mỗi yêu cầu để kiểm có ở trong xã, máy chủ kiểm xong bỏ ngay, **không lưu** vào CSDL hay log. Thao tác nhập khi ngoại tuyến giữ vị trí lúc nhập trong hàng đợi trên máy, xoá cùng hàng đợi. Để đo vị trí, trình duyệt/hệ điều hành có thể dùng dịch vụ định vị của nhà cung cấp (vd. Google): theo thiết lập của máy, ngoài hệ thống này.
+- Vị trí thiết bị của cán bộ (ADR-0005): gửi kèm mỗi yêu cầu để kiểm có ở trong xã, máy chủ kiểm xong bỏ ngay, **không lưu** vào CSDL hay log. Thao tác nhập khi ngoại tuyến giữ vị trí lúc nhập trong hàng đợi trên máy, xoá cùng hàng đợi. Khi tải Excel trên ứng dụng Android, vị trí nằm trong yêu cầu tải mà trình tải của hệ điều hành giữ trên máy. Để đo vị trí, trình duyệt/hệ điều hành có thể dùng dịch vụ định vị của nhà cung cấp (vd. Google): theo thiết lập của máy, ngoài hệ thống này.
 
 Hệ thống **không** thu số định danh cá nhân, số điện thoại, ảnh hay dữ liệu sinh trắc.
 "Tình trạng việc làm" và "làm việc ở nước ngoài" cần được xem xét có thuộc nhóm dữ liệu nhạy cảm theo Luật hay không.

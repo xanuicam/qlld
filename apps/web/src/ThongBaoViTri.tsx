@@ -12,7 +12,7 @@ const HUONG_DAN: Record<LyDoViTri, string> = {
   sai_dinh_dang: 'Máy gửi vị trí không hợp lệ. Hãy tải lại trang.',
   sai_thoi_diem: 'Giờ của máy bị lệch. Hãy bật "Ngày giờ tự động" trong cài đặt của máy.',
   sai_so_lon:
-    'Vị trí đo được quá kém chính xác (sai số trên 1 km). Hãy bật Wi-Fi và GPS, hoặc ra chỗ thoáng.',
+    'Vị trí đo được quá kém chính xác (sai số trên 1 km). Hãy bật Wi-Fi và GPS, hoặc ra chỗ thoáng. Trên điện thoại, kiểm tra quyền Vị trí của ứng dụng đã bật "Vị trí chính xác".',
 };
 
 // Thanh báo về vị trí (ADR-0005). `thuLai` chạy sau khi đo lại để các màn hình tải lại dữ liệu.
