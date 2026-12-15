@@ -693,6 +693,21 @@ button.nut-dang-xuat {
   height: 1.3rem;
   min-height: 0;
 }
+/* Cả thẻ bấm được (thử trên M32: chạm thân thẻ không mở hộ): vùng bấm của nút mở phủ toàn thẻ, ô chọn nằm trên.
+   Vẫn chỉ một nút có nhãn cho trình đọc màn hình. */
+.the-dong {
+  position: relative;
+}
+.the-dong button.nut-mo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+}
+.the-dong .o-chon {
+  position: relative;
+  z-index: 1;
+}
 button.nut-mo {
   flex: none;
   width: 2.75rem;

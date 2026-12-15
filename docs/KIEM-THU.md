@@ -45,3 +45,15 @@ Lỗi đăng nhập/tải tệp do proxy HTML của Capacitor chỉ xảy ra tr�
 | In                           | Đạt: màn in hệ thống, xem trước đúng trang                                                                                                                                               |
 | Xoá tệp đã tải               | Đạt                                                                                                                                                                                      |
 | Tải Excel cùng máy chủ       | CHƯA đạt trên WebView 66: `DownloadManager` nhận 401 vì `CookieManager.getCookie()` của WebView cũ bỏ cookie `SameSite=Strict`. Phải thử lại trên máy thật hoặc máy ảo có WebView >= 111 |
+
+## Thử trên M32 thật sau PR #42 (15/12/2026, 22:00)
+
+Android 1.1.1 (mã 3), `qlld.xanuicam.vn` bản có bộ ghi xlsx mới. adb qua `adb.exe` Windows, bọc vòng thử lại khi cầu WSL lỗi `UtilAcceptVsock` (máy bận); chụp màn hình bằng `screencap` lưu trên máy rồi `pull` (không dùng `exec-out` qua `$(...)`: hỏng dữ liệu nhị phân).
+
+| Bước                               | Kết quả                                                                                                       |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Màu biểu tượng thanh trạng thái    | Đạt: biểu tượng trắng trên nền xanh                                                                           |
+| Xuất Excel biểu tổng hợp (bản mới) | Đạt: `tong-hop-2026-2.xlsx` 2.789 byte, `zipfile.testzip` sạch, đủ 6 phần, tiêu đề và cột tiếng Việt đúng     |
+| Xoá mềm hộ thử `THU-8B01`          | Đạt: chọn hộ, hộp xác nhận tiếng Việt, danh sách còn 0 hộ 0 khẩu                                              |
+| Chạm thân thẻ hộ                   | LỖI: chỉ nút mũi tên mở hộ, chạm thân thẻ không làm gì ⇒ sửa: vùng bấm của nút mở phủ cả thẻ, ô chọn nằm trên |
+| Trả máy về như cũ                  | Định vị tắt, `stay_on_while_plugged_in` = 0, xoá tệp chụp tạm                                                 |
