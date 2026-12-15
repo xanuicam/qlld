@@ -55,6 +55,9 @@ describe('HangDoi.dongBo', () => {
       const kq = await h.dongBo(async () => ph(status, json));
       expect(kq.dungVi).toBe(vi);
       expect(kq.conCho).toBe(1);
+      // Bị hãm tốc độ (429) không tính là lần thử hỏng: không hiện "Chưa gửi được" sau vài lượt.
+      if (status === 429) expect((await h.danhSach())[0]?.soLanThu).toBe(0);
+      if (status === 503) expect((await h.danhSach())[0]?.soLanThu).toBe(1);
     }
   });
 

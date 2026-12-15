@@ -210,6 +210,19 @@ describe('giới hạn tần suất', () => {
     expect(await goi(p1)).toBe(429);
     expect(await goi(p2)).toBe(200);
   });
+  it('khớp đúng đường dẫn đầy đủ của tuyến xuất và tuyến liệt kê', async () => {
+    const { app } = dung();
+    const p = (await dangNhap(app)).phien!;
+    const goi = async (duong: string, method = 'GET') =>
+      (await app.request(duong, { method, headers: { cookie: p } })).status;
+    // Không có db nên tuyến trả 404, nhưng giới hạn chạy trước: lượt vượt ngưỡng phải là 429.
+    for (let i = 0; i < 20; i++) expect(await goi('/api/bao-cao/so-thon')).not.toBe(429);
+    expect(await goi('/api/bao-cao/so-thon')).toBe(429);
+    for (let i = 0; i < 60; i++) expect(await goi('/api/bao-cao/danh-sach')).not.toBe(429);
+    expect(await goi('/api/bao-cao/danh-sach')).toBe(429);
+    expect(await goi('/api/kiem-tra')).toBe(429); // cùng nhóm liệt kê
+    expect(await goi('/api/bao-cao/tong-hop')).not.toBe(429);
+  });
 });
 
 describe('canQuyenRoute', () => {

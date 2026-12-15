@@ -83,6 +83,19 @@ export function taoApp(pt?: PhuThuoc) {
     bay,
     khoaTheo: nguoiId,
   });
+  // Danh sách phân trang chứa dữ liệu cá nhân (tới 200 dòng/trang): hạn riêng để giảm tốc độ vét qua JSON
+  // (60 trang/phút; giao diện dùng 35 dòng/trang nên người dùng thật không chạm tới).
+  const gioiHanLietKe = gioiHanTanSuat({
+    kho: pt.khoDem,
+    toiDa: 60,
+    cuaSoMs: 60_000,
+    tenNhom: 'liet-ke',
+    bay,
+    khoaTheo: nguoiId,
+    boQua: (c) =>
+      c.req.method !== 'GET' ||
+      !(c.req.path === '/api/bao-cao/danh-sach' || c.req.path === '/api/kiem-tra'),
+  });
   // Xuất dữ liệu (Excel, sổ ấp) nặng và đưa dữ liệu cá nhân ra ngoài: hạn chặt hơn để chặn vét hàng loạt. Biểu tuỳ biến
   // nhận định dạng trong thân POST nên tính cả tuyến.
   const gioiHanXuat = gioiHanTanSuat({
@@ -114,7 +127,7 @@ export function taoApp(pt?: PhuThuoc) {
   });
 
   const bao = new Hono<{ Variables: { nguoi: NguoiDung; phien: BanGhiPhien } }>();
-  bao.use('*', gioiHanIp, xacThuc(pt.khoPhien, bay), gioiHanNguoi, gioiHanXuat);
+  bao.use('*', gioiHanIp, xacThuc(pt.khoPhien, bay), gioiHanNguoi, gioiHanXuat, gioiHanLietKe);
   bao.use(
     '*',
     bodyLimit({

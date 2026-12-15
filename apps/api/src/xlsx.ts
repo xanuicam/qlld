@@ -52,8 +52,8 @@ function oXml(v: O, kieu: number): string {
     return Number.isFinite(v) ? `<c s="${kieu}"><v>${v}</v></c>` : `<c s="${kieu}"/>`;
   if (typeof v === 'boolean')
     return `<c s="${kieu}" t="inlineStr"><is><t>${v ? 'Có' : 'Không'}</t></is></c>`;
-  // xml:space="preserve" chỉ cần khi có khoảng trắng đầu/cuối hoặc xuống dòng.
-  const giu = /^\s|\s$|\n/.test(v) ? ' xml:space="preserve"' : '';
+  // xml:space="preserve" chỉ cần khi có khoảng trắng XML ở đầu/cuối, hoặc tab/xuống dòng ở giữa.
+  const giu = /^[ \t\r\n]|[ \t\r\n]$|[\t\r\n]/.test(v) ? ' xml:space="preserve"' : '';
   return `<c s="${kieu}" t="inlineStr"><is><t${giu}>${thoatXml(v)}</t></is></c>`;
 }
 
@@ -138,12 +138,19 @@ async function nenMuc(ten: string, phan: Iterable<Uint8Array>): Promise<MucZip> 
   const doc = new Response(cs.readable).arrayBuffer();
   let crc = 0;
   let goc = 0;
-  for (const p of phan) {
-    crc = crc32(p, crc);
-    goc += p.length;
-    await ghi.write(p);
+  try {
+    for (const p of phan) {
+      crc = crc32(p, crc);
+      goc += p.length;
+      await ghi.write(p);
+    }
+    await ghi.close();
+  } catch (e) {
+    // Sinh XML hoặc nén lỗi giữa chừng: huỷ luồng để phía đọc không treo, và không để lời hứa bị từ chối mà không ai bắt.
+    await ghi.abort(e).catch(() => {});
+    doc.catch(() => {});
+    throw e;
   }
-  await ghi.close();
   const nen = new Uint8Array(await doc);
   // Không dùng ZIP64: mỗi mục phải dưới 4 GiB (TOI_DA_DONG_XUAT giữ xa ngưỡng này).
   if (goc > 0xfffffffe || nen.length > 0xfffffffe) throw new Error('xlsx_qua_lon');
