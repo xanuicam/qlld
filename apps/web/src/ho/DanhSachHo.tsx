@@ -76,8 +76,10 @@ export function DanhSachHo(props: {
     setDangTai(true);
     setLoi('');
     try {
-      setKq(await goiApi<KetQua>('GET', `/api/ho?${taoTruyVan(l)}`));
-      setChon(new Set());
+      const r = await goiApi<KetQua>('GET', `/api/ho?${taoTruyVan(l)}`);
+      setKq(r);
+      // Giữ các hộ đã chọn còn trong kết quả mới: tải lại ngầm khi quay lại màn không được xoá lựa chọn vừa tích.
+      setChon((c) => new Set(Array.from(c).filter((id) => r.muc.some((h) => h.id === id))));
     } catch (e) {
       setLoi(thongBaoLoi(e));
     } finally {

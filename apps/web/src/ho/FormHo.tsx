@@ -38,6 +38,7 @@ export function FormHo(props: {
   duocXoa: boolean;
   quayLai: () => void;
   daTao: (id: string) => void; // hộ mới vừa có mã trên máy chủ
+  moHoMoi: () => void; // F10/"Hộ mới": đường dẫn về #/ho/moi để tải lại trang không mở lại hộ cũ
 }) {
   const dt = useDienThoai();
   const [id, setId] = useState(props.id);
@@ -190,6 +191,7 @@ export function FormHo(props: {
         setTin('Đang lưu, vui lòng chờ…'); // đổi hộ lúc này thì kết quả lưu gán nhầm vào hộ mới
       else if (h === 'luu') void luu();
       else if (h === 'them_ho_moi') {
+        if (id) props.moHoMoi();
         setId(null);
         daTaiRef.current = null;
         setYeuCauThem(0);

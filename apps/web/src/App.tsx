@@ -80,8 +80,10 @@ const MUC_TREN: [LoaiMan, string][] = [
   ['them', 'Thêm'],
 ];
 
-// Màn giữ lại khi rời đi (ẩn, không huỷ): quay lại vẫn còn bộ lọc, trang, vị trí cuộn.
-const GIU: LoaiMan[] = ['trang-chu', 'danh-sach', 'doi-tuong', 'kiem-tra', 'bao-cao'];
+// Màn danh sách giữ lại khi rời đi (ẩn, không huỷ): quay lại vẫn còn bộ lọc, trang, vị trí cuộn; hiện lại thì tải lại
+// ngầm. KHÔNG giữ Trang chủ (hỏi số liệu mỗi phút, gặp 401 thì chuyển trang đăng nhập: mất biểu mẫu đang nhập) và Báo
+// cáo (bảng cũ có thể bị in nhầm): hai màn này dựng lại mỗi lần vào như trước.
+const GIU: LoaiMan[] = ['danh-sach', 'doi-tuong', 'kiem-tra'];
 
 export function App() {
   const [nguoi, setNguoi] = useState<NguoiDung | null>(null);
@@ -89,6 +91,7 @@ export function App() {
   const man = useMan();
   const dt = useDienThoai();
   const [daMo, setDaMo] = useState<Set<LoaiMan>>(() => new Set([man.loai]));
+
   const [daDangXuat, setDaDangXuat] = useState(false);
   const [diaBan, setDiaBan] = useState<MucDiaBan[]>([]);
   const [lanThu, setLanThu] = useState(0); // tăng khi người dùng đo lại vị trí
@@ -370,6 +373,10 @@ export function App() {
             duocGhi={canQuyen(nguoi, 'sua', nguoi.diaBan)}
             duocXoa={canQuyen(nguoi, 'xoa', nguoi.diaBan)}
             quayLai={quayLai}
+            moHoMoi={() => {
+              hoVuaTao.current = null;
+              thayThe({ loai: 'form', id: null });
+            }}
             daTao={(id) => {
               hoVuaTao.current = id;
               thayThe({ loai: 'form', id });

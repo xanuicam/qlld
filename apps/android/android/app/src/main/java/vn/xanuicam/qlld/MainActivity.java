@@ -145,8 +145,8 @@ public class MainActivity extends BridgeActivity {
         PackageInfo goi = WebViewCompat.getCurrentWebViewPackage(this);
         int ban = 0;
         try {
-            ban = goi == null ? 0 : Integer.parseInt(goi.versionName.split("\\.")[0]);
-        } catch (NumberFormatException e) {
+            ban = goi == null || goi.versionName == null ? 0 : Integer.parseInt(goi.versionName.split("\\.")[0]);
+        } catch (RuntimeException e) {
             ban = 0;
         }
         dk.setAppearanceLightStatusBars(false);

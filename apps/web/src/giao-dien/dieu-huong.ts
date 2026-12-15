@@ -92,10 +92,22 @@ function dat(m: MucLichSu, cach: 'push' | 'replace'): void {
 function lui(buoc: number): Promise<void> {
   if (buoc <= 0) return Promise.resolve();
   return new Promise((xong) => {
-    choLui = xong;
+    const cuaToi = () => {
+      clearTimeout(hen);
+      xong();
+    };
+    // Phòng popstate không tới (trình duyệt bỏ qua go()): không để mọi lần Quay lại sau đó bị nuốt.
+    const hen = setTimeout(() => {
+      if (choLui === cuaToi) choLui = null;
+      xong();
+    }, 1500);
+    choLui = cuaToi;
     history.go(-buoc);
   });
 }
+
+// Các lần mở mục chính chạy lần lượt (bấm đúp, bấm Quay lại rồi chạm ngay một mục): không để hai lần lùi chồng nhau.
+let hangDieuHuong: Promise<void> = Promise.resolve();
 
 export function khoiTaoDieuHuong(): void {
   history.scrollRestoration = 'manual';
@@ -107,10 +119,10 @@ export function khoiTaoDieuHuong(): void {
   );
   hienTai = { qlld: 1, man: { loai: 'trang-chu' }, sau: 0 };
   // Mở thẳng một màn (tải lại trang, liên kết): đặt Trang chủ bên dưới để Quay lại có chỗ về.
+  // `sau` luôn bằng số mục lịch sử của ứng dụng phía trên Trang chủ: lùi quá số đó là ra trang đăng nhập trước nó.
   if (dau.loai !== 'trang-chu') {
-    const sau = MUC_CHINH.includes(dau.loai) ? 1 : 2;
-    history.pushState({ qlld: 1, man: dau, sau }, '', sangDuong(dau));
-    hienTai = { qlld: 1, man: dau, sau };
+    history.pushState({ qlld: 1, man: dau, sau: 1 }, '', sangDuong(dau));
+    hienTai = { qlld: 1, man: dau, sau: 1 };
   }
   window.addEventListener('popstate', (e) => {
     if (choLui) {
@@ -131,7 +143,13 @@ export function khoiTaoDieuHuong(): void {
 }
 
 // Mở một mục chính (thanh điều hướng): về Trang chủ rồi đi thẳng tới mục đó.
-export async function moMuc(man: Man): Promise<void> {
+export function moMuc(man: Man): Promise<void> {
+  hangDieuHuong = hangDieuHuong.then(() => moMucNgay(man)).catch(() => undefined);
+  return hangDieuHuong;
+}
+
+async function moMucNgay(man: Man): Promise<void> {
+  if (man.loai === hienTai.man.loai && hienTai.sau <= 1) return; // đang ở đúng mục
   ghiCuon();
   if (man.loai === 'trang-chu') {
     await lui(hienTai.sau);
