@@ -225,6 +225,29 @@ for (const [w, h, taoDuLieu] of [
     if (Math.abs(y2 - y) > 5) throw new Error(`vị trí cuộn ${y} -> ${y2}`);
   });
 
+  await B('chạm thân thẻ hộ mở hộ; chạm ô chọn chỉ chọn', async () => {
+    await p.evaluate(() => window.scrollTo(0, 0));
+    const the = p.locator('.ds-the .the-dong').first();
+    const ten = (await the.locator('.noi-dung strong').textContent()) ?? '';
+    // Chạm vào toạ độ như người dùng thật (không qua kiểm tra phần tử đích của Playwright).
+    const o = await the.locator('.noi-dung').boundingBox();
+    await p.touchscreen.tap(o.x + o.width / 2, o.y + o.height / 2);
+    await p.getByLabel(/Mã hộ/).waitFor();
+    // Biểu mẫu hiện trước, dữ liệu hộ nạp sau: chờ ô tên có giá trị rồi mới so.
+    const o2 = p.getByLabel(/Họ tên chủ hộ/);
+    for (let i = 0; i < 40 && !(await o2.inputValue()); i++) await p.waitForTimeout(200);
+    const da = await o2.inputValue();
+    if (da !== ten) throw new Error(`mở nhầm hộ: ${da} thay vì ${ten}`);
+    await p.goBack();
+    await choTieuDe(p, 'Hộ gia đình');
+    const hop = the.locator('.o-chon input');
+    const c = await the.locator('.o-chon').boundingBox();
+    await p.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2);
+    if (!(await hop.isChecked())) throw new Error('chạm ô chọn không chọn được');
+    if (await p.getByLabel(/Mã hộ/).count()) throw new Error('chạm ô chọn lại mở hộ');
+    await hop.uncheck();
+  });
+
   await B('hộp xác nhận tiếng Việt khi xoá; Huỷ không xoá', async () => {
     await p.evaluate(() => window.scrollTo(0, 0));
     await p.getByLabel(`Chọn hộ ${ma}-1`, { exact: true }).check();
