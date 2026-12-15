@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { goiApi, taiExcel, thongBaoLoi } from '../api';
+import { cauNoiAndroid } from '../giao-dien/android';
+import { BieuTuong } from '../giao-dien/BieuTuong';
+import { useDienThoai } from '../giao-dien/che-do';
 import {
   bienDongSangBang,
   chiTieuSangBang,
@@ -52,7 +55,7 @@ const duongXlsx = (l: Loai) =>
 
 // Vỏ Android (WebView) bỏ qua window.print(), nên gọi cầu nối riêng khi có.
 function inTrang() {
-  const android = (window as { QlldAndroid?: { inTrang(): void } }).QlldAndroid;
+  const android = cauNoiAndroid();
   if (android) android.inTrang();
   else window.print();
 }
@@ -76,6 +79,8 @@ async function taiBang(loai: Loai, nhom: string[]): Promise<BangBaoCao | null> {
 }
 
 export function BaoCao(props: { duocXuat: boolean; xemBienDong: boolean }) {
+  const dt = useDienThoai();
+  const menuXuat = useRef<HTMLDetailsElement>(null);
   const [loai, setLoai] = useState<Loai>('tong-hop');
   const [nhom, setNhom] = useState<string[]>(['gioi_tinh', 'trang_thai']);
   const [bang, setBang] = useState<BangBaoCao | null>(null);
@@ -104,6 +109,7 @@ export function BaoCao(props: { duocXuat: boolean; xemBienDong: boolean }) {
   }, [loai, nhom]);
 
   const xlsx = duongXlsx(loai);
+  const muc = MUC.filter((m) => m.ma !== 'bien-dong' || props.xemBienDong);
 
   async function xuat(duongDan: string) {
     setLoi('');
@@ -120,19 +126,66 @@ export function BaoCao(props: { duocXuat: boolean; xemBienDong: boolean }) {
   return (
     <section aria-labelledby="tieu-de-bc">
       <h2 id="tieu-de-bc">Báo cáo</h2>
-      <div className="the-luat" role="tablist" aria-label="Loại báo cáo">
-        {MUC.filter((m) => m.ma !== 'bien-dong' || props.xemBienDong).map((m) => (
-          <button
-            key={m.ma}
-            role="tab"
-            aria-selected={m.ma === loai}
-            className={m.ma === loai ? 'chon' : ''}
-            onClick={() => setLoai(m.ma)}
-          >
-            {m.ten}
-          </button>
-        ))}
-      </div>
+      {dt ? (
+        <div className="thanh-bao-cao">
+          <label className="chon-loai">
+            Chọn biểu
+            <select value={loai} onChange={(e) => setLoai(e.target.value as Loai)}>
+              {muc.map((m) => (
+                <option key={m.ma} value={m.ma}>
+                  {m.ten}
+                </option>
+              ))}
+            </select>
+          </label>
+          <details className="menu-xuat" ref={menuXuat}>
+            <summary aria-label="Xuất báo cáo">
+              <BieuTuong ten="xuat" />
+              Xuất
+            </summary>
+            <div className="menu-noi" role="group" aria-label="Xuất báo cáo">
+              <button
+                type="button"
+                className="phu"
+                disabled={!bang}
+                onClick={() => {
+                  menuXuat.current?.removeAttribute('open');
+                  inTrang();
+                }}
+              >
+                In / Lưu PDF
+              </button>
+              {xlsx && props.duocXuat && (
+                <button
+                  type="button"
+                  className="phu"
+                  disabled={dangXuat}
+                  onClick={() => {
+                    menuXuat.current?.removeAttribute('open');
+                    void xuat(xlsx);
+                  }}
+                >
+                  {dangXuat ? 'Đang xuất…' : 'Xuất Excel'}
+                </button>
+              )}
+            </div>
+          </details>
+        </div>
+      ) : (
+        <div className="the-luat" role="tablist" aria-label="Loại báo cáo">
+          {muc.map((m) => (
+            <button
+              key={m.ma}
+              role="tab"
+              aria-selected={m.ma === loai}
+              className={m.ma === loai ? 'chon' : ''}
+              onClick={() => setLoai(m.ma)}
+            >
+              {m.ten}
+            </button>
+          ))}
+        </div>
+      )}
 
       {loai === 'tuy-bien' && (
         <fieldset className="bo-loc">
@@ -153,16 +206,18 @@ export function BaoCao(props: { duocXuat: boolean; xemBienDong: boolean }) {
         </fieldset>
       )}
 
-      <div className="thanh-tac-vu">
-        <button type="button" onClick={inTrang} disabled={!bang}>
-          In / Lưu PDF
-        </button>
-        {xlsx && props.duocXuat && (
-          <button type="button" disabled={dangXuat} onClick={() => void xuat(xlsx)}>
-            {dangXuat ? 'Đang xuất…' : 'Xuất Excel'}
+      {!dt && (
+        <div className="thanh-tac-vu">
+          <button type="button" onClick={inTrang} disabled={!bang}>
+            In / Lưu PDF
           </button>
-        )}
-      </div>
+          {xlsx && props.duocXuat && (
+            <button type="button" disabled={dangXuat} onClick={() => void xuat(xlsx)}>
+              {dangXuat ? 'Đang xuất…' : 'Xuất Excel'}
+            </button>
+          )}
+        </div>
+      )}
 
       {loi && (
         <p role="alert" className="loi">
@@ -173,7 +228,7 @@ export function BaoCao(props: { duocXuat: boolean; xemBienDong: boolean }) {
       {dang && <p role="status">Đang tải báo cáo…</p>}
 
       {bang && (
-        <div className="bang-cuon khu-in">
+        <div className="bang-cuon khu-in" tabIndex={0} role="region" aria-label={bang.tieuDe}>
           <h3 className="tieu-de-in">{bang.tieuDe}</h3>
           {bang.canhBao && (
             <p className="loi">

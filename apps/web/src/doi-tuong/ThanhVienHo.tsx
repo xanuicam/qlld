@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { xacNhan } from '../giao-dien/hop-thoai';
+import { useDienThoai } from '../giao-dien/che-do';
 import { goiApi, thongBaoLoi } from '../api';
 import { hangDoi, theoDoiHangDoi } from '../offline/dong-bo';
 import { FormDoiTuong } from './FormDoiTuong';
@@ -20,6 +22,7 @@ export function ThanhVienHo(props: {
   duocXoa: boolean;
 }) {
   const { hoId, kyNam, yeuCauThem } = props;
+  const dt = useDienThoai();
   const [ds, setDs] = useState<DoiTuongDoc[] | null>(null);
   const [mo, setMo] = useState<Mo>(null);
   const [loi, setLoi] = useState('');
@@ -62,7 +65,7 @@ export function ThanhVienHo(props: {
   }
 
   async function xoa(d: DoiTuongDoc) {
-    if (!window.confirm(`Xoá thành viên ${d.ho_ten}?`)) return;
+    if (!(await xacNhan(`Xoá thành viên ${d.ho_ten}?`, { dongY: 'Xoá', nguyHiem: true }))) return;
     try {
       await goiApi('DELETE', `/api/doi-tuong/${d.id}`, undefined, { coSo: d.sua_luc });
       setTin(`Đã xoá thành viên ${d.ho_ten}.`);
@@ -86,59 +89,102 @@ export function ThanhVienHo(props: {
           {tin}
         </p>
       )}
-      <div className="bang-cuon">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Họ tên</th>
-              <th scope="col">Giới tính</th>
-              <th scope="col">Ngày sinh</th>
-              <th scope="col">Trạng thái</th>
-              <th scope="col">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ds?.length === 0 && (
+      {dt ? (
+        <ul className="ds-the" aria-label="Thành viên trong hộ">
+          {ds?.length === 0 && <li className="trong">Hộ chưa có thành viên nào.</li>}
+          {ds?.map((d) => (
+            <li key={d.id} className="the-dong">
+              <div className="noi-dung">
+                <strong>{d.ho_ten}</strong>
+                <span>
+                  {[
+                    d.gioi_tinh === 'nam' ? 'Nam' : d.gioi_tinh === 'nu' ? 'Nữ' : '',
+                    ngayViet(d.ngay_sinh),
+                    trangThai(d),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </div>
+              <div className="nut-dong">
+                {props.duocGhi && (
+                  <button
+                    type="button"
+                    aria-label={`Sửa thành viên ${d.ho_ten}`}
+                    onClick={() => void moSua(d)}
+                  >
+                    Sửa
+                  </button>
+                )}
+                {props.duocXoa && (
+                  <button
+                    type="button"
+                    className="phu"
+                    aria-label={`Xoá thành viên ${d.ho_ten}`}
+                    onClick={() => void xoa(d)}
+                  >
+                    Xoá
+                  </button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="bang-cuon">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={5} className="trong">
-                  Hộ chưa có thành viên nào.
-                </td>
+                <th scope="col">Họ tên</th>
+                <th scope="col">Giới tính</th>
+                <th scope="col">Ngày sinh</th>
+                <th scope="col">Trạng thái</th>
+                <th scope="col">Thao tác</th>
               </tr>
-            )}
-            {ds?.map((d) => (
-              <tr key={d.id}>
-                <td>{d.ho_ten}</td>
-                <td>{d.gioi_tinh === 'nam' ? 'Nam' : d.gioi_tinh === 'nu' ? 'Nữ' : ''}</td>
-                <td>{ngayViet(d.ngay_sinh)}</td>
-                <td>{trangThai(d)}</td>
-                <td>
-                  {props.duocGhi && (
-                    <button
-                      type="button"
-                      aria-label={`Sửa thành viên ${d.ho_ten}`}
-                      onClick={() => {
-                        void moSua(d);
-                      }}
-                    >
-                      Sửa
-                    </button>
-                  )}{' '}
-                  {props.duocXoa && (
-                    <button
-                      type="button"
-                      className="phu"
-                      aria-label={`Xoá thành viên ${d.ho_ten}`}
-                      onClick={() => void xoa(d)}
-                    >
-                      Xoá
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {ds?.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="trong">
+                    Hộ chưa có thành viên nào.
+                  </td>
+                </tr>
+              )}
+              {ds?.map((d) => (
+                <tr key={d.id}>
+                  <td>{d.ho_ten}</td>
+                  <td>{d.gioi_tinh === 'nam' ? 'Nam' : d.gioi_tinh === 'nu' ? 'Nữ' : ''}</td>
+                  <td>{ngayViet(d.ngay_sinh)}</td>
+                  <td>{trangThai(d)}</td>
+                  <td>
+                    {props.duocGhi && (
+                      <button
+                        type="button"
+                        aria-label={`Sửa thành viên ${d.ho_ten}`}
+                        onClick={() => {
+                          void moSua(d);
+                        }}
+                      >
+                        Sửa
+                      </button>
+                    )}{' '}
+                    {props.duocXoa && (
+                      <button
+                        type="button"
+                        className="phu"
+                        aria-label={`Xoá thành viên ${d.ho_ten}`}
+                        onClick={() => void xoa(d)}
+                      >
+                        Xoá
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {mo ? (
         <FormDoiTuong
           key={mo.lan}

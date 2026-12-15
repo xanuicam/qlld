@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { xacNhan } from '../giao-dien/hop-thoai';
 import { goiApi, thongBaoLoi } from '../api';
 import type { MucDiaBan } from './loc';
 
@@ -53,7 +54,14 @@ export function BienDongHo() {
   const ten = (dd: string) => thon.find((t) => t.duong_dan === dd)?.ten ?? dd;
 
   async function chay(hoi: string, viec: () => Promise<string>) {
-    if (!window.confirm(`${hoi} Không có nút hoàn tác; mọi thay đổi đều được ghi nhật ký.`)) return;
+    if (
+      !(await xacNhan(`${hoi} Không có nút hoàn tác; mọi thay đổi đều được ghi nhật ký.`, {
+        tieuDe: 'Biến động hộ',
+        dongY: 'Thực hiện',
+        nguyHiem: true,
+      }))
+    )
+      return;
     setLoi('');
     setTin('');
     setDang(true);
@@ -137,6 +145,7 @@ export function BienDongHo() {
           Bắt đầu từ số
           <input
             type="number"
+            inputMode="numeric"
             min={1}
             max={99999}
             required

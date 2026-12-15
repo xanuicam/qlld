@@ -23,7 +23,12 @@ p.setDefaultTimeout(8000);
 const loi = [];
 p.on('console', (m) => m.type() === 'error' && loi.push(m.text().slice(0, 200)));
 p.on('pageerror', (e) => loi.push('PAGEERROR ' + e.message));
-p.on('dialog', (d) => d.accept());
+// Giao diện tự dựng hộp xác nhận tiếng Việt; hộp thoại gốc của trình duyệt xuất hiện là lỗi.
+p.on('dialog', (d) => {
+  loi.push('HỘP THOẠI GỐC ' + d.message().slice(0, 80));
+  void d.dismiss();
+});
+const dongY = () => p.locator('dialog.hop-thoai[open] button[type=submit]').click();
 let hong = 0;
 const buoc = async (ten, fn) => {
   try {
@@ -37,7 +42,8 @@ const buoc = async (ten, fn) => {
   }
 };
 const menu = (t) => p.locator('nav.menu').getByRole('button', { name: t, exact: true }).click();
-const co = (t) => p.getByText(t).first().waitFor({ timeout: 8000 });
+// Màn đã mở được giữ lại (ẩn) trong DOM để giữ bộ lọc: chỉ chọn phần tử đang hiển thị.
+const co = (t) => p.getByText(t).filter({ visible: true }).first().waitFor({ timeout: 8000 });
 const ma = 'E' + Date.now().toString().slice(-6);
 
 await buoc('đăng nhập OIDC', async () => {
@@ -75,12 +81,12 @@ await buoc('service worker sẵn sàng', () =>
 );
 await buoc('mở form thêm hộ', async () => {
   await menu('Hộ gia đình');
-  await p.getByRole('button', { name: /Thêm/ }).first().click();
+  await p.getByRole('button', { name: 'Thêm hộ', exact: true }).click();
   await co('Thêm hộ gia đình');
   await p.waitForTimeout(600);
 });
-const dien = async (nhan, v) => p.getByLabel(nhan).first().fill(v);
-const luu = () => p.getByRole('button', { name: /Lưu/ }).first().click();
+const dien = async (nhan, v) => p.getByLabel(nhan).filter({ visible: true }).first().fill(v);
+const luu = () => p.getByRole('button', { name: /Lưu/ }).filter({ visible: true }).first().click();
 await buoc('tạo hộ khi NGOẠI TUYẾN', async () => {
   await ctx.setOffline(true);
   await dien(/Mã hộ/, ma);
@@ -104,7 +110,7 @@ await buoc('có mạng: tự đồng bộ', async () => {
   await co(ma);
   await co('Hộ thử lần hai');
 });
-const dong = (t) => p.getByRole('row').filter({ hasText: t }).first();
+const dong = (t) => p.getByRole('row').filter({ hasText: t, visible: true }).first();
 const chonO = (nhan, v) =>
   p
     .locator('label')
@@ -170,6 +176,7 @@ await buoc('mở ứng dụng lúc mất mạng rồi có mạng: thao tác qu�
   await p.getByLabel(`Chọn hộ ${ma}`).check();
   await p.getByLabel('Số sổ mới').fill('5');
   await p.getByRole('button', { name: 'Cập nhật số sổ' }).click();
+  await dongY();
   await co('Đã cập nhật 1 hộ');
 });
 await buoc('danh sách đối tượng mở được hộ', async () => {
@@ -182,6 +189,7 @@ await buoc('xoá hộ rồi khôi phục: thành viên còn đủ', async () => 
   await menu('Hộ gia đình');
   await p.getByLabel(`Chọn hộ ${ma}`).check();
   await p.getByRole('button', { name: /Xoá hộ đã chọn/ }).click();
+  await dongY();
   await dong(ma).waitFor({ state: 'detached', timeout: 8000 });
   await p.getByLabel('Hộ đã xoá').check();
   await dong(ma).getByRole('button', { name: 'Khôi phục' }).click();
@@ -195,10 +203,12 @@ await buoc('chuyển hộ sang thôn khác + đổi số sổ', async () => {
   await p.getByLabel(`Chọn hộ ${ma}`).check();
   await chonO('Chuyển sang ấp', 'AG/NC/T2');
   await p.getByRole('button', { name: 'Chuyển hộ' }).click();
+  await dongY();
   await co('Đã cập nhật 1 hộ');
   await p.getByLabel(`Chọn hộ ${ma}`).check();
   await p.getByLabel('Số sổ mới').fill('9');
   await p.getByRole('button', { name: 'Cập nhật số sổ' }).click();
+  await dongY();
   await dong(ma).getByText('09').waitFor({ timeout: 8000 });
 });
 await buoc('đánh lại mã rồi sáp nhập thôn', async () => {
@@ -208,10 +218,12 @@ await buoc('đánh lại mã rồi sáp nhập thôn', async () => {
   await chonO('Ấp cần đánh lại', 'AG/NC/T2');
   await p.getByLabel('Tiền tố mã').fill(ma.slice(-4));
   await p.getByRole('button', { name: 'Đánh lại mã' }).click();
+  await dongY();
   await co(/Đã đánh lại \d+\/\d+/);
   await chonO('Ấp nguồn', 'AG/NC/T2');
   await chonO('Ấp nhận', 'AG/NC/T1');
   await p.getByRole('button', { name: 'Sáp nhập', exact: true }).click();
+  await dongY();
   await co(/Đã chuyển [1-9]\d* hộ/);
 });
 await buoc('xuất Excel tải được tệp', async () => {
@@ -235,27 +247,7 @@ await buoc('đăng xuất thật, phiên hết', async () => {
   const s = await p.evaluate(() => fetch('/api/toi').then((r) => r.status));
   if (s !== 401) throw new Error('toi=' + s);
 });
-await buoc('điện thoại 360px không tràn ngang', async () => {
-  await p.setViewportSize({ width: 360, height: 740 });
-  await p.goto(G + '/api/dang-nhap');
-  await p.getByRole('button', { name: 'Đăng xuất' }).waitFor();
-  const tran = [];
-  for (const m of [
-    'Trang chủ',
-    'Hộ gia đình',
-    'Đối tượng',
-    'Biến động hộ',
-    'Kiểm tra dữ liệu lỗi',
-    'Báo cáo',
-  ]) {
-    await menu(m);
-    await p.waitForTimeout(500);
-    const d = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    if (d > 1) tran.push(`${m}:${d}px`);
-  }
-  await p.screenshot({ path: `${S}/dien-thoai.png`, fullPage: true });
-  if (tran.length) throw new Error(tran.join());
-});
+// Chế độ điện thoại (thanh điều hướng dưới, thẻ, Quay lại): trinh-duyet-dien-thoai.mjs.
 console.log('Lỗi console:', [...new Set(loi)]);
 console.log('HỎNG:', hong);
 await b.close();

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Chưa kết nối được</title>
+  </head>
+  <!-- Vỏ Android (MainActivity) mở trang này khi lần mở đầu tiên không tải được giao diện (mất mạng, máy chủ không
+       phản hồi). Từ lần sau giao diện đã nằm trong bộ nhớ đệm (service worker) nên mở được cả khi mất mạng.
+       Không dùng JS; nút Thử lại là liên kết thường. -->
+  <body style="margin: 0; font-family: sans-serif; background: #f6f8fa; color: #1c2733">
+    <main
+      style="
+        max-width: 32rem;
+        margin: 0 auto;
+        padding: calc(2.5rem + env(safe-area-inset-top, 0px)) 1.25rem 2rem;
+        line-height: 1.6;
+        text-align: center;
+      "
+    >
+      <img
+        src="/logo.png"
+        alt=""
+        width="72"
+        height="72"
+        style="border-radius: 50%; background: #fff"
+      />
+      <h1 style="font-size: 1.35rem; margin: 1rem 0 0.75rem">Chưa kết nối được máy chủ</h1>
+      <p>
+        Lần mở đầu tiên, ứng dụng cần Internet để tải giao diện. Hãy bật Wi-Fi hoặc dữ liệu di động
+        rồi bấm <strong>Thử lại</strong>.
+      </p>
+      <p style="color: #4a5a6a; font-size: 0.92rem">
+        Sau lần đầu, ứng dụng mở được cả khi mất mạng; thay đổi nhập lúc đó được lưu tạm trên máy và
+        tự gửi khi có mạng.
+      </p>
+      <p style="margin-top: 1.75rem">
+        <a
+          href="https://qlld.xanuicam.vn/"
+          style="
+            display: inline-block;
+            min-width: 10rem;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            background: #0b5cab;
+            color: #fff;
+            text-decoration: none;
+            font-weight: 600;
+          "
+          >Thử lại</a
+        >
+      </p>
+    </main>
+  </body>
+</html>

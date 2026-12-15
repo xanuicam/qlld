@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { DANH_MUC, TEN_LUAT, TRUONG_SUA_THEO_LUAT, type LuatLoi } from '@qlld/shared';
 import { goiApi, thongBaoLoi } from '../api';
 import { tongSoTrang } from '../ho/loc';
+import { useDienThoai } from '../giao-dien/che-do';
+import { xacNhan } from '../giao-dien/hop-thoai';
+import { useKeoTaiLai } from '../giao-dien/keo-tai-lai';
 
 interface TongHop {
   tong_doi_tuong: number;
@@ -63,7 +66,9 @@ const LY_DO: Record<string, string> = {
   rang_buoc: 'mâu thuẫn với thông tin lao động khác',
 };
 
-export function KiemTra() {
+export function KiemTra(props: { hien: boolean }) {
+  const dt = useDienThoai();
+  const choTai = useRef<(() => void) | null>(null);
   const [tong, setTong] = useState<TongHop | null>(null);
   const [luat, setLuat] = useState<LuatLoi>(1);
   const [kq, setKq] = useState<KetQua | null>(null);
@@ -98,6 +103,10 @@ export function KiemTra() {
       })
       .catch((e) => {
         if (!cu) setLoi(thongBaoLoi(e));
+      })
+      .finally(() => {
+        choTai.current?.();
+        choTai.current = null;
       });
     return () => {
       cu = true;
@@ -105,6 +114,40 @@ export function KiemTra() {
   }, [luat, trang, kichThuoc, lan]);
 
   useEffect(taiTong, [taiTong]);
+
+  // Quay lại màn này: số liệu có thể đã đổi ở nơi khác, tải lại.
+  const daHien = useRef(props.hien);
+  useEffect(() => {
+    if (props.hien && !daHien.current) {
+      taiTong();
+      setLan((n) => n + 1);
+    }
+    daHien.current = props.hien;
+  }, [props.hien, taiTong]);
+  const keo = useKeoTaiLai(
+    dt && props.hien,
+    () =>
+      new Promise<void>((xong) => {
+        choTai.current = xong;
+        taiTong();
+        setLan((n) => n + 1);
+      }),
+  );
+  const doiLuat = (l: LuatLoi) => {
+    setLuat(l);
+    setTrang(1);
+    setGt({});
+    setTin('');
+    setLoi('');
+    setLan((n) => n + 1); // bấm lại đúng mục đang xem cũng tải lại
+  };
+  const chonDong = (id: string, co: boolean) =>
+    setChon((c) => {
+      const m = new Set(c);
+      if (co) m.add(id);
+      else m.delete(id);
+      return m;
+    });
 
   const truong = TRUONG_SUA_THEO_LUAT[luat].filter((t) => LUA_CHON[t]);
   const duGiaTri = truong.some((t) => gt[t]);
@@ -116,9 +159,10 @@ export function KiemTra() {
       .map((t) => `${NHAN[t]}: ${LUA_CHON[t]!.find((m) => m.ma === gt[t])?.ten ?? gt[t]}`)
       .join(', ');
     if (
-      !window.confirm(
+      !(await xacNhan(
         `Sửa ${chon.size} đối tượng (luật ${luat}) với ${mo}? Mọi thay đổi đều được ghi nhật ký.`,
-      )
+        { tieuDe: 'Sửa hàng loạt', dongY: 'Sửa' },
+      ))
     )
       return;
     setLoi('');
@@ -151,27 +195,38 @@ export function KiemTra() {
   return (
     <section aria-labelledby="tieu-de-kt">
       <h2 id="tieu-de-kt">Kiểm tra dữ liệu lỗi</h2>
-      <div className="the-luat" role="tablist" aria-label="Loại lỗi">
-        {tong?.luat.map((l) => (
-          <button
-            key={l.luat}
-            role="tab"
-            aria-selected={l.luat === luat}
-            className={l.luat === luat ? 'chon' : ''}
+      {keo}
+      {dt ? (
+        <label className="chon-loai">
+          Loại lỗi
+          <select
+            value={luat}
             disabled={dangSua}
-            onClick={() => {
-              setLuat(l.luat);
-              setTrang(1);
-              setGt({});
-              setTin('');
-              setLoi('');
-              setLan((n) => n + 1); // bấm lại đúng mục đang xem cũng tải lại
-            }}
+            onChange={(e) => doiLuat(Number(e.target.value) as LuatLoi)}
           >
-            {l.luat}. {TEN_LUAT[l.luat]} ({l.so_luong})
-          </button>
-        ))}
-      </div>
+            {tong?.luat.map((l) => (
+              <option key={l.luat} value={l.luat}>
+                {l.luat}. {TEN_LUAT[l.luat]} ({l.so_luong})
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <div className="the-luat" role="tablist" aria-label="Loại lỗi">
+          {tong?.luat.map((l) => (
+            <button
+              key={l.luat}
+              role="tab"
+              aria-selected={l.luat === luat}
+              className={l.luat === luat ? 'chon' : ''}
+              disabled={dangSua}
+              onClick={() => doiLuat(l.luat)}
+            >
+              {l.luat}. {TEN_LUAT[l.luat]} ({l.so_luong})
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="bo-loc">
         {truong.map((t) => (
@@ -224,66 +279,99 @@ export function KiemTra() {
       )}
 
       {!kq && !loi && <p role="status">Đang tải…</p>}
-      <div className="bang-cuon">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">
-                <input
-                  type="checkbox"
-                  aria-label="Chọn tất cả dòng trong trang"
-                  checked={!!kq?.muc.length && chon.size === kq.muc.length}
-                  onChange={(e) =>
-                    setChon(new Set(e.target.checked ? kq?.muc.map((m) => m.id) : []))
-                  }
-                />
-              </th>
-              <th scope="col">Họ tên</th>
-              <th scope="col">Mã hộ</th>
-              <th scope="col">Số sổ</th>
-              <th scope="col">Giới tính</th>
-              <th scope="col">Học vấn</th>
-              <th scope="col">CMKT</th>
-              <th scope="col">Ngành</th>
-            </tr>
-          </thead>
-          <tbody>
+      {dt ? (
+        <>
+          <label className="hop-kiem chon-tat-ca">
+            <input
+              type="checkbox"
+              checked={!!kq?.muc.length && chon.size === kq.muc.length}
+              onChange={(e) => setChon(new Set(e.target.checked ? kq?.muc.map((m) => m.id) : []))}
+            />
+            Chọn tất cả dòng trong trang
+          </label>
+          <ul className="ds-the" aria-label="Đối tượng có lỗi">
             {kq?.muc.length === 0 && (
-              <tr>
-                <td colSpan={8} className="trong">
-                  Không có đối tượng nào vi phạm luật này.
-                </td>
-              </tr>
+              <li className="trong">Không có đối tượng nào vi phạm luật này.</li>
             )}
             {kq?.muc.map((d) => (
-              <tr key={d.id}>
-                <td>
+              <li key={d.id} className="the-dong">
+                <label className="o-chon">
                   <input
                     type="checkbox"
                     aria-label={`Chọn ${d.ho_ten}`}
                     checked={chon.has(d.id)}
+                    onChange={(e) => chonDong(d.id, e.target.checked)}
+                  />
+                </label>
+                <div className="noi-dung">
+                  <strong>{d.ho_ten}</strong>
+                  <span>
+                    Hộ {d.ma_ho} · Sổ {String(d.so_so).padStart(2, '0')}
+                    {d.gioi_tinh && ` · Giới tính ${d.gioi_tinh}`}
+                  </span>
+                  <span>
+                    Học vấn {d.hoc_van ?? '-'} · CMKT {d.cmkt ?? '-'} · Ngành {d.nganh ?? '-'}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <div className="bang-cuon">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">
+                  <input
+                    type="checkbox"
+                    aria-label="Chọn tất cả dòng trong trang"
+                    checked={!!kq?.muc.length && chon.size === kq.muc.length}
                     onChange={(e) =>
-                      setChon((c) => {
-                        const m = new Set(c);
-                        if (e.target.checked) m.add(d.id);
-                        else m.delete(d.id);
-                        return m;
-                      })
+                      setChon(new Set(e.target.checked ? kq?.muc.map((m) => m.id) : []))
                     }
                   />
-                </td>
-                <td>{d.ho_ten}</td>
-                <td>{d.ma_ho}</td>
-                <td>{String(d.so_so).padStart(2, '0')}</td>
-                <td>{d.gioi_tinh ?? ''}</td>
-                <td>{d.hoc_van ?? ''}</td>
-                <td>{d.cmkt ?? ''}</td>
-                <td>{d.nganh ?? ''}</td>
+                </th>
+                <th scope="col">Họ tên</th>
+                <th scope="col">Mã hộ</th>
+                <th scope="col">Số sổ</th>
+                <th scope="col">Giới tính</th>
+                <th scope="col">Học vấn</th>
+                <th scope="col">CMKT</th>
+                <th scope="col">Ngành</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {kq?.muc.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="trong">
+                    Không có đối tượng nào vi phạm luật này.
+                  </td>
+                </tr>
+              )}
+              {kq?.muc.map((d) => (
+                <tr key={d.id}>
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={`Chọn ${d.ho_ten}`}
+                      checked={chon.has(d.id)}
+                      onChange={(e) => chonDong(d.id, e.target.checked)}
+                    />
+                  </td>
+                  <td>{d.ho_ten}</td>
+                  <td>{d.ma_ho}</td>
+                  <td>{String(d.so_so).padStart(2, '0')}</td>
+                  <td>{d.gioi_tinh ?? ''}</td>
+                  <td>{d.hoc_van ?? ''}</td>
+                  <td>{d.cmkt ?? ''}</td>
+                  <td>{d.nganh ?? ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       <nav className="phan-trang" aria-label="Phân trang">
         <button type="button" disabled={trang <= 1} onClick={() => setTrang(trang - 1)}>
           Trước
