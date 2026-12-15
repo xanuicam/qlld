@@ -223,7 +223,8 @@ const THONG_BAO: Record<string, string> = {
   yeu_cau_qua_lon: 'Chọn quá nhiều dòng trong một lần, hãy chia nhỏ thao tác.',
   loi_may_chu: 'Máy chủ gặp lỗi, vui lòng thử lại sau.',
   can_vi_tri: 'Chưa xác định được vị trí của máy. Xem hướng dẫn ở đầu trang.',
-  ngoai_ranh_gioi: 'Chỉ dùng được hệ thống khi ở trong ranh giới xã Núi Cấm.',
+  ngoai_ranh_gioi:
+    'Chỉ dùng được hệ thống khi ở trong xã Núi Cấm hoặc cách ranh xã không quá 5 km.',
   khong_co: 'Không tìm thấy dữ liệu.',
   xung_dot: 'Bản ghi đã được người khác sửa, hãy tải lại rồi sửa tiếp.',
   qua_nhieu_yeu_cau: 'Thao tác quá nhanh, vui lòng thử lại sau ít giây.',

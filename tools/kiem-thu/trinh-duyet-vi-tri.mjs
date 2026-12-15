@@ -35,7 +35,7 @@ await buoc(
   'ngoài xã: báo đúng, không có dữ liệu; về trong xã bấm Thử lại thì dùng được',
   async () => {
     const { ctx, p } = await mo(NGOAI);
-    await thanh(p).getByText('ngoài ranh giới xã').waitFor();
+    await thanh(p).getByText('ở xa xã Núi Cấm').waitFor();
     const r = await p.evaluate(() => fetch('/api/ho').then((x) => x.status));
     if (r !== 428) throw new Error(`gọi thẳng không kèm vị trí: ${r}`);
     if (process.env.QLLD_ANH)

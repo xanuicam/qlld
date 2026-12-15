@@ -86,6 +86,9 @@ describe('API đòi vị trí trong xã', () => {
   it('đúng chỗ, đúng lúc thì qua; sai thì 428/403 kèm lý do', async () => {
     expect((await doc(o())).status).toBe(200);
     expect((await doc(o({ lat: 4.999 }))).status).toBe(200);
+    // Vùng đệm 5 km quanh ranh (ADR-0005 sửa đổi 1): ~2,8 km ngoài ranh vẫn qua, ~6,7 km thì chặn.
+    expect((await doc(o({ lat: 4.975 }))).status).toBe(200);
+    expect(await doc(o({ lat: 4.94 }))).toEqual({ status: 403, than: { loi: 'ngoai_ranh_gioi' } });
     expect(await doc({})).toEqual({ status: 428, than: { loi: 'can_vi_tri', ly_do: 'thieu' } });
     expect((await doc({ [TIEU_DE_VI_TRI]: 'x' })).than.ly_do).toBe('sai_dinh_dang');
     expect((await doc(o({ tuoi: 3 * PHUT }))).than.ly_do).toBe('sai_thoi_diem');
