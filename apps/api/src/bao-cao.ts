@@ -8,7 +8,7 @@ import {
   type HanhDong,
   type NguoiDung,
 } from '@qlld/shared';
-import { TRONG_PHAM_VI, TRONG_TUOI_LD, TUOI_THANG } from './bao-cao-sql';
+import { TEN_DIA_BAN, TRONG_PHAM_VI, TRONG_TUOI_LD, TUOI_THANG } from './bao-cao-sql';
 import { ghiNhatKy } from './nhat-ky';
 import { KIEU_XLSX, taoXlsx, type BangTinh, type O } from './xlsx';
 
@@ -35,7 +35,7 @@ type LoaiDanhSach = keyof typeof LOAI_DANH_SACH;
 
 // Chiều nhóm của biểu tuỳ biến: biểu thức SQL cố định (không nhận từ client).
 const CHIEU: Record<string, { sql: string; nhan: string }> = {
-  dia_ban: { sql: 'h.dia_ban', nhan: 'Địa bàn' },
+  dia_ban: { sql: 'h.dia_ban', nhan: 'Địa bàn' }, // nhóm theo mã, đổi sang tên sau truy vấn
   so_so: { sql: "lpad(h.so_so::text, 2, '0')", nhan: 'Số sổ' },
   loai_ho: { sql: 'h.loai_ho', nhan: 'Loại hộ' },
   gioi_tinh: { sql: "coalesce(d.gioi_tinh, 'chưa rõ')", nhan: 'Giới tính' },
@@ -140,7 +140,7 @@ export function tuyenBaoCao(db: Db) {
     const tu = `from qlld.doi_tuong d join qlld.ho h on h.id = d.ho_id
       where d.da_xoa_luc is null and h.da_xoa_luc is null and h.ky_nam = $2
         and ${TRONG_PHAM_VI('h.dia_ban', '$1')} and ${loai.dk}`;
-    const cot = `h.dia_ban, h.so_so, h.ma_ho, h.ho_ten_chu_ho, d.ho_ten, d.gioi_tinh,
+    const cot = `h.dia_ban, ${TEN_DIA_BAN('h.dia_ban')} as ten_dia_ban, h.so_so, h.ma_ho, h.ho_ten_chu_ho, d.ho_ten, d.gioi_tinh,
       to_char(d.ngay_sinh, 'YYYY-MM-DD') as ngay_sinh, d.hoc_van, d.cmkt, d.nganh, d.nhom_nghe,
       d.loai_that_nghiep, d.ly_do_khong_hdkt, d.nuoc_lam_viec`;
     const sapXep = 'order by h.dia_ban, h.so_so, h.ma_ho, d.ho_ten, d.id';
@@ -175,7 +175,7 @@ export function tuyenBaoCao(db: Db) {
             ],
             hang: dong.map((x, i) => [
               i + 1,
-              x['dia_ban'],
+              x['ten_dia_ban'],
               x['so_so'],
               x['ma_ho'],
               x['ho_ten_chu_ho'],
@@ -213,7 +213,7 @@ export function tuyenBaoCao(db: Db) {
   // Dòng tổng hợp theo thôn (dùng cho biểu có sẵn, xuất Excel và chỉ tiêu NTM).
   async function tongHopTheoThon(phamVi: string, ky: number) {
     return db.query<Record<string, number | string>>(
-      `select h.dia_ban,
+      `select h.dia_ban, ${TEN_DIA_BAN('h.dia_ban')} as ten_dia_ban,
         count(distinct h.id)::int as so_ho,
         count(d.id)::int as so_nguoi,
         count(d.id) filter (where d.gioi_tinh = 'nam')::int as nam,
@@ -277,7 +277,7 @@ export function tuyenBaoCao(db: Db) {
             cot: ['Địa bàn', ...COT_TONG_HOP.map(([, t]) => t)],
             hang: [
               ...dong.map((d) => [
-                d['dia_ban'] as string,
+                d['ten_dia_ban'] as string,
                 ...COT_TONG_HOP.map(([k]) => d[k] as number),
               ]),
               ['Tổng cộng', ...COT_TONG_HOP.map(([k]) => tong[k] as number)],
@@ -337,8 +337,20 @@ export function tuyenBaoCao(db: Db) {
     );
     if (dong.length > 5000) return c.json({ loi: 'qua_nhieu_nhom' }, 422);
     const cot = [...nhom.map((k) => CHIEU[k]!.nhan), 'Số người', 'Số hộ'];
+    const ten = new Map(
+      nhom.includes('dia_ban')
+        ? (
+            await db.query<{ ma: string; ten: string }>(
+              `select g.duong_dan as ma, ${TEN_DIA_BAN('g.duong_dan')} as ten from qlld.dia_ban g`,
+            )
+          ).map((x) => [x.ma, x.ten])
+        : [],
+    );
     const hang = dong.map((d) => [
-      ...nhom.map((_, i) => String(d[`c${i}`])),
+      ...nhom.map((k, i) => {
+        const v = String(d[`c${i}`]);
+        return k === 'dia_ban' ? (ten.get(v) ?? v) : v;
+      }),
       d['so_nguoi'] as number,
       d['so_ho'] as number,
     ]);
