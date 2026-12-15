@@ -122,6 +122,7 @@ export function DanhSachHo(props: {
       }
     }
     if (loiXoa.length) setLoi(`${loiXoa.length} hộ không xoá được: ${loiXoa[0]}`);
+    setChon(new Set());
     void tai(loc);
   }
 
@@ -135,6 +136,7 @@ export function DanhSachHo(props: {
         ho_ids: [...chon],
         ...them,
       });
+      setChon(new Set()); // xong thao tác cả lô thì bỏ chọn, tránh vô tình áp tiếp lên đúng các hộ đó
       await tai(loc);
       setTin(`Đã cập nhật ${r.da_chuyen ?? r.da_doi ?? 0} hộ.`);
     } catch (e) {
