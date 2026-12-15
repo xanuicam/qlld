@@ -34,8 +34,8 @@ export function ThongBaoViTri({ thuLai }: { thuLai: () => void }) {
       <p>
         {t.ma === 'ngoai_ranh_gioi' ? (
           <>
-            <strong>Máy đang ở ngoài ranh giới xã Núi Cấm.</strong> Hệ thống chỉ cho xem và nhập dữ
-            liệu khi ở trong xã.
+            <strong>Máy đang ở xa xã Núi Cấm.</strong> Hệ thống chỉ cho xem và nhập dữ liệu khi ở
+            trong xã hoặc cách ranh xã không quá 5 km.
           </>
         ) : (
           <>

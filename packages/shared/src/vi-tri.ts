@@ -15,7 +15,7 @@ export interface ViTri {
   luc: number; // epoch ms
 }
 
-// 4 chữ số thập phân (~11 m): đủ để kiểm với vùng đệm tối thiểu 200 m, không gửi chính xác hơn mức cần.
+// 4 chữ số thập phân (~11 m): đủ để kiểm với vùng đệm 5 km quanh ranh xã, không gửi chính xác hơn mức cần.
 export function ghiViTri(v: ViTri): string {
   return `${v.lat.toFixed(4)},${v.lng.toFixed(4)},${Math.ceil(v.saiSo)},${Math.round(v.luc)}`;
 }

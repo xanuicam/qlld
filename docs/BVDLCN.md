@@ -29,7 +29,7 @@ Hệ thống **không** thu số định danh cá nhân, số điện thoại, �
 ## 2a. Mục đích và căn cứ
 
 - **Mục đích:** thu thập, cập nhật thông tin cung - cầu lao động theo Thông tư 01/2022/TT-BLĐTBXH; tổng hợp báo cáo; theo dõi chỉ tiêu lao động trong bộ tiêu chí nông thôn mới.
-- **Mục đích dùng vị trí cán bộ:** chỉ để giới hạn truy cập trong ranh giới xã; không dùng theo dõi, chấm công. ☐ Thông báo cho cán bộ trước khi dùng.
+- **Mục đích dùng vị trí cán bộ:** chỉ để giới hạn truy cập trong xã và vùng 5 km quanh ranh xã; không dùng theo dõi, chấm công. ☐ Thông báo cho cán bộ trước khi dùng.
 - **Căn cứ đề xuất:** thực hiện nhiệm vụ của cơ quan nhà nước theo quy định của pháp luật. Cần xác định điều khoản cụ thể của Luật 91/2025/QH15 cho phép xử lý không cần sự đồng ý trong trường hợp này.
 - ☐ Chủ dự án/UBND chốt căn cứ.
 

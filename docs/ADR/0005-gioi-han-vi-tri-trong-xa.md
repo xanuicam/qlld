@@ -47,3 +47,15 @@ di động chỉ ra tỉnh (có khi ra TP.HCM) nên không phân biệt được
 - **Excel** tải bằng `fetch` (trình duyệt) hoặc cầu nối `QlldTaiTep` (Android, `addWebMessageListener` chỉ cho `https://qlld.xanuicam.vn`),
   vì điều hướng thường không gắn được header.
 - **Máy tính bàn chỉ cắm dây mạng** (không Wi-Fi, không GPS) thường có sai số định vị nhiều km nên sẽ bị từ chối: cần có Wi-Fi.
+
+## Sửa đổi 1 (15/12/2026): vùng đệm 5 km, ranh theo bản đồ UBND
+
+Chủ dự án chốt (ủy quyền chọn phương án): người thu thập/lập thông tin phải thao tác được khi ở các xã giáp ranh.
+
+- **Vùng đệm 5 km** thay `max(sai số, 200 m)`: hợp lệ khi ở trong đa giác xã hoặc cách cạnh ranh không quá 5 km (`DEM_RANH_GIOI_M`).
+  Sai số tối đa chấp nhận vẫn 1.000 m, nhỏ hơn vùng đệm nên không cộng thêm. Hệ quả: lớp kiểm này nay là "ở Núi Cấm hoặc vùng lân cận",
+  vẫn chặn truy cập từ xa (thành phố khác, nước ngoài); quyền tài khoản và địa bàn trong claim vẫn là lớp chính.
+- **Ranh xã = bản đồ của dự án UBND** (`ubnd` `frontend/src/components/banDoXa/duLieu/ranhXa.json`, OSM relation 14719015). Đã đối chiếu
+  15/12/2026: trùng bản đang nạp (552 đỉnh, ~84,78 km²). `tools/trien-khai/ranh-gioi.mjs` đọc thẳng được tệp đó (lấy khối `xa`). Khi UBND
+  duyệt ranh chính thức trong GIS nội bộ (`/api/gis/v1/xa`), xuất GeoJSON rồi chạy lại `nap-secret.sh ranh-gioi <tệp>`.
+- Máy tính bàn sai số định vị lớn (> 1.000 m) vẫn bị từ chối như trước.

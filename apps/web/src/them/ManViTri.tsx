@@ -5,7 +5,7 @@ import { docTrangThaiViTri, layViTri, theoDoiViTri } from '../vi-tri';
 const MO_TA = {
   binh_thuong: 'Máy đang ở trong xã Núi Cấm. Có thể xem và nhập dữ liệu.',
   dang_do: 'Đang xác định vị trí…',
-  ngoai_ranh_gioi: 'Máy đang ở ngoài ranh giới xã Núi Cấm: không xem, nhập được dữ liệu.',
+  ngoai_ranh_gioi: 'Máy đang cách ranh xã Núi Cấm hơn 5 km: không xem, nhập được dữ liệu.',
   can_vi_tri: 'Chưa xác nhận được vị trí trong xã.',
 } as const;
 

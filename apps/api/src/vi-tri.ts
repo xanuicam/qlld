@@ -14,7 +14,9 @@ type Vong = readonly Diem[];
 // Danh sách đa giác; mỗi đa giác là [vòng ngoài, ...các lỗ].
 export type RanhGioi = readonly (readonly Vong[])[];
 
-export const DEM_TOI_THIEU_M = 200;
+// Vùng đệm 5 km quanh ranh xã (chủ dự án chốt 15/12/2026, ADR-0005 sửa đổi 1): cán bộ ở ấp giáp ranh, đi thu thập ở hộ
+// sát xã lân cận hoặc họp ở xã bên vẫn thao tác được. Lớn hơn sai số tối đa chấp nhận (1.000 m) nên không cộng thêm sai số.
+export const DEM_RANH_GIOI_M = 5_000;
 // Đồng hồ điện thoại có thể chạy nhanh hơn máy chủ một chút.
 const LECH_TUONG_LAI_MS = 2 * 60_000;
 const MET_MOI_DO = 111_320;
@@ -116,7 +118,7 @@ export function kiemViTri(rg: RanhGioi, bay: () => number = Date.now): Middlewar
     )
       return tuChoi('sai_thoi_diem');
     if (v.saiSo > VI_TRI_SAI_SO_TOI_DA_M) return tuChoi('sai_so_lon');
-    if (!trongRanhGioi(rg, v.lat, v.lng, Math.max(v.saiSo, DEM_TOI_THIEU_M)))
+    if (!trongRanhGioi(rg, v.lat, v.lng, Math.max(v.saiSo, DEM_RANH_GIOI_M)))
       return c.json({ loi: 'ngoai_ranh_gioi' }, 403);
     await next();
   };

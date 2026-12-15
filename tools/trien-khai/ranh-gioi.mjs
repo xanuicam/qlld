@@ -1,6 +1,6 @@
 // Rút gọn GeoJSON ranh giới cho vừa một secret của Worker (tối đa 5 KB) rồi in ra stdout; thống kê in ra stderr.
 // Dùng: node tools/trien-khai/ranh-gioi.mjs <tep.geojson>. Douglas-Peucker, dung sai tăng dần; dừng nếu phải vượt 50 m
-// (vùng đệm của máy chủ là 200 m).
+// (máy chủ cho thêm vùng đệm 5 km quanh ranh).
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -9,6 +9,8 @@ const DUNG_SAI = [0, 2, 5, 10, 20, 30, 50];
 const MET_MOI_DO = 111_320;
 
 function daGiac(g) {
+  // Tệp `ranhXa.json` của bản đồ UBND (repo ubnd): { nguon, giayPhep, xa: Feature, ap, lanCan } - chỉ lấy ranh xã.
+  if (g.type === undefined && g.xa) return daGiac(g.xa);
   if (g.type === 'FeatureCollection') return g.features.flatMap(daGiac);
   if (g.type === 'Feature') return daGiac(g.geometry);
   if (g.type === 'Polygon') return [g.coordinates];
