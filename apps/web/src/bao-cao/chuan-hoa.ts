@@ -21,7 +21,10 @@ export function tongHopSangBang(r: {
     tieuDe: `Biểu tổng hợp cung lao động - kỳ ${r.ky_nam}`,
     cot: ['Địa bàn', ...r.cot.map((c) => c.ten)],
     hang: [
-      ...r.muc.map((m) => [chuoi(m['dia_ban']), ...r.cot.map((c) => chuoi(m[c.ma]))]),
+      ...r.muc.map((m) => [
+        chuoi(m['ten_dia_ban'] ?? m['dia_ban']),
+        ...r.cot.map((c) => chuoi(m[c.ma])),
+      ]),
       ['Tổng cộng', ...r.cot.map((c) => chuoi(r.tong[c.ma]))],
     ],
   };
@@ -52,7 +55,7 @@ export function danhSachSangBang(r: {
     ],
     hang: r.muc.map((m) =>
       [
-        'dia_ban',
+        'ten_dia_ban',
         'so_so',
         'ma_ho',
         'ho_ten_chu_ho',

@@ -103,6 +103,8 @@ describe('biểu tổng hợp', () => {
       await goi(hQL, 'GET', '/api/bao-cao/tong-hop'),
     );
     expect(r.muc.map((m) => m['dia_ban'])).toEqual(['AG/NC/T1', 'AG/NC/T2']);
+    // Báo cáo hiện tên ấp, không hiện đường dẫn thô (lộ tên tỉnh).
+    expect(r.muc.map((m) => m['ten_dia_ban'])).toEqual(['Thôn 1', 'Thôn 2']);
     const t1 = r.muc[0]!;
     expect(t1).toMatchObject({
       so_ho: 1,
@@ -200,6 +202,12 @@ describe('biểu tuỳ biến', () => {
     expect(r.hang.reduce((n, h) => n + Number(h[2]), 0)).toBe(7);
     const nuCoViec = r.hang.find((h) => h[0] === 'nu' && h[1] === 'có việc làm');
     expect(nuCoViec?.[2]).toBe(2);
+  });
+  it('nhóm theo địa bàn: hiện tên ấp, không hiện đường dẫn', async () => {
+    const r = await json<{ hang: (string | number)[][] }>(
+      await goi(hQL, 'POST', '/api/bao-cao/tuy-bien', { nhom_theo: ['dia_ban'] }),
+    );
+    expect(r.hang.map((h) => h[0])).toEqual(['Thôn 1', 'Thôn 2']);
   });
   it('nhóm tuổi phân đúng', async () => {
     const r = await json<{ hang: (string | number)[][] }>(

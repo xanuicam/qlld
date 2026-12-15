@@ -3,6 +3,12 @@
 export const TRONG_PHAM_VI = (cot: string, tham: string) =>
   `(${cot} = ${tham} or left(${cot}, length(${tham}) + 1) = ${tham} || '/')`;
 
+// Tên hiển thị của địa bàn trong báo cáo: tên ấp; cấp tỉnh/xã đều là "Xã Núi Cấm" (hệ thống của UBND xã, không nhắc
+// tên tỉnh; cùng quy tắc với tenDiaBan ở giao diện). Không bao giờ đưa đường dẫn thô ra báo cáo.
+export const TEN_DIA_BAN = (cot: string) =>
+  `coalesce((select case when x.cap in ('tinh', 'xa') then 'Xã Núi Cấm' else x.ten end
+    from qlld.dia_ban x where x.duong_dan = ${cot}), ${cot})`;
+
 // Số tháng tuổi tại 31/12 của kỳ ($2). PHẢI cùng công thức với tuoiThang() ở packages/shared.
 export const TUOI_THANG = `(($2::int - extract(year from d.ngay_sinh)::int) * 12 + (12 - extract(month from d.ngay_sinh)::int))`;
 // $3 = trần tháng của nam, $4 = trần tháng của nữ (từ nguồn duy nhất tuoiNghiHuuToiDaThang).
