@@ -88,6 +88,26 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [ ] 👤 Duyệt các mục ☐ trong `docs/BVDLCN.md` (căn cứ, chuyển dữ liệu ra nước ngoài, thời hạn lưu giữ, đầu mối)
 - [x] Observatory/SSL Labs và header thật sau khi triển khai: 13/12/2026 Observatory A+ (135, 12/12), SSL Labs A+ cả 4 địa chỉ (chỉ TLS 1.2/1.3), HTTP 301 sang HTTPS, đủ header
 
+## Phase 8b - Giao diện ứng dụng điện thoại chuyên nghiệp [ ]
+
+Chủ dự án yêu cầu 15/12/2026: app Android đủ cấu trúc của một ứng dụng điện thoại chuyên nghiệp, gọn, logic, menu chuyển đổi
+hoàn chỉnh. Vỏ Android tải giao diện từ `qlld.xanuicam.vn`, nên phần lớn việc nằm ở giao diện web chế độ điện thoại (màn
+<= 40rem hoặc trong vỏ Android); máy tính giữ bố cục hiện tại. Bố cục đề xuất chờ chủ dự án chốt trước khi làm.
+
+- [ ] Khung: thanh trên gọn (logo UBND + "QL lao động" + biểu tượng trạng thái đồng bộ/vị trí), thanh điều hướng dưới 5 mục
+      Trang chủ · Hộ · Đối tượng · Báo cáo · Thêm; ẩn mục theo quyền; vùng an toàn (tai thỏ, thanh cử chỉ)
+- [ ] Màn "Thêm": tài khoản (vai trò, địa bàn), Biến động hộ, Kiểm tra dữ liệu lỗi, Đồng bộ (thao tác chờ, xung đột), Vị trí và
+      quyền, Giới thiệu (phiên bản app + giao diện, đơn vị vận hành UBND xã Núi Cấm, cách dùng dữ liệu), Đăng xuất
+- [ ] Điều hướng theo lịch sử trình duyệt: nút Quay lại của Android lùi đúng màn, ở Trang chủ thì hỏi trước khi thoát; giữ
+      vị trí cuộn và bộ lọc khi quay lại danh sách
+- [ ] Danh sách hộ, đối tượng, kiểm tra lỗi dạng thẻ trên điện thoại (thay bảng rộng); nút nổi "Thêm hộ"; kéo xuống để tải lại
+- [ ] Biểu mẫu một cột, thanh Lưu cố định cuối màn, bàn phím số cho trường số, không bị bàn phím che ô đang nhập
+- [ ] Báo cáo: chọn biểu bằng danh sách, bảng cuộn ngang có cột đầu cố định; Xuất Excel/PDF trong menu
+- [ ] Vỏ Android: màu thanh trạng thái/điều hướng theo giao diện, trang báo mất mạng khi mở lần đầu, hiện phiên bản app trong
+      màn Giới thiệu (cầu nối), tăng `versionCode`/`versionName`
+- [ ] Tiêu chí nghiệm thu: kịch bản Chromium cỡ 360x800 và 412x915 qua mọi màn không tràn ngang, nút >= 44px, đạt WCAG AA;
+      `trinh-duyet*.mjs` cập nhật theo điều hướng mới và đạt; thử trên M32 thật (mọi mục menu, Quay lại, nhập hộ, xuất Excel)
+
 ## Phase 9 - Phát hành + thu hồi token [ ]
 
 - [ ] Deploy production sau `--kiem`, đánh dấu phát hành, báo chủ dự án thu hồi token tạm
