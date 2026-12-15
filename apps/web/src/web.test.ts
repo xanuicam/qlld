@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { phimTatSangHanhDong } from '@qlld/shared';
 import { docCsrfTuFragment } from './api';
+import { nhanNguoiDung } from './nhan-nguoi-dung';
 import { diaBanCon, LOC_MAC_DINH, taoTruyVan, tongSoTrang } from './ho/loc';
 
 describe('docCsrfTuFragment', () => {
@@ -47,5 +48,22 @@ describe('phím tắt F7-F10', () => {
     expect(phimTatSangHanhDong('F10')).toBe('them_ho_moi');
     expect(phimTatSangHanhDong('F5')).toBeNull();
     expect(phimTatSangHanhDong('toString')).toBeNull();
+  });
+});
+
+describe('nhãn người dùng ở thanh trên', () => {
+  const muc = [
+    { duong_dan: 'an-giang', cap: 'tinh', ten: 'Tỉnh An Giang' },
+    { duong_dan: 'an-giang/nui-cam', cap: 'xa', ten: 'Xã Núi Cấm' },
+  ];
+  it('hiện vai trò và tên địa bàn, không hiện mã thô', () => {
+    expect(nhanNguoiDung({ id: '5', vaiTro: 'quan_ly', diaBan: 'an-giang' }, muc)).toBe(
+      'Quản lý · Tỉnh An Giang',
+    );
+  });
+  it('chưa nạp được danh mục thì tạm hiện mã địa bàn', () => {
+    expect(nhanNguoiDung({ id: '5', vaiTro: 'nhap', diaBan: 'an-giang/nui-cam' }, [])).toBe(
+      'Nhập liệu · an-giang/nui-cam',
+    );
   });
 });

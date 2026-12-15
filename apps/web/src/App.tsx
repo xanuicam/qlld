@@ -10,6 +10,8 @@ import { hangDoi, xoaHangDoi } from './offline/dong-bo';
 import { TrangThaiDongBo } from './offline/TrangThaiDongBo';
 import { TrangChu } from './trang-chu/TrangChu';
 import { BaoCao } from './bao-cao/BaoCao';
+import type { MucDiaBan } from './ho/loc';
+import { nhanNguoiDung } from './nhan-nguoi-dung';
 
 type Man =
   | { loai: 'trang-chu' }
@@ -25,6 +27,7 @@ export function App() {
   const [loi, setLoi] = useState('');
   const [man, setMan] = useState<Man>({ loai: 'trang-chu' });
   const [daDangXuat, setDaDangXuat] = useState(false);
+  const [diaBan, setDiaBan] = useState<MucDiaBan[]>([]);
 
   useEffect(() => {
     layNguoiHienTai()
@@ -32,7 +35,10 @@ export function App() {
         hangDoi.datNguoi(r.nguoi.id); // trước khi TrangThaiDongBo chạy
         setNguoi(r.nguoi);
         // Nạp sẵn dữ liệu tham chiếu của biểu mẫu: mất mạng trước khi mở form lần đầu vẫn nhập được.
-        for (const u of ['/api/ky', '/api/dia-ban']) goiApiCoDuPhong(u).catch(() => undefined);
+        goiApiCoDuPhong('/api/ky').catch(() => undefined);
+        goiApiCoDuPhong<{ muc: MucDiaBan[] }>('/api/dia-ban')
+          .then((d) => setDiaBan(d.muc))
+          .catch(() => undefined);
       })
       .catch((e) => setLoi(thongBaoLoi(e)));
   }, []);
@@ -87,9 +93,7 @@ export function App() {
         <h1>Hệ thống quản lý lao động xã Núi Cấm</h1>
         {nguoi && (
           <div className="nguoi-dung">
-            <span>
-              {nguoi.id} · {nguoi.diaBan}
-            </span>
+            <span>{nhanNguoiDung(nguoi, diaBan)}</span>
             <button type="button" onClick={() => void dangXuat()}>
               Đăng xuất
             </button>
