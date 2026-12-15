@@ -56,7 +56,7 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 ## Phase 6 - Giao diện website + trang chủ [x]
 
 - [x] Trang chủ: lịch ngày/tháng/năm, thống kê, ảnh/video giới thiệu, bố cục sạch, mọi cỡ màn hình (TV→điện thoại)
-- [x] Giao diện cùng hệ với UBND; logo/favicon tạm; tối ưu realtime (SSE/WebSocket qua Durable Object nếu vừa gói free)
+- [x] Giao diện cùng hệ với UBND; logo/favicon tạm (15/12/2026: thay bằng logo UBND xã Núi Cấm, `tools/tao-bieu-tuong.mjs`; bỏ tên tỉnh khỏi giao diện); tối ưu realtime (SSE/WebSocket qua Durable Object nếu vừa gói free)
 - [x] Subdomain `qlld.xanuicam.vn` (Pages + DNS), xem lại cổng deploy
 - [ ] 👤 Triển khai thật `qlld.xanuicam.vn`: tạo Environment `production` + secret Cloudflare (xem `docs/TRIEN-KHAI.md`), ảnh/video giới thiệu (khai ở `apps/web/public/gioi-thieu.json`), client OIDC + Supabase
 

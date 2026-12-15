@@ -255,7 +255,7 @@ function GioiThieuMedia() {
         <img src={g.anh[0]!.url} alt={g.anh[0]!.mo_ta} loading="lazy" />
       ) : (
         <div className="minh-hoa" aria-hidden="true">
-          <img src="/logo.svg" alt="" width="96" height="96" />
+          <img src="/logo.png" alt="" width="96" height="96" />
         </div>
       )}
       <p>

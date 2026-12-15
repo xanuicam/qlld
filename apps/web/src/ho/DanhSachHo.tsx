@@ -8,6 +8,7 @@ import {
   tongSoTrang,
   type BoLocHo,
   type MucDiaBan,
+  tenDiaBan as tenHienThi,
 } from './loc';
 
 export interface DongHo {
@@ -69,7 +70,7 @@ export function DanhSachHo(props: {
   }, [loc, tai]);
 
   const capNhat = (p: Partial<BoLocHo>) => setLoc((c) => ({ ...c, trang: 1, ...p }));
-  const tenDiaBan = (dd: string) => diaBan.find((d) => d.duong_dan === dd)?.ten ?? dd;
+  const tenDiaBan = (dd: string) => tenHienThi(diaBan, dd);
 
   async function xoaDaChon() {
     if (chon.size === 0) return;
