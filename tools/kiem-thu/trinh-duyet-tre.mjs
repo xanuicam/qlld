@@ -13,7 +13,12 @@ const cho = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Mở ứng dụng với vai trò cho trước; `api` nhận URL và trả { tre, ma, than, dau } hoặc undefined.
 async function mo(vaiTro, api) {
-  const ctx = await b.newContext({ serviceWorkers: 'block', locale: 'vi-VN' });
+  const ctx = await b.newContext({
+    serviceWorkers: 'block',
+    locale: 'vi-VN',
+    permissions: ['geolocation'],
+    geolocation: { latitude: 5.05, longitude: 100.05, accuracy: 20 },
+  });
   const p = await ctx.newPage();
   p.setDefaultTimeout(5000);
   p.on('dialog', (d) => d.accept());

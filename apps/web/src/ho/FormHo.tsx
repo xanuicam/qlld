@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DANH_MUC, LOAI_BIEN_DONG, type HanhDongPhimTat } from '@qlld/shared';
 import { goiApi, goiApiCoDuPhong, LoiApi, thongBaoLoi } from '../api';
-import { ghiCoXepHang, hangDoi } from '../offline/dong-bo';
+import { ghiCoXepHang, hangDoi, lyDoChuaGui } from '../offline/dong-bo';
 import { usePhimTatFormHo } from '../phim-tat';
 import { ThanhVienHo } from '../doi-tuong/ThanhVienHo';
 import type { DongHo } from './DanhSachHo';
@@ -130,7 +130,7 @@ export function FormHo(props: {
       opCho.current = kq.opId;
       if (kq.trangThai === 'da_xep') {
         setDaXep(true);
-        setTin('Chưa có mạng: đã lưu tạm trên máy, sẽ tự đồng bộ khi có mạng.');
+        setTin(`${lyDoChuaGui(kq)}: đã lưu tạm trên máy, sẽ tự đồng bộ.`);
         return;
       }
       if (kq.trangThai === 'xung_dot') {

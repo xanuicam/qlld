@@ -12,10 +12,11 @@ Chỉ dùng dữ liệu bịa; không trỏ bất kỳ bước nào vào CSDL th
 1. Cụm Postgres tạm: `initdb -D <thư mục> -A trust -U qlld`, `pg_ctl ... -o "-p 55432 -c listen_addresses=127.0.0.1" start`, tạo CSDL `qlld`, chạy lần lượt `packages/db/src/migrations/*.sql`, rồi `alter role qlld_app login`.
 2. Thêm địa bàn thử `AG/NC` (xã), `AG/NC/T1`, `AG/NC/T2` (thôn) và một kỳ nhập liệu đang mở.
 3. IdP giả: `node tools/kiem-thu/idp-gia.mjs 8788 quan_ly AG/NC`.
-4. `apps/api/.dev.vars` (đã gitignore): `DATABASE_URL=postgres://qlld_app@127.0.0.1:55432/qlld`, `OIDC_CLIENT_ID=qlld-dev`, `OIDC_ISSUER=http://127.0.0.1:8788`, `OIDC_AUTHORIZE_URL=http://127.0.0.1:8788/authorize`, `OIDC_JWKS_URL=http://127.0.0.1:8788/.well-known/jwks.json`, `OIDC_REDIRECT_URI=http://localhost:8787/api/dang-nhap/callback`.
+4. `apps/api/.dev.vars` (đã gitignore): `DATABASE_URL=postgres://qlld_app@127.0.0.1:55432/qlld`, `OIDC_CLIENT_ID=qlld-dev`, `OIDC_ISSUER=http://127.0.0.1:8788`, `OIDC_AUTHORIZE_URL=http://127.0.0.1:8788/authorize`, `OIDC_JWKS_URL=http://127.0.0.1:8788/.well-known/jwks.json`, `OIDC_REDIRECT_URI=http://localhost:8787/api/dang-nhap/callback`, và ranh giới bịa khớp vị trí giả của các kịch bản: `RANH_GIOI='{"type":"Polygon","coordinates":[[[100,5],[100.1,5],[100.1,5.1],[100,5.1],[100,5]]]}'`.
 5. `npm run build --workspace=@qlld/web`, rồi `npm run dev --workspace=@qlld/api`. Build lại giao diện thì khởi động lại `wrangler dev` (có lúc trả 404 cho `/` sau khi thư mục `out` bị thay).
 6. `PLAYWRIGHT_TU=<tệp trong gói có playwright> node tools/kiem-thu/trinh-duyet.mjs`.
 7. `PLAYWRIGHT_TU=... node tools/kiem-thu/trinh-duyet-tre.mjs`: máy chủ trả lời chậm/lỗi và ẩn chức năng theo vai trò. API giả lập trong trình duyệt nên chỉ cần bước 5.
+8. `PLAYWRIGHT_TU=... node tools/kiem-thu/trinh-duyet-vi-tri.mjs` (cần bước 1-5): giới hạn vị trí - ngoài xã, từ chối quyền, đồng bộ thao tác ngoại tuyến. 15/12/2026: đạt 3/3.
 
 ## Vỏ Android trên máy ảo (không cần hạ tầng thật)
 
@@ -26,7 +27,7 @@ Máy ảo API 28 ảnh `default` (cho phép `adb root`). Máy ảo thường dù
 3. `IDP_GOC=https://id.xanuicam.vn node tools/kiem-thu/idp-gia.mjs 8788 quan_ly AG/NC`, `node tools/kiem-thu/android/tls-gia.mjs ~/.cache/qlld-android-thu 8443`, `npm run dev --workspace=@qlld/api`.
 4. Thử từ máy chủ trước: `curl --cacert ~/.cache/qlld-android-thu/ca.crt --connect-to qlld.xanuicam.vn:443:127.0.0.1:8443 --connect-to id.xanuicam.vn:443:127.0.0.1:8443 -L https://qlld.xanuicam.vn/api/dang-nhap`.
 5. `may-ao.sh gan emulator-5554` (bind-mount tạm hosts + CA hệ thống, `adb reverse tcp:443 tcp:8443`), `JAVA_HOME=~/tools/jdk-21 npm run build:debug --workspace=@qlld/android` (Java mặc định của máy là 17, Capacitor 9 cần 21: lỗi `invalid source release: 21`), cài APK (máy quá tải thì `adb push` rồi `adb shell pm install -r`, vì `adb install` có lúc treo), mở ứng dụng.
-6. WebView của máy thấp hơn 111 (ảnh android-28 có WebView 66): ứng dụng hiện trang `webview-cu.html`, đúng thiết kế. Muốn thử phần mã gốc trên WebView cũ: tạm đặt `minWebViewVersion` 60 (không commit), chạy TLS giả với `THU_TRANG=1` để `/` là `tools/kiem-thu/android/trang-thu.html` (ES5; đăng nhập, tải Excel có `download` như `BaoCao.tsx`, tải từ máy chủ khác, in, xoá tệp). Xem cookie trong WebView (chỉ tên, cờ, độ dài; không in giá trị): `sqlite3 /data/data/vn.xanuicam.qlld/app_webview/Cookies 'select host_key,name,is_secure,is_httponly,firstpartyonly,length(value) from cookies'`.
+6. WebView của máy thấp hơn 111 (ảnh android-28 có WebView 66): ứng dụng hiện trang `webview-cu.html`, đúng thiết kế. Muốn thử phần mã gốc trên WebView cũ: tạm đặt `minWebViewVersion` 60 (không commit), chạy TLS giả với `THU_TRANG=1` để `/` là `tools/kiem-thu/android/trang-thu.html` (ES5; đăng nhập, in, xoá tệp; từ ADR-0005 liên kết `download` thường không còn tải được, Excel đi qua cầu nối `QlldTaiTep`). Xem cookie trong WebView (chỉ tên, cờ, độ dài; không in giá trị): `sqlite3 /data/data/vn.xanuicam.qlld/app_webview/Cookies 'select host_key,name,is_secure,is_httponly,firstpartyonly,length(value) from cookies'`.
 7. Xong: `may-ao.sh tra emulator-5554` (gỡ mount, reverse, gói, `adb unroot`).
 
 ### Kết quả 13/12/2026 (máy ảo android-28, WebView 66)

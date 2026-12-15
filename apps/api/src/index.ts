@@ -3,6 +3,7 @@ import { app as appChuaCauHinh, taoApp } from './app';
 import { KhoDemBoNho } from './gioi-han';
 import { thanhPhanOidcThat } from './oidc';
 import { KhoPhienPostgres } from './phien-postgres';
+import { docRanhGioi, type RanhGioi } from './vi-tri';
 
 // Secret + biến của Worker. Thiếu giá trị bắt buộc ⇒ /api/* trả 503 (không lộ gì).
 interface Env {
@@ -10,6 +11,7 @@ interface Env {
   // mà bắt tay TLS trong Worker chỉ tin CA công khai (TLS_HANDSHAKE_FAILED, 14/12/2026).
   HYPERDRIVE?: Hyperdrive;
   DATABASE_URL?: string; // secret: chuỗi kết nối pooler Supabase (chỉ dùng khi chưa có HYPERDRIVE)
+  RANH_GIOI?: string; // secret: GeoJSON ranh giới xã (ADR-0005), nạp bằng tools/trien-khai/nap-secret.sh ranh-gioi
   OIDC_CLIENT_ID?: string;
   OIDC_ISSUER?: string; // mặc định https://id.xanuicam.vn/api/oidc
   OIDC_AUTHORIZE_URL?: string;
@@ -21,12 +23,16 @@ interface Env {
 // Bộ đếm tần suất sống theo isolate; Durable Object chỉ khi cần giới hạn toàn cục (THREAT_MODEL #5).
 const khoDem = new KhoDemBoNho();
 
+// Biến môi trường không đổi trong đời một isolate: chỉ phân tích GeoJSON một lần.
+let ranhGioi: RanhGioi | null = null;
+
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     // Cờ miễn TLS và chuỗi kết nối lấy từ CÙNG một nguồn: không bao giờ tắt TLS cho DATABASE_URL tự nhập.
     const urlHyperdrive = env.HYPERDRIVE?.connectionString || undefined;
     const urlDb = urlHyperdrive ?? env.DATABASE_URL;
-    if (!urlDb || !env.OIDC_CLIENT_ID) return appChuaCauHinh.fetch(req);
+    ranhGioi ??= docRanhGioi(env.RANH_GIOI);
+    if (!urlDb || !env.OIDC_CLIENT_ID || !ranhGioi) return appChuaCauHinh.fetch(req);
     const issuer = env.OIDC_ISSUER ?? 'https://id.xanuicam.vn/api/oidc';
     const kn = taoDbPostgres(urlDb, { quaHyperdrive: urlHyperdrive !== undefined });
     const app = taoApp({
@@ -41,6 +47,7 @@ export default {
       thanhPhanOidc: thanhPhanOidcThat,
       khoPhien: new KhoPhienPostgres(kn.db),
       khoDem,
+      ranhGioi,
       db: kn.db,
     });
     try {

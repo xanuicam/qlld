@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { canQuyen, type NguoiDung } from '@qlld/shared';
 import { dangXuatMayChu, goiApiCoDuPhong, layNguoiHienTai, thongBaoLoi, xoaDuLieuMay } from './api';
 import { DanhSachHo } from './ho/DanhSachHo';
@@ -6,12 +6,13 @@ import { FormHo } from './ho/FormHo';
 import { BienDongHo } from './ho/BienDongHo';
 import { DanhSachDoiTuong } from './doi-tuong/DanhSachDoiTuong';
 import { KiemTra } from './kiem-tra/KiemTra';
-import { hangDoi, xoaHangDoi } from './offline/dong-bo';
+import { dongBoNgay, hangDoi, xoaHangDoi } from './offline/dong-bo';
 import { TrangThaiDongBo } from './offline/TrangThaiDongBo';
 import { TrangChu } from './trang-chu/TrangChu';
 import { BaoCao } from './bao-cao/BaoCao';
 import type { MucDiaBan } from './ho/loc';
 import { nhanNguoiDung } from './nhan-nguoi-dung';
+import { ThongBaoViTri } from './ThongBaoViTri';
 
 type Man =
   | { loai: 'trang-chu' }
@@ -28,20 +29,25 @@ export function App() {
   const [man, setMan] = useState<Man>({ loai: 'trang-chu' });
   const [daDangXuat, setDaDangXuat] = useState(false);
   const [diaBan, setDiaBan] = useState<MucDiaBan[]>([]);
+  const [lanThu, setLanThu] = useState(0); // tăng khi người dùng đo lại vị trí
 
   useEffect(() => {
     layNguoiHienTai()
       .then((r) => {
         hangDoi.datNguoi(r.nguoi.id); // trước khi TrangThaiDongBo chạy
         setNguoi(r.nguoi);
-        // Nạp sẵn dữ liệu tham chiếu của biểu mẫu: mất mạng trước khi mở form lần đầu vẫn nhập được.
-        goiApiCoDuPhong('/api/ky').catch(() => undefined);
-        goiApiCoDuPhong<{ muc: MucDiaBan[] }>('/api/dia-ban')
-          .then((d) => setDiaBan(d.muc))
-          .catch(() => undefined);
       })
       .catch((e) => setLoi(thongBaoLoi(e)));
   }, []);
+
+  // Nạp sẵn dữ liệu tham chiếu của biểu mẫu: mất mạng trước khi mở form lần đầu vẫn nhập được.
+  useEffect(() => {
+    if (!nguoi) return;
+    goiApiCoDuPhong('/api/ky').catch(() => undefined);
+    goiApiCoDuPhong<{ muc: MucDiaBan[] }>('/api/dia-ban')
+      .then((d) => setDiaBan(d.muc))
+      .catch(() => undefined);
+  }, [nguoi, lanThu]);
 
   async function dangXuat() {
     const con = (await hangDoi.danhSach()).length;
@@ -150,6 +156,14 @@ export function App() {
           </button>
         </nav>
       )}
+      {nguoi && (
+        <ThongBaoViTri
+          thuLai={() => {
+            setLanThu((n) => n + 1);
+            void dongBoNgay();
+          }}
+        />
+      )}
       {nguoi && <TrangThaiDongBo />}
       <main>
         {loi && (
@@ -157,28 +171,31 @@ export function App() {
             {loi}
           </p>
         )}
-        {nguoi && man.loai === 'trang-chu' && (
-          <TrangChu diaBan={nguoi.diaBan} vaoDanhSach={() => setMan({ loai: 'danh-sach' })} />
-        )}
-        {nguoi && man.loai === 'danh-sach' && (
-          <DanhSachHo
-            diaBanGoc={nguoi.diaBan}
-            quanLy={quanLy}
-            duocThem={canQuyen(nguoi, 'them', nguoi.diaBan)}
-            moForm={(id) => setMan({ loai: 'form', id })}
-          />
-        )}
-        {nguoi && man.loai === 'doi-tuong' && (
-          <DanhSachDoiTuong moHo={(id) => setMan({ loai: 'form', id })} />
-        )}
-        {quanLy && man.loai === 'bien-dong' && <BienDongHo />}
-        {kiemTra && man.loai === 'kiem-tra' && <KiemTra />}
-        {nguoi && man.loai === 'bao-cao' && (
-          <BaoCao
-            duocXuat={canQuyen(nguoi, 'xuat', nguoi.diaBan)}
-            xemBienDong={canQuyen(nguoi, 'xem_nhat_ky', nguoi.diaBan)}
-          />
-        )}
+        {/* Đo lại vị trí thì dựng lại màn hình để tải dữ liệu; riêng biểu mẫu thì không, kẻo mất nội dung đang nhập. */}
+        <Fragment key={lanThu}>
+          {nguoi && man.loai === 'trang-chu' && (
+            <TrangChu diaBan={nguoi.diaBan} vaoDanhSach={() => setMan({ loai: 'danh-sach' })} />
+          )}
+          {nguoi && man.loai === 'danh-sach' && (
+            <DanhSachHo
+              diaBanGoc={nguoi.diaBan}
+              quanLy={quanLy}
+              duocThem={canQuyen(nguoi, 'them', nguoi.diaBan)}
+              moForm={(id) => setMan({ loai: 'form', id })}
+            />
+          )}
+          {nguoi && man.loai === 'doi-tuong' && (
+            <DanhSachDoiTuong moHo={(id) => setMan({ loai: 'form', id })} />
+          )}
+          {quanLy && man.loai === 'bien-dong' && <BienDongHo />}
+          {kiemTra && man.loai === 'kiem-tra' && <KiemTra />}
+          {nguoi && man.loai === 'bao-cao' && (
+            <BaoCao
+              duocXuat={canQuyen(nguoi, 'xuat', nguoi.diaBan)}
+              xemBienDong={canQuyen(nguoi, 'xem_nhat_ky', nguoi.diaBan)}
+            />
+          )}
+        </Fragment>
         {nguoi && man.loai === 'form' && (
           <FormHo
             key={man.id ?? 'moi'}

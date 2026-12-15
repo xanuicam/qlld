@@ -12,7 +12,12 @@ if (!['localhost', '127.0.0.1'].includes(new URL(G).hostname))
   throw new Error('Kịch bản này TẠO, XOÁ và SÁP NHẬP dữ liệu: chỉ chạy với máy chủ cục bộ.');
 mkdirSync(S, { recursive: true });
 const b = await chromium.launch({ headless: true });
-const ctx = await b.newContext({ locale: 'vi-VN', viewport: { width: 1280, height: 900 } });
+const ctx = await b.newContext({
+  locale: 'vi-VN',
+  permissions: ['geolocation'],
+  geolocation: { latitude: 5.05, longitude: 100.05, accuracy: 20 },
+  viewport: { width: 1280, height: 900 },
+});
 const p = await ctx.newPage();
 p.setDefaultTimeout(8000);
 const loi = [];

@@ -5,6 +5,7 @@ import { bamSha256 } from './bao-mat';
 import { KhoDemBoNho } from './gioi-han';
 import type { CauHinhOidc, ThanhPhanOidc } from './oidc';
 import { KhoPhienBoNho } from './phien';
+import { RANH_GIOI_THU, viTriThu } from './thu-nghiem';
 
 const CHI_TIET = 'Key (ho_ten)=(Người Bịa) already exists';
 
@@ -26,9 +27,11 @@ async function dung() {
     thanhPhanOidc: {} as ThanhPhanOidc,
     khoPhien,
     khoDem: new KhoDemBoNho(),
+    ranhGioi: RANH_GIOI_THU,
     db: { query: nem, giaoDich: nem } as unknown as Db,
   });
   const dau = {
+    ...viTriThu(),
     cookie: '__Host-qlld_phien=ma',
     'x-csrf-token': 'csrf',
     'content-type': 'application/json',

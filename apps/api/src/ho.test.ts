@@ -7,6 +7,7 @@ import { bamSha256 } from './bao-mat';
 import { KhoDemBoNho } from './gioi-han';
 import type { CauHinhOidc, ThanhPhanOidc } from './oidc';
 import { KhoPhienBoNho } from './phien';
+import { RANH_GIOI_THU, viTriThu } from './thu-nghiem';
 
 const cfg = {} as CauHinhOidc;
 const tp = {} as ThanhPhanOidc;
@@ -55,7 +56,7 @@ const hoMau = (over: Record<string, unknown> = {}) => ({
 const goi = (h: Record<string, string>, method: string, url: string, body?: unknown) =>
   app.request(url, {
     method,
-    headers: h,
+    headers: { ...viTriThu(), ...h },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 
@@ -65,7 +66,14 @@ beforeAll(async () => {
     ('AG/NC','xa','Núi Cấm'),('AG/NC/T1','thon','Thôn 1'),('AG/NC/T2','thon','Thôn 2'),
     ('AG/KH','xa','Xã khác'),('AG/KH/T1','thon','Thôn khác')`);
   await db.query(`insert into qlld.ky_nhap_lieu(nam,trang_thai) values (2026,'mo'),(2025,'khoa')`);
-  app = taoApp({ oidc: cfg, thanhPhanOidc: tp, khoPhien: kho, khoDem: new KhoDemBoNho(), db });
+  app = taoApp({
+    oidc: cfg,
+    thanhPhanOidc: tp,
+    khoPhien: kho,
+    khoDem: new KhoDemBoNho(),
+    ranhGioi: RANH_GIOI_THU,
+    db,
+  });
   [hQL, hNhap, hXem, hKhac] = await Promise.all([
     dangNhapGia(QL),
     dangNhapGia(NHAP_T1),
