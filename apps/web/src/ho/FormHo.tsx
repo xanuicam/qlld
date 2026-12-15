@@ -111,6 +111,7 @@ export function FormHo(props: {
   const dat = (k: keyof TruongForm) => (e: { target: { value: string } }) => {
     setF((c) => ({ ...c, [k]: e.target.value }));
     setDaXep(false);
+    setTin(''); // "Đã lưu." không còn đúng khi đang sửa tiếp
   };
 
   const luu = useCallback(async () => {
@@ -212,6 +213,21 @@ export function FormHo(props: {
   );
   usePhimTatFormHo(xuLyPhim);
 
+  const thongBao = (
+    <>
+      {loi && (
+        <p role="alert" className="loi rong">
+          {loi}
+        </p>
+      )}
+      {tin && (
+        <p role="status" className="tin rong">
+          {tin}
+        </p>
+      )}
+    </>
+  );
+
   return (
     <section aria-labelledby="tieu-de-form">
       <h2 id="tieu-de-form">
@@ -285,21 +301,14 @@ export function FormHo(props: {
           </label>
         </fieldset>
 
-        {loi && (
-          <p role="alert" className="loi rong">
-            {loi}
-          </p>
-        )}
-        {tin && (
-          <p role="status" className="tin rong">
-            {tin}
-          </p>
-        )}
+        {!(dt && props.duocGhi) && thongBao}
 
         {dt ? (
           // Điện thoại: Quay lại ở thanh trên/nút của máy; Thêm thành viên ở danh sách bên dưới.
           props.duocGhi && (
             <div className="thanh-luu rong">
+              {/* Trong thanh dính đáy: đặt ngoài thì thanh che mất, người dùng không thấy kết quả lưu. */}
+              {thongBao}
               <button type="button" className="phu" onClick={() => xuLyPhim('them_ho_moi')}>
                 Hộ mới
               </button>

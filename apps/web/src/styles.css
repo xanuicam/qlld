@@ -919,12 +919,18 @@ button.nut-noi {
   font-weight: 600;
   box-shadow: 0 6px 16px rgb(11 92 171 / 0.4);
 }
+/* Thông báo lỗi/đã lưu nằm trọn một hàng phía trên các nút. */
+.thanh-luu > p {
+  flex: 0 0 100%;
+  margin: 0;
+}
 /* Thanh Lưu dính đáy biểu mẫu (điện thoại). */
 .dt .thanh-luu {
   position: sticky;
   bottom: 0;
   z-index: 4;
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin: 0 -0.75rem -0.75rem;
   padding: 0.6rem 0.75rem calc(0.6rem + var(--an-duoi));
