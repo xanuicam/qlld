@@ -7,6 +7,13 @@ export const TEN_COOKIE_PHIEN = '__Host-qlld_phien';
 export const TIEU_DE_CSRF = 'x-csrf-token';
 export const THOI_HAN_PHIEN_GIAY = 8 * 60 * 60;
 
+// Nội dung đã xác minh của một logout_token (ADR-0006). `iat` tính bằng giây.
+export interface ThuHoi {
+  nguoiDung: string;
+  jti: string;
+  iat: number;
+}
+
 export interface BanGhiPhien {
   maBam: string;
   nguoiDung: string;
@@ -21,10 +28,15 @@ export interface KhoPhien {
   luu(p: BanGhiPhien): Promise<void>;
   lay(maBam: string): Promise<BanGhiPhien | null>;
   xoa(maBam: string): Promise<void>;
+  // Ghi dấu thu hồi rồi xoá MỌI phiên của người dùng. Trả false khi `jti` đã dùng (vẫn xoá phiên).
+  thuHoi(t: ThuHoi): Promise<boolean>;
+  // Có lần thu hồi nào phát hành từ `iat` (giây) trở đi không: id_token cấp trước lúc đó mang quyền cũ.
+  daThuHoiTu(nguoiDung: string, iat: number): Promise<boolean>;
 }
 
 export class KhoPhienBoNho implements KhoPhien {
   private readonly m = new Map<string, BanGhiPhien>();
+  private readonly dau: ThuHoi[] = [];
   async luu(p: BanGhiPhien) {
     this.m.set(p.maBam, p);
   }
@@ -34,6 +46,15 @@ export class KhoPhienBoNho implements KhoPhien {
   async xoa(maBam: string) {
     this.m.delete(maBam);
   }
+  async thuHoi(t: ThuHoi) {
+    const moi = !this.dau.some((d) => d.nguoiDung === t.nguoiDung && d.jti === t.jti);
+    if (moi) this.dau.push(t);
+    for (const [k, p] of this.m) if (p.nguoiDung === t.nguoiDung) this.m.delete(k);
+    return moi;
+  }
+  async daThuHoiTu(nguoiDung: string, iat: number) {
+    return this.dau.some((d) => d.nguoiDung === nguoiDung && d.iat >= iat);
+  }
 }
 
 export interface MoiTruongPhien {
@@ -41,23 +62,31 @@ export interface MoiTruongPhien {
   Bindings: { kho?: KhoPhien };
 }
 
-/** Tạo phiên mới, đặt cookie. Trả về token CSRF cho client giữ trong bộ nhớ. */
+/** Tạo phiên mới, đặt cookie. Trả về token CSRF cho client giữ trong bộ nhớ, hoặc null nếu quyền đã bị thu hồi
+ * kể từ lúc id. cấp id_token (`iat`, giây). */
 export async function taoPhien(
   c: Context,
   kho: KhoPhien,
   nguoi: NguoiDung,
+  iat: number,
   bay: () => number = Date.now,
-): Promise<string> {
+): Promise<string | null> {
   const ma = ngauNhien(32);
+  const maBam = await bamSha256(ma);
   const csrf = ngauNhien(32);
   await kho.luu({
-    maBam: await bamSha256(ma),
+    maBam,
     nguoiDung: nguoi.id,
     vaiTro: nguoi.vaiTro,
     diaBan: nguoi.diaBan,
     csrf,
     hetHan: bay() + THOI_HAN_PHIEN_GIAY * 1000,
   });
+  // Kiểm SAU khi ghi phiên: thứ tự này khớp với KhoPhien.thuHoi (ghi dấu trước, xoá sau) nên không có kẽ hở giữa hai bên.
+  if (await kho.daThuHoiTu(nguoi.id, iat)) {
+    await kho.xoa(maBam);
+    return null;
+  }
   setCookie(c, TEN_COOKIE_PHIEN, ma, {
     httpOnly: true,
     secure: true,

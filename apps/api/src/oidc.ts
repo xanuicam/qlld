@@ -1,8 +1,9 @@
 import type { Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
-import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
+import { createRemoteJWKSet, errors, jwtVerify, type JWTPayload } from 'jose';
 import { phanTichDiaBan, VAI_TRO, type NguoiDung, type VaiTro } from '@qlld/shared';
 import { ngauNhien, pkceThuThach, soSanhAnToan } from './bao-mat';
+import type { ThuHoi } from './phien';
 
 const COOKIE_OIDC = '__Host-qlld_oidc';
 
@@ -21,7 +22,28 @@ export interface ThanhPhanOidc {
   doiMa(cfg: CauHinhOidc, ma: string, verifier: string): Promise<string>;
   /** Xác minh chữ ký + iss + aud + exp + nonce. */
   xacMinh(cfg: CauHinhOidc, idToken: string, nonce: string): Promise<JWTPayload>;
+  // Xác minh logout_token (Back-Channel Logout 1.0). Token sai thì ném TokenDangXuatSai; lỗi khác là lỗi tạm thời.
+  xacMinhDangXuat(cfg: CauHinhOidc, logoutToken: string): Promise<ThuHoi>;
 }
+
+// Token đăng xuất không hợp lệ: gửi lại cũng vô ích (400). Lỗi tải JWKS KHÔNG thuộc loại này (503, bên gửi thử lại).
+export class TokenDangXuatSai extends Error {}
+
+const SU_KIEN_DANG_XUAT = 'http://schemas.openid.net/event/backchannel-logout';
+const TUOI_TOKEN_DANG_XUAT_GIAY = 120;
+const LOI_TOKEN = [
+  errors.JWTClaimValidationFailed,
+  errors.JWTExpired,
+  errors.JWTInvalid,
+  errors.JWSInvalid,
+  errors.JWSSignatureVerificationFailed,
+  errors.JOSEAlgNotAllowed,
+  errors.JOSENotSupported,
+  errors.JWKSNoMatchingKey,
+];
+
+const laDoiTuong = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 export async function batDauDangNhap(c: Context, cfg: CauHinhOidc): Promise<Response> {
   const state = ngauNhien(24);
@@ -49,7 +71,7 @@ export async function batDauDangNhap(c: Context, cfg: CauHinhOidc): Promise<Resp
 }
 
 export type KetQuaDangNhap =
-  | { ok: true; nguoi: NguoiDung }
+  | { ok: true; nguoi: NguoiDung; iat: number }
   | { ok: false; lyDo: 'thieu_cookie' | 'state_sai' | 'thieu_ma' | 'token_loi' | 'claim_sai' };
 
 /** Xử lý callback. Mặc định từ chối: thiếu hoặc sai bất kỳ thành phần nào đều thất bại. */
@@ -80,7 +102,8 @@ export async function hoanTatDangNhap(
     return { ok: false, lyDo: 'token_loi' };
   }
   const nguoi = anhXaClaim(payload);
-  return nguoi ? { ok: true, nguoi } : { ok: false, lyDo: 'claim_sai' };
+  // Thiếu iat thì coi như cấp từ lâu: mọi lần thu hồi đều chặn được.
+  return nguoi ? { ok: true, nguoi, iat: payload.iat ?? 0 } : { ok: false, lyDo: 'claim_sai' };
 }
 
 export function anhXaClaim(p: JWTPayload): NguoiDung | null {
@@ -93,6 +116,12 @@ export function anhXaClaim(p: JWTPayload): NguoiDung | null {
 }
 
 export const UA_UNG_DUNG = 'qlld-worker/1.0 (+https://qlld.xanuicam.vn)';
+
+const taiJwks = (cfg: CauHinhOidc) =>
+  createRemoteJWKSet(new URL(cfg.jwksUrl), {
+    // Cùng UA với lượt đổi mã: không khai thì jose gửi `jose/v<x>`, sổ thiết bị của id. coi là máy lạ (LO-0036 bên ubnd).
+    headers: { 'user-agent': UA_UNG_DUNG },
+  });
 
 /** Thành phần chạy thật: fetch token endpoint + JWKS từ xa của id.xanuicam.vn. */
 export const thanhPhanOidcThat: ThanhPhanOidc = {
@@ -129,23 +158,47 @@ export const thanhPhanOidcThat: ThanhPhanOidc = {
     return j.id_token;
   },
   async xacMinh(cfg, idToken, nonce) {
-    const { payload } = await jwtVerify(
-      idToken,
-      createRemoteJWKSet(new URL(cfg.jwksUrl), {
-        // Cùng UA với lượt đổi mã: không khai thì jose gửi `jose/v<x>`, sổ thiết bị của id. coi là máy lạ (LO-0036 bên ubnd).
-        headers: { 'user-agent': UA_UNG_DUNG },
-      }),
-      {
-        issuer: cfg.issuer,
-        audience: cfg.clientId,
-        // Đúng thuật toán IdP công bố (id_token_signing_alg_values_supported = ES256); bắt buộc exp/iat có mặt.
-        algorithms: ['ES256'],
-        requiredClaims: ['exp', 'iat', 'sub'],
-      },
-    );
+    const { payload } = await jwtVerify(idToken, taiJwks(cfg), {
+      issuer: cfg.issuer,
+      audience: cfg.clientId,
+      // Đúng thuật toán IdP công bố (id_token_signing_alg_values_supported = ES256); bắt buộc exp/iat có mặt.
+      algorithms: ['ES256'],
+      requiredClaims: ['exp', 'iat', 'sub'],
+    });
     if (typeof payload['nonce'] !== 'string' || !soSanhAnToan(payload['nonce'], nonce)) {
       throw new Error('nonce_sai');
     }
     return payload;
+  },
+  async xacMinhDangXuat(cfg, logoutToken) {
+    let payload: JWTPayload;
+    try {
+      ({ payload } = await jwtVerify(logoutToken, taiJwks(cfg), {
+        issuer: cfg.issuer,
+        audience: cfg.clientId,
+        algorithms: ['ES256'],
+        typ: 'logout+jwt',
+        requiredClaims: ['exp', 'iat', 'sub', 'jti', 'events'],
+        maxTokenAge: TUOI_TOKEN_DANG_XUAT_GIAY,
+        clockTolerance: 10, // lệch đồng hồ giữa máy chủ id. và Cloudflare
+      }));
+    } catch (e) {
+      if (LOI_TOKEN.some((L) => e instanceof L)) throw new TokenDangXuatSai();
+      throw e;
+    }
+    const { sub, jti, iat, events } = payload;
+    if (
+      typeof sub !== 'string' ||
+      !sub ||
+      typeof jti !== 'string' ||
+      !jti ||
+      typeof iat !== 'number' ||
+      !laDoiTuong(events) ||
+      !laDoiTuong(events[SU_KIEN_DANG_XUAT]) ||
+      'nonce' in payload // chuẩn cấm: để id_token không bao giờ dùng được làm logout_token
+    ) {
+      throw new TokenDangXuatSai();
+    }
+    return { nguoiDung: sub, jti, iat };
   },
 };

@@ -1,6 +1,10 @@
 import type { Db } from '@qlld/db';
 import type { VaiTro } from '@qlld/shared';
-import type { BanGhiPhien, KhoPhien } from './phien';
+import { bamSha256 } from './bao-mat';
+import type { BanGhiPhien, KhoPhien, ThuHoi } from './phien';
+
+// Dấu thu hồi nằm chung bảng chống gửi trùng, dưới tên người dùng có tiền tố để không lẫn với khoá của người thật.
+const TIEN_TO_THU_HOI = 'thu-hoi:';
 
 interface Dong {
   ma_bam: string;
@@ -47,5 +51,27 @@ export class KhoPhienPostgres implements KhoPhien {
 
   async xoa(maBam: string) {
     await this.db.query(`delete from qlld.phien where ma_bam = $1`, [maBam]);
+  }
+
+  // Hai câu lệnh tự commit, KHÔNG gộp giao dịch: dấu phải thấy được trước khi xoá. Nhờ vậy phiên ghi xen giữa hoặc bị câu
+  // xoá bắt được, hoặc lượt đăng nhập đó đọc thấy dấu. Đứt giữa hai câu: gửi lại cùng token vẫn xoá phiên.
+  async thuHoi(t: ThuHoi) {
+    const moi = await this.db.query(
+      `insert into qlld.yeu_cau_da_xu_ly (khoa, nguoi_dung, phuong_thuc, duong_dan, trang_thai_http, ket_qua)
+       values ($1,$2,'POST','/api/oidc/dang-xuat-kenh-sau',200, jsonb_build_object('iat', $3::double precision))
+       on conflict do nothing returning khoa`,
+      [await bamSha256(t.jti), TIEN_TO_THU_HOI + t.nguoiDung, t.iat],
+    );
+    await this.db.query(`delete from qlld.phien where nguoi_dung = $1`, [t.nguoiDung]);
+    return moi.length > 0;
+  }
+
+  async daThuHoiTu(nguoiDung: string, iat: number) {
+    const d = await this.db.query(
+      `select 1 from qlld.yeu_cau_da_xu_ly
+        where nguoi_dung = $1 and (ket_qua->>'iat')::double precision >= $2::double precision limit 1`,
+      [TIEN_TO_THU_HOI + nguoiDung, iat],
+    );
+    return d.length > 0;
   }
 }
