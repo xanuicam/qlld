@@ -32,6 +32,6 @@ Cần chủ dự án hoặc người phụ trách pháp chế của xã quyết 
 
 - [ ] Thu hồi quyền có hiệu lực sớm: chờ `ubnd` chốt cách IdP báo thu hồi.
 - [ ] Xác minh chứng chỉ khi nối pooler Supabase (`verify-full` với CA của Supabase): cần thử với pooler thật.
-- [ ] Giới hạn tần suất đếm riêng trong từng isolate của Worker nên không phải giới hạn toàn cục; đo lại khi có Worker thật.
+- [ ] Giới hạn tần suất đếm riêng trong từng isolate của Worker nên không phải giới hạn toàn cục. 15/12/2026: đổi sang đếm theo người dùng sau xác thực (300/phút, xuất dữ liệu 20/phút), theo IP chỉ trước xác thực (3.000/phút, vì CGNAT). Cần giới hạn toàn cục thì dùng Durable Object (binding Rate Limiting chỉ đếm theo từng điểm Cloudflare).
 - [ ] Mozilla Observatory, SSL Labs và kiểm header thật sau khi có `qlld.xanuicam.vn`.
 - [ ] Vỏ Android: `QlldAndroid` (`addJavascriptInterface`) gọi được từ mọi khung, mọi nguồn gốc trong WebView; `androidBridge` của Capacitor mở cho `localhost`, `qlld.xanuicam.vn`, `id.xanuicam.vn` (`allowNavigation`). Hiện chấp nhận được: `inTrang`/`xoaTepTai` ít hại, plugin Capacitor chỉ đọc `document.cookie` (không thấy cookie HttpOnly). Khi thêm hàm cầu nối mới phải kiểm nguồn gốc (`WebViewCompat.addWebMessageListener` với danh sách nguồn gốc) thay vì `addJavascriptInterface`.

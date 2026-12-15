@@ -1,8 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { strFromU8, unzipSync } from 'fflate';
+import { crc32 as zlibCrc32 } from 'node:zlib';
 import type { Db } from '@qlld/db';
 import { dungMoiTruong, hoMau, type Tieude } from './thu-nghiem';
-import { taoXlsx, tenCot, thoatXml } from './xlsx';
+import { crc32, taoXlsx, tenCot, thoatXml } from './xlsx';
 
 let db: Db;
 let goi: Awaited<ReturnType<typeof dungMoiTruong>>['goi'];
@@ -275,10 +276,36 @@ describe('xlsx: tiện ích', () => {
     expect(thoatXml('x\u0000y\u0007z')).toBe('xyz');
     expect([0, 25, 26, 27, 701, 702].map(tenCot)).toEqual(['A', 'Z', 'AA', 'AB', 'ZZ', 'AAA']);
   });
-  it('tên sheet không hợp lệ được làm sạch; không dữ liệu vẫn tạo tệp hợp lệ', () => {
-    const tep = unzipSync(taoXlsx([{ ten: 'a/b:c*?[x]', cot: ['C'], hang: [] }]));
+  it('tên sheet không hợp lệ được làm sạch; không dữ liệu vẫn tạo tệp hợp lệ', async () => {
+    const tep = unzipSync(await taoXlsx([{ ten: 'a/b:c*?[x]', cot: ['C'], hang: [] }]));
     expect(strFromU8(tep['xl/workbook.xml']!)).toContain('name="a b c   x"');
-    expect(Object.keys(unzipSync(taoXlsx([]))).length).toBeGreaterThan(3);
+    expect(Object.keys(unzipSync(await taoXlsx([]))).length).toBeGreaterThan(3);
+  });
+  it('CRC-32 khớp zlib; ZIP nhiều lô dòng có CRC, kích thước đúng và thứ tự dòng giữ nguyên', async () => {
+    const mau = new TextEncoder().encode('Nguyễn Văn An - ấp An Hòa');
+    expect(crc32(mau)).toBe(zlibCrc32(mau));
+    expect(crc32(mau.subarray(9), crc32(mau.subarray(0, 9)))).toBe(zlibCrc32(mau));
+    const hang = Array.from({ length: 2501 }, (_, i) => [i, ` có cách ${i}`, i % 2 === 0, null]);
+    const zip = await taoXlsx([{ ten: 'Lớn', tieuDe: 'Tiêu đề', cot: ['A', 'B', 'C', 'D'], hang }]);
+    const tep = unzipSync(zip);
+    // Đối chiếu CRC + kích thước gốc ghi trong thư mục trung tâm với nội dung giải nén (fflate không tự kiểm CRC).
+    const v = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+    const cuoi = zip.byteLength - 22;
+    expect(v.getUint32(cuoi, true)).toBe(0x06054b50);
+    let o = v.getUint32(cuoi + 16, true);
+    for (let i = 0; i < v.getUint16(cuoi + 10, true); i++) {
+      expect(v.getUint32(o, true)).toBe(0x02014b50);
+      const ten = strFromU8(zip.subarray(o + 46, o + 46 + v.getUint16(o + 28, true)));
+      expect(v.getUint32(o + 16, true)).toBe(zlibCrc32(tep[ten]!));
+      expect(v.getUint32(o + 24, true)).toBe(tep[ten]!.length);
+      o += 46 + v.getUint16(o + 28, true);
+    }
+    const sheet = strFromU8(tep['xl/worksheets/sheet1.xml']!);
+    expect(sheet.match(/<row /g)).toHaveLength(2503);
+    expect(sheet).toContain('<row r="2504"><c s="2"><v>2500</v></c>');
+    expect(sheet).toContain('<t xml:space="preserve"> có cách 1000</t>');
+    expect(sheet.indexOf('>999<')).toBeLessThan(sheet.indexOf('>1000<'));
+    expect(sheet).toContain('<mergeCell ref="A1:D1"/>');
   });
 });
 

@@ -192,6 +192,37 @@ describe('giới hạn tần suất', () => {
     for (let i = 0; i < 25; i++) cuoi = (await app.request('/api/dang-nhap')).status;
     expect(cuoi).toBe(429);
   });
+  it('sau đăng nhập đếm theo người dùng, không theo IP chung; xuất dữ liệu có hạn riêng', async () => {
+    const { app } = dung();
+    const ip = { 'cf-connecting-ip': '203.0.113.9' }; // cả xã chung một IP CGNAT
+    claim = { ...claim, sub: 'u1' };
+    const p1 = (await dangNhap(app)).phien!;
+    claim = { ...claim, sub: 'u2' };
+    const p2 = (await dangNhap(app)).phien!;
+    claim = { ...claim, sub: 'u1' };
+    const goi = async (phien: string, q = '') =>
+      (await app.request(`/api/toi${q}`, { headers: { ...ip, cookie: phien } })).status;
+    for (let i = 0; i < 20; i++) expect(await goi(p1, '?dinh_dang=xlsx')).toBe(200);
+    expect(await goi(p1, '?dinh_dang=xlsx')).toBe(429);
+    expect(await goi(p2, '?dinh_dang=xlsx')).toBe(200);
+    // Yêu cầu thường của u1 vẫn qua cho tới ngưỡng 300/phút (21 lượt trên đã tính vào đó).
+    for (let i = 21; i < 300; i++) expect(await goi(p1)).toBe(200);
+    expect(await goi(p1)).toBe(429);
+    expect(await goi(p2)).toBe(200);
+  });
+  it('khớp đúng đường dẫn đầy đủ của tuyến xuất và tuyến liệt kê', async () => {
+    const { app } = dung();
+    const p = (await dangNhap(app)).phien!;
+    const goi = async (duong: string, method = 'GET') =>
+      (await app.request(duong, { method, headers: { cookie: p } })).status;
+    // Không có db nên tuyến trả 404, nhưng giới hạn chạy trước: lượt vượt ngưỡng phải là 429.
+    for (let i = 0; i < 20; i++) expect(await goi('/api/bao-cao/so-thon')).not.toBe(429);
+    expect(await goi('/api/bao-cao/so-thon')).toBe(429);
+    for (let i = 0; i < 60; i++) expect(await goi('/api/bao-cao/danh-sach')).not.toBe(429);
+    expect(await goi('/api/bao-cao/danh-sach')).toBe(429);
+    expect(await goi('/api/kiem-tra')).toBe(429); // cùng nhóm liệt kê
+    expect(await goi('/api/bao-cao/tong-hop')).not.toBe(429);
+  });
 });
 
 describe('canQuyenRoute', () => {

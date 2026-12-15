@@ -171,7 +171,8 @@ export class HangDoi {
         ma === 'dang_xu_ly' ||
         ma === 'csrf_khong_hop_le'
       ) {
-        await this.capNhat({ ...op, soLanThu: op.soLanThu + 1 });
+        // 429 chỉ là bị hãm tốc độ (gửi dồn sau thời gian ngoại tuyến): không tính là lần thử hỏng, tránh báo "Chưa gửi được".
+        if (ph.status !== 429) await this.capNhat({ ...op, soLanThu: op.soLanThu + 1 });
         kq.dungVi = 'may_chu';
         break;
       }
