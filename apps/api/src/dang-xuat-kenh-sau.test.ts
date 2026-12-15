@@ -165,6 +165,25 @@ describe('đăng xuất kênh sau (Back-Channel Logout)', () => {
     expect(await toi('may-1')).toBe(200);
   });
 
+  it('kid chưa có trong JWKS (id. vừa xoay khoá): 503 để bên gửi thử lại', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { gui } = await dung();
+    const t = await new SignJWT(than())
+      .setProtectedHeader({ alg: 'ES256', kid: 'k2', typ: 'logout+jwt' })
+      .sign(khoa.privateKey);
+    expect((await gui(t)).status).toBe(503);
+  });
+
+  it('token sai: log có lý do, không có token', async () => {
+    const log = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { gui } = await dung();
+    const t = await ky(than({ aud: 'app-khac' }), 'logout+jwt');
+    await gui(t);
+    const ghi = JSON.stringify(log.mock.calls);
+    expect(ghi).toContain('ERR_JWT_CLAIM_VALIDATION_FAILED aud');
+    expect(ghi).not.toContain(t);
+  });
+
   it('thu hồi xen giữa lượt đổi mã: id_token mang quyền cũ không mở được phiên; đăng nhập lại thì được', async () => {
     const { app, gui } = await dung();
     const dangNhap = async (iat: number) => {
@@ -193,6 +212,8 @@ describe('đăng xuất kênh sau (Back-Channel Logout)', () => {
     expect(cu.headers.getSetCookie().join()).not.toContain('__Host-qlld_phien');
 
     lucDoiMa = async () => {};
-    expect((await dangNhap(luc + 1)).status).toBe(302);
+    // Quyền đọc trước lúc thu hồi nhưng ký sau: iat mới hơn dấu thu hồi một chút vẫn bị chặn.
+    expect((await dangNhap(luc + 1)).status).toBe(401);
+    expect((await dangNhap(luc + 6)).status).toBe(302);
   });
 });

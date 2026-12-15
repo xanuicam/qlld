@@ -27,10 +27,16 @@ export interface ThanhPhanOidc {
 }
 
 // Token đăng xuất không hợp lệ: gửi lại cũng vô ích (400). Lỗi tải JWKS KHÔNG thuộc loại này (503, bên gửi thử lại).
-export class TokenDangXuatSai extends Error {}
+export class TokenDangXuatSai extends Error {
+  // `lyDo` chỉ gồm mã lỗi và tên claim, ghi log được; không chứa nội dung token.
+  constructor(readonly lyDo: string) {
+    super('token_dang_xuat_sai');
+  }
+}
 
 const SU_KIEN_DANG_XUAT = 'http://schemas.openid.net/event/backchannel-logout';
 const TUOI_TOKEN_DANG_XUAT_GIAY = 120;
+// Không có JWKSNoMatchingKey: id. vừa xoay khoá thì JWKS có thể còn bản cũ, thử lại sau là được.
 const LOI_TOKEN = [
   errors.JWTClaimValidationFailed,
   errors.JWTExpired,
@@ -39,7 +45,6 @@ const LOI_TOKEN = [
   errors.JWSSignatureVerificationFailed,
   errors.JOSEAlgNotAllowed,
   errors.JOSENotSupported,
-  errors.JWKSNoMatchingKey,
 ];
 
 const laDoiTuong = (v: unknown): v is Record<string, unknown> =>
@@ -183,7 +188,10 @@ export const thanhPhanOidcThat: ThanhPhanOidc = {
         clockTolerance: 10, // lệch đồng hồ giữa máy chủ id. và Cloudflare
       }));
     } catch (e) {
-      if (LOI_TOKEN.some((L) => e instanceof L)) throw new TokenDangXuatSai();
+      if (LOI_TOKEN.some((L) => e instanceof L)) {
+        const { code, claim } = e as { code?: string; claim?: string };
+        throw new TokenDangXuatSai(`${code ?? '-'} ${claim ?? '-'}`);
+      }
       throw e;
     }
     const { sub, jti, iat, events } = payload;
@@ -197,7 +205,7 @@ export const thanhPhanOidcThat: ThanhPhanOidc = {
       !laDoiTuong(events[SU_KIEN_DANG_XUAT]) ||
       'nonce' in payload // chuẩn cấm: để id_token không bao giờ dùng được làm logout_token
     ) {
-      throw new TokenDangXuatSai();
+      throw new TokenDangXuatSai('noi_dung_sai');
     }
     return { nguoiDung: sub, jti, iat };
   },

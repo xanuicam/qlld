@@ -6,6 +6,8 @@ import { bamSha256, ngauNhien, soSanhAnToan } from './bao-mat';
 export const TEN_COOKIE_PHIEN = '__Host-qlld_phien';
 export const TIEU_DE_CSRF = 'x-csrf-token';
 export const THOI_HAN_PHIEN_GIAY = 8 * 60 * 60;
+// id. đọc quyền trước rồi mới ký id_token, nên `iat` có thể mới hơn quyền ghi trong đó vài giây.
+export const BIEN_THU_HOI_GIAY = 5;
 
 // Nội dung đã xác minh của một logout_token (ADR-0006). `iat` tính bằng giây.
 export interface ThuHoi {
@@ -83,7 +85,7 @@ export async function taoPhien(
     hetHan: bay() + THOI_HAN_PHIEN_GIAY * 1000,
   });
   // Kiểm SAU khi ghi phiên: thứ tự này khớp với KhoPhien.thuHoi (ghi dấu trước, xoá sau) nên không có kẽ hở giữa hai bên.
-  if (await kho.daThuHoiTu(nguoi.id, iat)) {
+  if (await kho.daThuHoiTu(nguoi.id, iat - BIEN_THU_HOI_GIAY)) {
     await kho.xoa(maBam);
     return null;
   }

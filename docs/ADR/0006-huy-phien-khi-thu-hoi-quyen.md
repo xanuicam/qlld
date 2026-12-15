@@ -14,11 +14,13 @@ Nhận thông báo theo chuẩn **OpenID Connect Back-Channel Logout 1.0** tại
 1. Xác thực duy nhất là chữ ký ES256 của `id.` trên `logout_token` (JWKS hiện có): kiểm `iss`, `aud`, `exp`, `iat` không quá 120 giây (lệch
    đồng hồ 10 giây), `typ` = `logout+jwt`, `events`, `sub`, `jti`; có `nonce` thì từ chối. Không bí mật dùng chung, không cookie, không CORS.
 2. Token đúng thì xoá mọi phiên có `nguoi_dung = sub` và trả `200`, kể cả khi không có phiên nào.
-3. `400`: token sai hoặc `jti` đã dùng, gửi lại vô ích. `429`/`5xx`: lỗi tạm thời (gồm không tải được JWKS), bên gửi thử lại. Token chỉ sống
+3. `400`: token sai hoặc `jti` đã dùng, gửi lại vô ích. `429`/`5xx`: lỗi tạm thời (gồm không tải được JWKS và `kid` chưa có trong JWKS vì `id.` vừa xoay khoá), bên gửi thử lại. Token chỉ sống
    120 giây nên **mỗi lần thử phải ký token mới** (`jti`, `iat` mới).
 4. Dấu thu hồi (băm `jti`, `iat`) ghi vào bảng sẵn có `qlld.yeu_cau_da_xu_ly` dưới tên `thu-hoi:<sub>`: không cần migration, dọn chung 30 ngày.
-5. Chặn lượt đăng nhập đang dở: sau khi ghi phiên, nếu có lần thu hồi với `iat` từ `iat` của id_token trở đi thì bỏ phiên vừa tạo. Dấu được
-   commit **trước** câu xoá phiên, phiên được ghi **trước** lúc kiểm dấu, nên hai bên chạy xen kẽ kiểu nào cũng không sót.
+5. Chặn lượt đăng nhập đang dở: sau khi ghi phiên, nếu có lần thu hồi với `iat` từ (`iat` của id_token - 5 giây) trở đi thì bỏ phiên vừa tạo. Biên 5 giây vì `id.` đọc
+   quyền trước rồi mới ký; đổi lại, đăng nhập lại trong 5 giây sau khi bị thu hồi sẽ bị từ chối. Dấu được
+   commit **trước** câu xoá phiên, phiên được ghi **trước** lúc kiểm dấu, nên thứ tự chạy xen kẽ phía qlld không để sót. Còn sót
+   nếu `id.` mất hơn 5 giây từ lúc đọc quyền tới lúc ký, hoặc các tiến trình của `id.` lệch đồng hồ hơn mức đó.
 
 ## Phương án đã loại
 

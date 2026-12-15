@@ -157,7 +157,10 @@ export function taoApp(pt?: PhuThuoc) {
       try {
         t = await pt.thanhPhanOidc.xacMinhDangXuat(pt.oidc, token[0]);
       } catch (e) {
-        if (e instanceof TokenDangXuatSai) return sai();
+        if (e instanceof TokenDangXuatSai) {
+          console.warn('dang_xuat_kenh_sau token_sai', e.lyDo);
+          return sai();
+        }
         console.error(
           'dang_xuat_kenh_sau',
           (e as Error).name,
