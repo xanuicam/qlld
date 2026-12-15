@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DANH_MUC, type LoaiDanhMuc } from '@qlld/shared';
 import { goiApi, thongBaoLoi } from '../api';
 import { tongSoTrang } from '../ho/loc';
+import { BieuTuong } from '../giao-dien/BieuTuong';
+import { useDienThoai } from '../giao-dien/che-do';
+import { useKeoTaiLai } from '../giao-dien/keo-tai-lai';
 
 interface Dong {
   id: string;
@@ -24,7 +27,10 @@ const ten = (loai: LoaiDanhMuc, ma: string | null) =>
 const trangThai = (d: Dong) =>
   d.co_viec_lam ? 'Có việc làm' : d.that_nghiep ? 'Thất nghiệp' : d.khong_hdkt ? 'Không HĐKT' : '-';
 
-export function DanhSachDoiTuong(props: { moHo: (id: string) => void }) {
+export function DanhSachDoiTuong(props: { hien: boolean; moHo: (id: string) => void }) {
+  const dt = useDienThoai();
+  const [lan, setLan] = useState(0); // tăng để tải lại
+  const choTai = useRef<(() => void) | null>(null);
   const [q, setQ] = useState('');
   const [dung, setDung] = useState('');
   const [trang, setTrang] = useState(1);
@@ -43,11 +49,30 @@ export function DanhSachDoiTuong(props: { moHo: (id: string) => void }) {
       })
       .catch((e) => {
         if (!cu) setLoi(thongBaoLoi(e));
+      })
+      .finally(() => {
+        choTai.current?.();
+        choTai.current = null;
       });
     return () => {
       cu = true;
     };
-  }, [dung, trang]);
+  }, [dung, trang, lan]);
+
+  // Quay lại danh sách: tải lại ngầm, giữ từ khoá và trang đang xem.
+  const daHien = useRef(props.hien);
+  useEffect(() => {
+    if (props.hien && !daHien.current) setLan((n) => n + 1);
+    daHien.current = props.hien;
+  }, [props.hien]);
+  const keo = useKeoTaiLai(
+    dt && props.hien,
+    () =>
+      new Promise<void>((xong) => {
+        choTai.current = xong;
+        setLan((n) => n + 1);
+      }),
+  );
 
   const tongTrang = tongSoTrang(kq?.tong ?? 0, 35);
   return (
@@ -55,6 +80,7 @@ export function DanhSachDoiTuong(props: { moHo: (id: string) => void }) {
       <h2 id="tieu-de-dt">
         Quản lý đối tượng <small>- {kq?.tong ?? 0} người</small>
       </h2>
+      {keo}
       <form
         className="bo-loc"
         onSubmit={(e) => {
@@ -65,62 +91,102 @@ export function DanhSachDoiTuong(props: { moHo: (id: string) => void }) {
       >
         <label className="rong">
           Tìm (họ tên đối tượng, mã hộ)
-          <input type="search" value={q} maxLength={120} onChange={(e) => setQ(e.target.value)} />
+          <input
+            type="search"
+            enterKeyHint="search"
+            value={q}
+            maxLength={120}
+            onChange={(e) => setQ(e.target.value)}
+          />
         </label>
-        <button type="submit">Tìm kiếm</button>
+        {!dt && <button type="submit">Tìm kiếm</button>}
       </form>
       {loi && (
         <p role="alert" className="loi">
           {loi}
         </p>
       )}
-      <div className="bang-cuon">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Họ tên</th>
-              <th scope="col">Giới tính</th>
-              <th scope="col">Mã hộ</th>
-              <th scope="col">Chủ hộ</th>
-              <th scope="col">Số sổ</th>
-              <th scope="col">Học vấn</th>
-              <th scope="col">CMKT</th>
-              <th scope="col">Trạng thái</th>
-              <th scope="col">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            {kq?.muc.length === 0 && (
+      {dt ? (
+        <ul className="ds-the" aria-label="Danh sách đối tượng">
+          {kq?.muc.length === 0 && <li className="trong">Không có đối tượng nào phù hợp.</li>}
+          {kq?.muc.map((d) => (
+            <li key={d.id} className="the-dong">
+              <div className="noi-dung">
+                <strong>{d.ho_ten}</strong>
+                <span>
+                  {[d.gioi_tinh === 'nam' ? 'Nam' : d.gioi_tinh === 'nu' ? 'Nữ' : '', trangThai(d)]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+                <span>
+                  Hộ {d.ma_ho} · Sổ {String(d.so_so).padStart(2, '0')} · Chủ hộ {d.ho_ten_chu_ho}
+                </span>
+                {(d.hoc_van || d.cmkt) && (
+                  <span>
+                    {[ten('hoc_van', d.hoc_van), ten('cmkt', d.cmkt)].filter(Boolean).join(' · ')}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                className="nut-mo"
+                aria-label={`Mở hộ của ${d.ho_ten}`}
+                onClick={() => props.moHo(d.ho_id)}
+              >
+                <BieuTuong ten="tiep" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="bang-cuon">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={9} className="trong">
-                  Không có đối tượng nào phù hợp.
-                </td>
+                <th scope="col">Họ tên</th>
+                <th scope="col">Giới tính</th>
+                <th scope="col">Mã hộ</th>
+                <th scope="col">Chủ hộ</th>
+                <th scope="col">Số sổ</th>
+                <th scope="col">Học vấn</th>
+                <th scope="col">CMKT</th>
+                <th scope="col">Trạng thái</th>
+                <th scope="col">Thao tác</th>
               </tr>
-            )}
-            {kq?.muc.map((d) => (
-              <tr key={d.id}>
-                <td>{d.ho_ten}</td>
-                <td>{d.gioi_tinh === 'nam' ? 'Nam' : d.gioi_tinh === 'nu' ? 'Nữ' : ''}</td>
-                <td>{d.ma_ho}</td>
-                <td>{d.ho_ten_chu_ho}</td>
-                <td>{String(d.so_so).padStart(2, '0')}</td>
-                <td>{ten('hoc_van', d.hoc_van)}</td>
-                <td>{ten('cmkt', d.cmkt)}</td>
-                <td>{trangThai(d)}</td>
-                <td>
-                  <button
-                    type="button"
-                    aria-label={`Mở hộ của ${d.ho_ten}`}
-                    onClick={() => props.moHo(d.ho_id)}
-                  >
-                    Mở hộ
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {kq?.muc.length === 0 && (
+                <tr>
+                  <td colSpan={9} className="trong">
+                    Không có đối tượng nào phù hợp.
+                  </td>
+                </tr>
+              )}
+              {kq?.muc.map((d) => (
+                <tr key={d.id}>
+                  <td>{d.ho_ten}</td>
+                  <td>{d.gioi_tinh === 'nam' ? 'Nam' : d.gioi_tinh === 'nu' ? 'Nữ' : ''}</td>
+                  <td>{d.ma_ho}</td>
+                  <td>{d.ho_ten_chu_ho}</td>
+                  <td>{String(d.so_so).padStart(2, '0')}</td>
+                  <td>{ten('hoc_van', d.hoc_van)}</td>
+                  <td>{ten('cmkt', d.cmkt)}</td>
+                  <td>{trangThai(d)}</td>
+                  <td>
+                    <button
+                      type="button"
+                      aria-label={`Mở hộ của ${d.ho_ten}`}
+                      onClick={() => props.moHo(d.ho_id)}
+                    >
+                      Mở hộ
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       <nav className="phan-trang" aria-label="Phân trang">
         <button type="button" disabled={trang <= 1} onClick={() => setTrang(trang - 1)}>
           Trước

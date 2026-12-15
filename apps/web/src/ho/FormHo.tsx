@@ -4,6 +4,7 @@ import { goiApi, goiApiCoDuPhong, LoiApi, thongBaoLoi } from '../api';
 import { ghiCoXepHang, hangDoi, lyDoChuaGui } from '../offline/dong-bo';
 import { usePhimTatFormHo } from '../phim-tat';
 import { ThanhVienHo } from '../doi-tuong/ThanhVienHo';
+import { useDienThoai } from '../giao-dien/che-do';
 import type { DongHo } from './DanhSachHo';
 import type { MucDiaBan } from './loc';
 
@@ -36,7 +37,9 @@ export function FormHo(props: {
   duocGhi: boolean;
   duocXoa: boolean;
   quayLai: () => void;
+  daTao: (id: string) => void; // hộ mới vừa có mã trên máy chủ
 }) {
+  const dt = useDienThoai();
   const [id, setId] = useState(props.id);
   const [f, setF] = useState<TruongForm>(trong(props.diaBanGoc));
   const [thon, setThon] = useState<MucDiaBan[]>([]);
@@ -163,7 +166,10 @@ export function FormHo(props: {
         throw new LoiApi(kq.phanHoi?.status ?? 400, ma);
       }
       const ph = kq.phanHoi?.json as { id?: string; sua_luc?: string } | undefined;
-      if (ph?.id && !id) setId(ph.id);
+      if (ph?.id && !id) {
+        setId(ph.id);
+        props.daTao(ph.id);
+      }
       if (ph?.sua_luc) suaLuc.current = ph.sua_luc;
       setDaXep(false);
       setTin('Đã lưu.');
@@ -173,7 +179,7 @@ export function FormHo(props: {
       dangLuuRef.current = false;
       setDangLuu(false);
     }
-  }, [f, id]);
+  }, [f, id, props]);
 
   const xuLyPhim = useCallback(
     (h: HanhDongPhimTat) => {
@@ -288,24 +294,38 @@ export function FormHo(props: {
           </p>
         )}
 
-        <div className="thanh-tac-vu rong">
-          <button type="button" onClick={props.quayLai}>
-            Quay lại (F7)
-          </button>
-          {props.duocGhi && (
-            <>
+        {dt ? (
+          // Điện thoại: Quay lại ở thanh trên/nút của máy; Thêm thành viên ở danh sách bên dưới.
+          props.duocGhi && (
+            <div className="thanh-luu rong">
+              <button type="button" className="phu" onClick={() => xuLyPhim('them_ho_moi')}>
+                Hộ mới
+              </button>
               <button type="submit" disabled={dangLuu || daXep}>
-                Lưu (F8)
+                {dangLuu ? 'Đang lưu…' : 'Lưu hộ'}
               </button>
-              <button type="button" onClick={() => xuLyPhim('them_thanh_vien')}>
-                Thêm thành viên (F9)
-              </button>
-              <button type="button" onClick={() => xuLyPhim('them_ho_moi')}>
-                Thêm hộ mới (F10)
-              </button>
-            </>
-          )}
-        </div>
+            </div>
+          )
+        ) : (
+          <div className="thanh-tac-vu rong">
+            <button type="button" onClick={props.quayLai}>
+              Quay lại (F7)
+            </button>
+            {props.duocGhi && (
+              <>
+                <button type="submit" disabled={dangLuu || daXep}>
+                  Lưu (F8)
+                </button>
+                <button type="button" onClick={() => xuLyPhim('them_thanh_vien')}>
+                  Thêm thành viên (F9)
+                </button>
+                <button type="button" onClick={() => xuLyPhim('them_ho_moi')}>
+                  Thêm hộ mới (F10)
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </form>
       {id && daTai === id && (
         <ThanhVienHo

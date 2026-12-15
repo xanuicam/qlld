@@ -1,6 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DANH_MUC } from '@qlld/shared';
 import { goiApi, thongBaoLoi } from '../api';
+import { BieuTuong } from '../giao-dien/BieuTuong';
+import { useDienThoai } from '../giao-dien/che-do';
+import { xacNhan } from '../giao-dien/hop-thoai';
+import { useKeoTaiLai } from '../giao-dien/keo-tai-lai';
 import {
   diaBanCon,
   LOC_MAC_DINH,
@@ -30,12 +34,28 @@ interface KetQua {
   tong_khau: number;
 }
 
+// Điện thoại: các ô lọc phụ gom vào một mục mở/đóng; máy tính: nằm thẳng trong lưới bộ lọc.
+export function BoLocPhu(props: { dt: boolean; soDangLoc: number; children: ReactNode }) {
+  if (!props.dt) return <>{props.children}</>;
+  return (
+    <details className="rong bo-loc-phu">
+      <summary>
+        <BieuTuong ten="loc" />
+        Bộ lọc{props.soDangLoc > 0 && ` (${props.soDangLoc} đang dùng)`}
+      </summary>
+      <div className="luoi-loc">{props.children}</div>
+    </details>
+  );
+}
+
 export function DanhSachHo(props: {
   diaBanGoc: string;
   quanLy: boolean;
   duocThem: boolean;
+  hien: boolean;
   moForm: (id: string | null) => void;
 }) {
+  const dt = useDienThoai();
   const [loc, setLoc] = useState<BoLocHo>({ ...LOC_MAC_DINH, dia_ban: props.diaBanGoc });
   const [diaBan, setDiaBan] = useState<MucDiaBan[]>([]);
   const [kq, setKq] = useState<KetQua | null>(null);
@@ -69,12 +89,26 @@ export function DanhSachHo(props: {
     void tai(loc);
   }, [loc, tai]);
 
+  // Quay lại danh sách (sau khi sửa hộ): tải lại ngầm, giữ bộ lọc và trang đang xem.
+  const daHien = useRef(props.hien);
+  useEffect(() => {
+    if (props.hien && !daHien.current) void tai(loc);
+    daHien.current = props.hien;
+  }, [props.hien, loc, tai]);
+  const keo = useKeoTaiLai(dt && props.hien, () => tai(loc));
+
   const capNhat = (p: Partial<BoLocHo>) => setLoc((c) => ({ ...c, trang: 1, ...p }));
   const tenDiaBan = (dd: string) => tenHienThi(diaBan, dd);
 
   async function xoaDaChon() {
     if (chon.size === 0) return;
-    if (!window.confirm(`Xoá ${chon.size} hộ đã chọn? Có thể khôi phục sau.`)) return;
+    if (
+      !(await xacNhan(`Xoá ${chon.size} hộ đã chọn? Có thể khôi phục sau.`, {
+        dongY: 'Xoá',
+        nguyHiem: true,
+      }))
+    )
+      return;
     const loiXoa: string[] = [];
     for (const id of chon) {
       try {
@@ -91,7 +125,7 @@ export function DanhSachHo(props: {
 
   // Biến động cả lô: máy chủ nhận hết hoặc không hộ nào, có nhật ký từng hộ.
   async function bienDong(hoi: string, duongDan: string, them: Record<string, unknown>) {
-    if (chon.size === 0 || !window.confirm(hoi)) return;
+    if (chon.size === 0 || !(await xacNhan(hoi, { dongY: 'Cập nhật' }))) return;
     setLoi('');
     setTin('');
     try {
@@ -121,6 +155,32 @@ export function DanhSachHo(props: {
   );
   const conCuaLoc = diaBanCon(tangLoc, loc.dia_ban);
 
+  const soDangLoc =
+    Number(loc.dia_ban !== props.diaBanGoc) +
+    Number(!!loc.so_so) +
+    Number(!!loc.loai_ho) +
+    Number(loc.trung_ma) +
+    Number(loc.da_xoa);
+  const oTim = (
+    <label className="rong">
+      Tìm (mã hộ, tên chủ hộ)
+      <input
+        type="search"
+        enterKeyHint="search"
+        value={loc.q}
+        maxLength={120}
+        onChange={(e) => capNhat({ q: e.target.value })}
+      />
+    </label>
+  );
+  const chonHo = (id: string, co: boolean) =>
+    setChon((c) => {
+      const m = new Set(c);
+      if (co) m.add(id);
+      else m.delete(id);
+      return m;
+    });
+
   return (
     <section aria-labelledby="tieu-de-ho">
       <h2 id="tieu-de-ho">
@@ -133,6 +193,7 @@ export function DanhSachHo(props: {
         )}
       </h2>
 
+      {keo}
       <form
         className="bo-loc"
         onSubmit={(e) => {
@@ -140,77 +201,72 @@ export function DanhSachHo(props: {
           void tai(loc);
         }}
       >
-        <label>
-          Địa bàn
-          <select value={loc.dia_ban} onChange={(e) => capNhat({ dia_ban: e.target.value })}>
-            <option value={props.diaBanGoc}>{tenDiaBan(props.diaBanGoc)} (tất cả)</option>
-            {tangLoc
-              .filter((d) => d.duong_dan !== props.diaBanGoc)
-              .map((d) => (
-                <option key={d.duong_dan} value={d.duong_dan}>
-                  {tenDiaBan(d.duong_dan)}
+        {dt && oTim}
+        <BoLocPhu dt={dt} soDangLoc={soDangLoc}>
+          <label>
+            Địa bàn
+            <select value={loc.dia_ban} onChange={(e) => capNhat({ dia_ban: e.target.value })}>
+              <option value={props.diaBanGoc}>{tenDiaBan(props.diaBanGoc)} (tất cả)</option>
+              {tangLoc
+                .filter((d) => d.duong_dan !== props.diaBanGoc)
+                .map((d) => (
+                  <option key={d.duong_dan} value={d.duong_dan}>
+                    {tenDiaBan(d.duong_dan)}
+                  </option>
+                ))}
+            </select>
+          </label>
+          {conCuaLoc.length > 0 && <span className="goi-y">{conCuaLoc.length} địa bàn con</span>}
+          <label>
+            Số sổ
+            <select value={loc.so_so} onChange={(e) => capNhat({ so_so: e.target.value })}>
+              <option value="">Tất cả</option>
+              {Array.from({ length: 30 }, (_, i) => String(i + 1)).map((n) => (
+                <option key={n} value={n}>
+                  {n.padStart(2, '0')}
                 </option>
               ))}
-          </select>
-        </label>
-        {conCuaLoc.length > 0 && <span className="goi-y">{conCuaLoc.length} địa bàn con</span>}
-        <label>
-          Số sổ
-          <select value={loc.so_so} onChange={(e) => capNhat({ so_so: e.target.value })}>
-            <option value="">Tất cả</option>
-            {Array.from({ length: 30 }, (_, i) => String(i + 1)).map((n) => (
-              <option key={n} value={n}>
-                {n.padStart(2, '0')}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Loại hộ
-          <select value={loc.loai_ho} onChange={(e) => capNhat({ loai_ho: e.target.value })}>
-            <option value="">Tất cả</option>
-            {DANH_MUC.loai_ho.map((m) => (
-              <option key={m.ma} value={m.ma}>
-                {m.ma}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="rong">
-          Tìm (mã hộ, tên chủ hộ)
-          <input
-            type="search"
-            value={loc.q}
-            maxLength={120}
-            onChange={(e) => capNhat({ q: e.target.value })}
-          />
-        </label>
-        <label className="hop-kiem">
-          <input
-            type="checkbox"
-            checked={loc.trung_ma}
-            onChange={(e) => capNhat({ trung_ma: e.target.checked })}
-          />
-          Trùng lặp mã hộ
-        </label>
-        <label className="hop-kiem">
-          <input
-            type="checkbox"
-            checked={loc.da_xoa}
-            onChange={(e) => capNhat({ da_xoa: e.target.checked })}
-          />
-          Hộ đã xoá
-        </label>
-        <button type="submit">Tìm kiếm</button>
+            </select>
+          </label>
+          <label>
+            Loại hộ
+            <select value={loc.loai_ho} onChange={(e) => capNhat({ loai_ho: e.target.value })}>
+              <option value="">Tất cả</option>
+              {DANH_MUC.loai_ho.map((m) => (
+                <option key={m.ma} value={m.ma}>
+                  {m.ma}
+                </option>
+              ))}
+            </select>
+          </label>
+          {!dt && oTim}
+          <label className="hop-kiem">
+            <input
+              type="checkbox"
+              checked={loc.trung_ma}
+              onChange={(e) => capNhat({ trung_ma: e.target.checked })}
+            />
+            Trùng lặp mã hộ
+          </label>
+          <label className="hop-kiem">
+            <input
+              type="checkbox"
+              checked={loc.da_xoa}
+              onChange={(e) => capNhat({ da_xoa: e.target.checked })}
+            />
+            Hộ đã xoá
+          </label>
+        </BoLocPhu>
+        {!dt && <button type="submit">Tìm kiếm</button>}
       </form>
 
       <div className="thanh-tac-vu">
-        {props.duocThem && (
+        {props.duocThem && !dt && (
           <button type="button" onClick={() => props.moForm(null)}>
             Thêm hộ
           </button>
         )}
-        {props.quanLy && (
+        {props.quanLy && (!dt || chon.size > 0) && (
           <button
             type="button"
             disabled={chon.size === 0 || loc.da_xoa}
@@ -254,6 +310,7 @@ export function DanhSachHo(props: {
             Số sổ mới
             <input
               type="number"
+              inputMode="numeric"
               min={1}
               max={30}
               value={soSoMoi}
@@ -287,71 +344,108 @@ export function DanhSachHo(props: {
         </p>
       )}
 
-      <div className="bang-cuon" aria-busy={dangTai}>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Chọn</th>
-              <th scope="col">Số sổ</th>
-              <th scope="col">Mã hộ</th>
-              <th scope="col">Chủ hộ</th>
-              <th scope="col">Địa chỉ</th>
-              <th scope="col">Số khẩu</th>
-              <th scope="col">Loại hộ</th>
-              <th scope="col">Biến động</th>
-              <th scope="col">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            {kq?.muc.length === 0 && (
-              <tr>
-                <td colSpan={9} className="trong">
-                  Không có hộ nào phù hợp bộ lọc.
-                </td>
-              </tr>
-            )}
-            {kq?.muc.map((h) => (
-              <tr key={h.id}>
-                <td>
+      {dt ? (
+        <ul className="ds-the" aria-busy={dangTai} aria-label="Danh sách hộ">
+          {kq?.muc.length === 0 && <li className="trong">Không có hộ nào phù hợp bộ lọc.</li>}
+          {kq?.muc.map((h) => (
+            <li key={h.id} className="the-dong">
+              {props.quanLy && !loc.da_xoa && (
+                <label className="o-chon">
                   <input
                     type="checkbox"
                     aria-label={`Chọn hộ ${h.ma_ho}`}
                     checked={chon.has(h.id)}
-                    disabled={loc.da_xoa}
-                    onChange={(e) =>
-                      setChon((c) => {
-                        const m = new Set(c);
-                        if (e.target.checked) m.add(h.id);
-                        else m.delete(h.id);
-                        return m;
-                      })
-                    }
+                    onChange={(e) => chonHo(h.id, e.target.checked)}
                   />
-                </td>
-                <td>{String(h.so_so).padStart(2, '0')}</td>
-                <td>{h.ma_ho}</td>
-                <td>{h.ho_ten_chu_ho}</td>
-                <td>{h.dia_chi}</td>
-                <td>{h.so_khau}</td>
-                <td>{h.loai_ho}</td>
-                <td>{h.loai_bien_dong ?? ''}</td>
-                <td>
-                  {loc.da_xoa ? (
-                    <button type="button" onClick={() => void khoiPhuc(h.id)}>
-                      Khôi phục
-                    </button>
-                  ) : (
-                    <button type="button" onClick={() => props.moForm(h.id)}>
-                      Sửa
-                    </button>
-                  )}
-                </td>
+                </label>
+              )}
+              <div className="noi-dung">
+                <strong>{h.ho_ten_chu_ho}</strong>
+                <span>
+                  Mã {h.ma_ho} · Sổ {String(h.so_so).padStart(2, '0')} · {tenDiaBan(h.dia_ban)}
+                </span>
+                <span>
+                  {h.so_khau} khẩu · {h.loai_ho}
+                  {h.loai_bien_dong && ` · ${h.loai_bien_dong}`}
+                </span>
+                {h.dia_chi && <span>{h.dia_chi}</span>}
+              </div>
+              {loc.da_xoa ? (
+                <button type="button" className="phu" onClick={() => void khoiPhuc(h.id)}>
+                  Khôi phục
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="nut-mo"
+                  aria-label={`Mở hộ ${h.ma_ho}`}
+                  onClick={() => props.moForm(h.id)}
+                >
+                  <BieuTuong ten="tiep" />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="bang-cuon" aria-busy={dangTai}>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Chọn</th>
+                <th scope="col">Số sổ</th>
+                <th scope="col">Mã hộ</th>
+                <th scope="col">Chủ hộ</th>
+                <th scope="col">Địa chỉ</th>
+                <th scope="col">Số khẩu</th>
+                <th scope="col">Loại hộ</th>
+                <th scope="col">Biến động</th>
+                <th scope="col">Thao tác</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
+            </thead>
+            <tbody>
+              {kq?.muc.length === 0 && (
+                <tr>
+                  <td colSpan={9} className="trong">
+                    Không có hộ nào phù hợp bộ lọc.
+                  </td>
+                </tr>
+              )}
+              {kq?.muc.map((h) => (
+                <tr key={h.id}>
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={`Chọn hộ ${h.ma_ho}`}
+                      checked={chon.has(h.id)}
+                      disabled={loc.da_xoa}
+                      onChange={(e) => chonHo(h.id, e.target.checked)}
+                    />
+                  </td>
+                  <td>{String(h.so_so).padStart(2, '0')}</td>
+                  <td>{h.ma_ho}</td>
+                  <td>{h.ho_ten_chu_ho}</td>
+                  <td>{h.dia_chi}</td>
+                  <td>{h.so_khau}</td>
+                  <td>{h.loai_ho}</td>
+                  <td>{h.loai_bien_dong ?? ''}</td>
+                  <td>
+                    {loc.da_xoa ? (
+                      <button type="button" onClick={() => void khoiPhuc(h.id)}>
+                        Khôi phục
+                      </button>
+                    ) : (
+                      <button type="button" onClick={() => props.moForm(h.id)}>
+                        Sửa
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       <nav className="phan-trang" aria-label="Phân trang">
         <button
           type="button"
@@ -371,6 +465,12 @@ export function DanhSachHo(props: {
           Sau
         </button>
       </nav>
+      {dt && props.duocThem && !loc.da_xoa && (
+        <button type="button" className="nut-noi" onClick={() => props.moForm(null)}>
+          <BieuTuong ten="them-moi" />
+          Thêm hộ
+        </button>
+      )}
     </section>
   );
 }

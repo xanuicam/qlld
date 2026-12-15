@@ -94,20 +94,22 @@ Chủ dự án yêu cầu 15/12/2026: app Android đủ cấu trúc của một 
 hoàn chỉnh. Vỏ Android tải giao diện từ `qlld.xanuicam.vn`, nên phần lớn việc nằm ở giao diện web chế độ điện thoại (màn
 <= 40rem hoặc trong vỏ Android); máy tính giữ bố cục hiện tại. Bố cục đề xuất chờ chủ dự án chốt trước khi làm.
 
-- [ ] Khung: thanh trên gọn (logo UBND + "QL lao động" + biểu tượng trạng thái đồng bộ/vị trí), thanh điều hướng dưới 5 mục
+- [x] Khung: thanh trên gọn (logo UBND + "QL lao động" + biểu tượng trạng thái đồng bộ/vị trí), thanh điều hướng dưới 5 mục
       Trang chủ · Hộ · Đối tượng · Báo cáo · Thêm; ẩn mục theo quyền; vùng an toàn (tai thỏ, thanh cử chỉ)
-- [ ] Màn "Thêm": tài khoản (vai trò, địa bàn), Biến động hộ, Kiểm tra dữ liệu lỗi, Đồng bộ (thao tác chờ, xung đột), Vị trí và
+- [x] Màn "Thêm": tài khoản (vai trò, địa bàn), Biến động hộ, Kiểm tra dữ liệu lỗi, Đồng bộ (thao tác chờ, xung đột), Vị trí và
       quyền, Giới thiệu (phiên bản app + giao diện, đơn vị vận hành UBND xã Núi Cấm, cách dùng dữ liệu), Đăng xuất
-- [ ] Điều hướng theo lịch sử trình duyệt: nút Quay lại của Android lùi đúng màn, ở Trang chủ thì hỏi trước khi thoát; giữ
+- [x] Điều hướng theo lịch sử trình duyệt: nút Quay lại của Android lùi đúng màn, ở Trang chủ thì hỏi trước khi thoát; giữ
       vị trí cuộn và bộ lọc khi quay lại danh sách
-- [ ] Danh sách hộ, đối tượng, kiểm tra lỗi dạng thẻ trên điện thoại (thay bảng rộng); nút nổi "Thêm hộ"; kéo xuống để tải lại
-- [ ] Biểu mẫu một cột, thanh Lưu cố định cuối màn, bàn phím số cho trường số, không bị bàn phím che ô đang nhập
-- [ ] Báo cáo: chọn biểu bằng danh sách, bảng cuộn ngang có cột đầu cố định; Xuất Excel/PDF trong menu
-- [ ] Hộp xác nhận/thông báo tự dựng tiếng Việt thay `window.confirm` (WebView Android hiện nút `CANCEL/OK` tiếng Anh)
-- [ ] Vỏ Android: màu thanh trạng thái/điều hướng theo giao diện, trang báo mất mạng khi mở lần đầu, hiện phiên bản app trong
+- [x] Danh sách hộ, đối tượng, kiểm tra lỗi dạng thẻ trên điện thoại (thay bảng rộng); nút nổi "Thêm hộ"; kéo xuống để tải lại
+- [x] Biểu mẫu một cột, thanh Lưu cố định cuối màn, bàn phím số cho trường số, không bị bàn phím che ô đang nhập
+- [x] Báo cáo: chọn biểu bằng danh sách, bảng cuộn ngang có cột đầu cố định; Xuất Excel/PDF trong menu
+- [x] Hộp xác nhận/thông báo tự dựng tiếng Việt thay `window.confirm` (WebView Android hiện nút `CANCEL/OK` tiếng Anh)
+- [x] Vỏ Android: màu thanh trạng thái/điều hướng theo giao diện, trang báo mất mạng khi mở lần đầu, hiện phiên bản app trong
       màn Giới thiệu (cầu nối), tăng `versionCode`/`versionName`
 - [ ] Tiêu chí nghiệm thu: kịch bản Chromium cỡ 360x800 và 412x915 qua mọi màn không tràn ngang, nút >= 44px, đạt WCAG AA;
-      `trinh-duyet*.mjs` cập nhật theo điều hướng mới và đạt; thử trên M32 thật (mọi mục menu, Quay lại, nhập hộ, xuất Excel)
+      `trinh-duyet*.mjs` cập nhật theo điều hướng mới và đạt; thử trên M32 thật (mọi mục menu, Quay lại, nhập hộ, xuất Excel) - 15/12/2026 cục bộ ĐẠT: `trinh-duyet-dien-thoai.mjs` (mới) 2 cỡ x 18 bước - mọi màn không tràn ngang, vùng bấm >= 44px, axe WCAG 2.2 AA 0 vi phạm, Quay lại/hỏi thoát, giữ từ khoá + vị trí cuộn, hộp xác nhận tiếng Việt (Huỷ
+      mặc định khi xoá), kéo để tải lại, menu Xuất; `trinh-duyet.mjs`, `-tre`, `-vi-tri` đạt với điều hướng mới. APK
+      1.1 (mã 2) biên dịch được. CHƯA: thử trên M32 thật (cần triển khai lên `qlld.xanuicam.vn` + cắm máy)
 
 ## Phase 9 - Phát hành + thu hồi token [ ]
 

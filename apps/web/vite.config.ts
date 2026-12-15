@@ -12,6 +12,7 @@ const KHONG_LUU = new Set([
   '/_headers',
   '/gioi-thieu.json',
   '/webview-cu.html',
+  '/mat-mang.html',
 ]);
 
 function duyet(thuMuc: string): string[] {
@@ -50,7 +51,16 @@ function serviceWorker(): Plugin {
 // bằng android.minWebViewVersion trong apps/android/capacitor.config.json. Đổi đích thì đổi cả hai.
 const DICH_BUILD = ['chrome111', 'edge111', 'firefox114', 'safari16.4', 'ios16.4'];
 
+// Phiên bản giao diện hiện ở màn Giới thiệu: số phiên bản gói + mã commit khi build trên CI.
+const goi = JSON.parse(readFileSync(join(import.meta.dirname, 'package.json'), 'utf8')) as {
+  version: string;
+};
+const PHIEN_BAN_GIAO_DIEN = [goi.version, process.env.GITHUB_SHA?.slice(0, 7)]
+  .filter(Boolean)
+  .join(' · ');
+
 export default defineConfig({
   plugins: [react(), serviceWorker()],
+  define: { __PHIEN_BAN_GIAO_DIEN__: JSON.stringify(PHIEN_BAN_GIAO_DIEN) },
   build: { outDir: 'out', target: DICH_BUILD },
 });

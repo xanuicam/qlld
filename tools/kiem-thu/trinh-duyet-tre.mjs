@@ -117,6 +117,10 @@ await buoc('kiểm tra lỗi: sửa hết trang cuối thì lùi về trang còn
   await p.getByLabel('Chọn Trang 2').check();
   await p.getByLabel('Trình độ học vấn').selectOption({ index: 1 });
   await p.getByRole('button', { name: 'Sửa 1 dòng đã chọn' }).click();
+  await p
+    .locator('dialog.hop-thoai[open]')
+    .getByRole('button', { name: 'Sửa', exact: true })
+    .click();
   await p.getByText('Đã sửa 1; bỏ qua 1 (kỳ đã khoá).').waitFor();
   await p.getByLabel('Chọn Trang 1').waitFor();
   await dong();
@@ -192,10 +196,10 @@ await buoc('vai trò xem: mở hộ chỉ để đọc, phím tắt không ghi g
   await menu(p, 'Đối tượng').click();
   await p.getByRole('button', { name: 'Mở hộ của An' }).click();
   await p.getByRole('heading', { name: 'Xem hộ gia đình' }).waitFor();
-  await p.getByText('- 1 người').waitFor();
-  dung(await p.getByLabel('Mã hộ').isDisabled(), 'ô nhập chưa khoá');
+  await p.getByText('- 1 người').filter({ visible: true }).waitFor();
+  dung(await p.getByLabel('Mã hộ', { exact: true }).isDisabled(), 'ô nhập chưa khoá');
   for (const t of [/^Lưu/, /^Thêm/, /^Sửa thành viên/, /^Xoá thành viên/])
-    dung((await p.getByRole('button', { name: t }).count()) === 0, 'còn nút ' + t);
+    dung((await p.locator('main').getByRole('button', { name: t }).count()) === 0, 'còn nút ' + t);
   await p.keyboard.press('F8');
   await p.keyboard.press('F9');
   await p.keyboard.press('F10');

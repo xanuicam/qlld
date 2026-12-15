@@ -3,7 +3,7 @@ import { docTrangThaiViTri, layViTri, theoDoiViTri, type LyDoViTri } from './vi-
 
 const BAT_LAI =
   'Bật Vị trí (GPS) trên máy và chọn "Cho phép" vị trí cho trang/ứng dụng này (trình duyệt: biểu tượng cạnh thanh địa chỉ; điện thoại: Cài đặt › Ứng dụng › Quyền › Vị trí).';
-const HUONG_DAN: Record<LyDoViTri, string> = {
+export const HUONG_DAN: Record<LyDoViTri, string> = {
   tu_choi: `Máy đang chặn quyền vị trí. ${BAT_LAI}`,
   khong_ho_tro:
     'Trình duyệt này không hỗ trợ định vị. Hãy dùng Chrome, Edge hoặc ứng dụng Android.',

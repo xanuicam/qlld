@@ -17,6 +17,9 @@ Chỉ dùng dữ liệu bịa; không trỏ bất kỳ bước nào vào CSDL th
 6. `PLAYWRIGHT_TU=<tệp trong gói có playwright> node tools/kiem-thu/trinh-duyet.mjs`.
 7. `PLAYWRIGHT_TU=... node tools/kiem-thu/trinh-duyet-tre.mjs`: máy chủ trả lời chậm/lỗi và ẩn chức năng theo vai trò. API giả lập trong trình duyệt nên chỉ cần bước 5.
 8. `PLAYWRIGHT_TU=... node tools/kiem-thu/trinh-duyet-vi-tri.mjs` (cần bước 1-5): giới hạn vị trí - ngoài xã, từ chối quyền, đồng bộ thao tác ngoại tuyến. 15/12/2026: đạt 3/3.
+9. `PLAYWRIGHT_TU=... node tools/kiem-thu/trinh-duyet-dien-thoai.mjs` (cần bước 1-5; gói của `PLAYWRIGHT_TU` phải có cả `axe-core`, hoặc đặt `QLLD_AXE=<axe.min.js>`): chế độ điện thoại ở 360x800 và 412x915 - tràn ngang, vùng bấm >= 44px, axe WCAG 2.2 AA, Quay lại theo lịch sử, giữ bộ lọc + cuộn, hộp xác nhận, kéo để tải lại, menu Xuất. Kịch bản tạo 8 hộ: chạy `trinh-duyet.mjs` TRƯỚC trên CSDL mới (hộ thử của nó phải nằm ở trang 1). 15/12/2026: cả 4 kịch bản đạt.
+
+Lưu ý viết kịch bản: các màn chính đã mở được giữ lại (ẩn bằng `hidden`) để giữ bộ lọc, nên bộ chọn theo nhãn/chữ có thể khớp cả phần tử ẩn - thêm `.filter({ visible: true })` hoặc khoanh trong `main` khi dùng `getByRole` (vốn bỏ qua phần tử ẩn).
 
 ## Vỏ Android trên máy ảo (không cần hạ tầng thật)
 

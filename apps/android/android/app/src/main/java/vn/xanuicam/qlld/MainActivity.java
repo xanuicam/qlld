@@ -11,17 +11,25 @@ import android.print.PrintManager;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.widget.Toast;
+import android.content.pm.PackageInfo;
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebChromeClient;
 import com.getcapacitor.BridgeWebViewClient;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -31,6 +39,13 @@ public class MainActivity extends BridgeActivity {
     private static final String MAY_CHU = "qlld.xanuicam.vn";
     // Trang tĩnh trong apps/web/public, đóng gói vào assets/public của APK khi cap sync.
     private static final String TRANG_WEBVIEW_CU = "/webview-cu.html";
+    // Trang báo khi lần mở đầu tiên không tải được giao diện (chưa có bộ nhớ đệm của service worker).
+    private static final String TRANG_MAT_MANG = "/mat-mang.html";
+    // Tệp tĩnh trong APK được phục vụ ở máy chủ cục bộ; mọi đường dẫn khác không phục vụ.
+    private static final Set<String> TEP_CUC_BO = new HashSet<>(Arrays.asList(TRANG_WEBVIEW_CU, TRANG_MAT_MANG, "/logo.png"));
+    // Từ bản WebView này, Capacitor (SystemBars) để trang tự vẽ dưới thanh trạng thái/điều hướng (viewport-fit=cover).
+    private static final int WEBVIEW_VE_DUOI_THANH_HE_THONG = 140;
+    private static final int MAU_THANH_TREN = 0xFF0B5CAB;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,15 +63,45 @@ public class MainActivity extends BridgeActivity {
                 Uri u = request.getUrl();
                 if (!getBridge().getHost().equals(u.getHost())) return null;
                 // Có server.url thì Capacitor coi cả máy chủ cục bộ là từ xa (proxy tới https://localhost, bị từ chối):
-                // tự trả trang báo WebView cũ từ assets của APK.
-                if (TRANG_WEBVIEW_CU.equals(u.getPath())) {
+                // tự trả trang báo WebView cũ / mất mạng từ assets của APK.
+                String duong = u.getPath();
+                if (duong != null && TEP_CUC_BO.contains(duong)) {
                     try {
-                        return new WebResourceResponse("text/html", "utf-8", getAssets().open("public" + TRANG_WEBVIEW_CU));
+                        boolean html = duong.endsWith(".html");
+                        return new WebResourceResponse(html ? "text/html" : "image/png", html ? "utf-8" : null, getAssets().open("public" + duong));
                     } catch (IOException e) {
                         return null;
                     }
                 }
                 return super.shouldInterceptRequest(view, request);
+            }
+
+            // Lỗi MẠNG (không phải lỗi HTTP) khi tải trang chính của qlld: chỉ xảy ra khi chưa có bộ nhớ đệm, tức lần mở đầu.
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                super.onReceivedError(view, request, error);
+                if (request.isForMainFrame() && MAY_CHU.equals(request.getUrl().getHost())) {
+                    view.loadUrl(getBridge().getScheme() + "://" + getBridge().getHost() + TRANG_MAT_MANG);
+                }
+            }
+        });
+        datMauThanhHeThong();
+        // Nút Quay lại: hỏi giao diện trước (lùi màn, đóng hộp thoại, hỏi trước khi thoát ở Trang chủ).
+        // Trang không có window.qlldQuayLai (trang đăng nhập id., trang báo lỗi) thì lùi lịch sử WebView như thường.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                web.evaluateJavascript(
+                    "(function(){try{return window.qlldQuayLai?window.qlldQuayLai()===true:false}catch(e){return false}})()",
+                    ketQua -> {
+                        if ("true".equals(ketQua)) return;
+                        if (web.canGoBack()) {
+                            web.goBack();
+                        } else {
+                            finish();
+                        }
+                    }
+                );
             }
         });
         // WebView thấp hơn android.minWebViewVersion (= đích build của giao diện) không chạy được mã giao diện: hiện trang
@@ -91,6 +136,26 @@ public class MainActivity extends BridgeActivity {
         }
         // WebView bỏ qua window.print(): giao diện gọi QlldAndroid.inTrang() khi có.
         web.addJavascriptInterface(new CauNoiIn(web), "QlldAndroid");
+    }
+
+    // Thanh trên của giao diện màu xanh đậm, thanh điều hướng dưới màu trắng: biểu tượng hệ thống phải tương phản.
+    // WebView >= 140 vẽ trang dưới cả hai thanh; WebView cũ hơn thì Capacitor chừa lề, lề đó tô màu thanh trên.
+    private void datMauThanhHeThong() {
+        WindowInsetsControllerCompat dk = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        PackageInfo goi = WebViewCompat.getCurrentWebViewPackage(this);
+        int ban = 0;
+        try {
+            ban = goi == null ? 0 : Integer.parseInt(goi.versionName.split("\\.")[0]);
+        } catch (NumberFormatException e) {
+            ban = 0;
+        }
+        dk.setAppearanceLightStatusBars(false);
+        if (ban >= WEBVIEW_VE_DUOI_THANH_HE_THONG) {
+            dk.setAppearanceLightNavigationBars(true);
+        } else {
+            getWindow().getDecorView().setBackgroundColor(MAU_THANH_TREN);
+            dk.setAppearanceLightNavigationBars(false);
+        }
     }
 
     // noiDung: JSON { url, ten, vi_tri }. Sai bất kỳ phần nào thì không tải.
@@ -138,6 +203,23 @@ public class MainActivity extends BridgeActivity {
 
         CauNoiIn(WebView web) {
             this.web = web;
+        }
+
+        // Màn Giới thiệu: "1.1 (mã 2)".
+        @JavascriptInterface
+        public String phienBan() {
+            try {
+                PackageInfo p = getPackageManager().getPackageInfo(getPackageName(), 0);
+                return p.versionName + " (mã " + androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(p) + ")";
+            } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+                return "";
+            }
+        }
+
+        // Giao diện gọi sau khi người dùng xác nhận thoát ở Trang chủ.
+        @JavascriptInterface
+        public void thoat() {
+            runOnUiThread(MainActivity.this::finish);
         }
 
         // Gọi khi đăng xuất: tệp Excel chứa dữ liệu cá nhân không được nằm lại trên máy dùng chung.

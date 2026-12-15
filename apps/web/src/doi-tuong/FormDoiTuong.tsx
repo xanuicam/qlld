@@ -226,7 +226,7 @@ export function FormDoiTuong(props: {
           {loi}
         </p>
       )}
-      <div className="thanh-tac-vu rong">
+      <div className="thanh-tac-vu thanh-luu rong">
         <button type="submit" disabled={dangLuu}>
           Lưu thành viên
         </button>

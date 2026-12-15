@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { dongBoNgay, hangDoi, theoDoiHangDoi } from './dong-bo';
 import type { Op } from './hang-doi';
+import { xacNhan } from '../giao-dien/hop-thoai';
 
 const nhanLoi: Record<string, string> = {
   trung_ma_ho: 'Mã hộ đã tồn tại',
@@ -11,7 +12,17 @@ const nhanLoi: Record<string, string> = {
   ngoai_ranh_gioi: 'Nhập ở ngoài ranh giới xã',
 };
 
-export function TrangThaiDongBo() {
+export interface DongBo {
+  ds: Op[];
+  mang: boolean;
+  dang: boolean;
+  dongBo: () => Promise<void>;
+  lam: () => void;
+}
+
+// Bộ máy đồng bộ: chỉ gọi MỘT lần (ở App), rồi chuyển trạng thái xuống thanh trên, thanh báo, màn Đồng bộ.
+// `bat`: chỉ chạy khi đã biết người dùng (hàng đợi gắn theo người, hangDoi.datNguoi phải gọi trước).
+export function useDongBo(bat: boolean): DongBo {
   const [ds, setDs] = useState<Op[]>([]);
   const [mang, setMang] = useState(() => navigator.onLine);
   const [dang, setDang] = useState(false);
@@ -34,6 +45,7 @@ export function TrangThaiDongBo() {
   }, [lam]);
 
   useEffect(() => {
+    if (!bat) return;
     lam();
     const huy = theoDoiHangDoi(lam);
     const co = () => {
@@ -54,15 +66,32 @@ export function TrangThaiDongBo() {
       window.removeEventListener('offline', mat);
       window.clearInterval(t);
     };
-  }, [lam, dongBo]);
+  }, [bat, lam, dongBo]);
 
+  return { ds, mang, dang, dongBo, lam };
+}
+
+// Thanh báo đồng bộ. `luonHien`: dùng ở màn Đồng bộ, hiện cả khi không có gì chờ.
+export function TrangThaiDongBo({
+  ds,
+  mang,
+  dang,
+  dongBo,
+  lam,
+  luonHien,
+}: DongBo & { luonHien?: boolean }) {
   const cho = ds.filter((o) => o.trangThai === 'cho');
   const xungDot = ds.filter((o) => o.trangThai === 'xung_dot');
   const loi = ds.filter((o) => o.trangThai === 'loi');
-  if (mang && ds.length === 0) return null;
+  if (mang && ds.length === 0)
+    return luonHien ? (
+      <p className="tin" role="status">
+        Mọi thay đổi đã được đồng bộ lên máy chủ.
+      </p>
+    ) : null;
 
   return (
-    <aside className="dong-bo" role="status" aria-live="polite">
+    <aside className={luonHien ? 'dong-bo day-du' : 'dong-bo'} role="status" aria-live="polite">
       {!mang && (
         <p className="mat-mang">
           Đang ngoại tuyến - thay đổi sẽ được lưu trên máy và đồng bộ khi có mạng.
@@ -86,8 +115,10 @@ export function TrangThaiDongBo() {
               <button
                 type="button"
                 onClick={() => {
-                  if (window.confirm(`Bỏ "${o.nhan}"? Nội dung chưa gửi sẽ mất.`))
-                    void hangDoi.bo(o.id).then(lam);
+                  void xacNhan(`Bỏ "${o.nhan}"? Nội dung chưa gửi sẽ mất.`, {
+                    dongY: 'Bỏ thao tác',
+                    nguyHiem: true,
+                  }).then((bo) => (bo ? hangDoi.bo(o.id).then(lam) : undefined));
                 }}
               >
                 Bỏ thao tác

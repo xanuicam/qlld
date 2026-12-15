@@ -44,7 +44,7 @@ await buoc(
     await thanh(p).getByRole('button', { name: 'Thử lại' }).click();
     await thanh(p).waitFor({ state: 'detached' });
     await menu(p, 'Hộ gia đình');
-    await p.locator('table').first().waitFor();
+    await p.locator('table').filter({ visible: true }).first().waitFor();
     await ctx.close();
   },
 );
@@ -62,19 +62,21 @@ await buoc('nhập ngoại tuyến trong xã, đồng bộ khi đã ra ngoài x�
   const { ctx, p } = await mo(TRONG);
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await menu(p, 'Hộ gia đình');
-  await p.getByRole('button', { name: /Thêm/ }).first().click();
-  await p.getByText('Thêm hộ gia đình').first().waitFor();
+  await p.getByRole('button', { name: 'Thêm hộ', exact: true }).click();
+  await p.getByText('Thêm hộ gia đình').filter({ visible: true }).first().waitFor();
   await p.waitForTimeout(800);
   await ctx.setOffline(true);
   await p
     .getByLabel(/Mã hộ/)
+    .filter({ visible: true })
     .first()
     .fill('V' + Date.now().toString().slice(-6));
   await p
     .getByLabel(/chủ hộ/i)
+    .filter({ visible: true })
     .first()
     .fill('Hộ thử vị trí');
-  await p.getByRole('button', { name: /Lưu/ }).first().click();
+  await p.getByRole('button', { name: /Lưu/ }).filter({ visible: true }).first().click();
   await p.getByText(/đã lưu tạm/).waitFor();
   await ctx.setGeolocation(NGOAI);
   const gui = p.waitForResponse(
