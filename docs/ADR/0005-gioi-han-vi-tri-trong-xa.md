@@ -30,3 +30,20 @@ di động chỉ ra tỉnh (có khi ra TP.HCM) nên không phân biệt được
 - Người dùng phải cho phép định vị; từ chối ⇒ không dùng được (đúng yêu cầu).
 - Giới hạn tần suất không dựa vào "IP chung của trụ sở" nữa (cán bộ dùng mạng di động khắp xã): giữ hạn theo phiên/người dùng.
 - Test: điểm trong/ngoài/sát ranh, sai số lớn, thời điểm cũ, thiếu header, mục đồng bộ cũ; thử thật trên M32 ở trong xã.
+
+## Chi tiết thi công (15/12/2026)
+
+- **Ranh giới không nằm trong repo.** Repo này Public, còn quyết định 3.1 ở `ban-do-3d` là không công bố ranh giới tạm. Ranh giới nạp vào
+  secret `RANH_GIOI` của Worker bằng `bash tools/trien-khai/nap-secret.sh ranh-gioi <tệp GeoJSON>` (tự rút gọn cho vừa 5 KB, dung sai tối
+  đa 50 m; bản OSM dùng 10 m). Thay bằng tệp chính thức: chạy lại đúng lệnh đó. Thiếu hoặc hỏng ⇒ `/api/*` trả 503, không mở toang.
+  Nguồn bản tạm: © những người đóng góp OpenStreetMap, ODbL 1.0. Test chỉ dùng đa giác bịa.
+- **Header** `x-vi-tri-token: vĩ độ,kinh độ,sai số,thời điểm`, làm tròn 4 chữ số (~11 m). Tên chứa "token" để Cloudflare tự che giá trị
+  trong log/tail.
+- **`/api/toi` được miễn** cùng `dang-xuat`: đăng xuất cần token CSRF lấy từ đó, và người đã rời xã vẫn phải đăng xuất được. Tuyến này chỉ
+  trả mã, vai trò, địa bàn của chính người dùng.
+- **Nhật ký không thêm cột `trong_xa`**: yêu cầu ngoài xã bị chặn trước khi ghi, nên mọi dòng từ khi bật đều đã qua kiểm vị trí.
+- **Hàng đợi**: thao tác quá 24 giờ, hoặc không đo được vị trí lúc tạo, được gửi kèm vị trí HIỆN TẠI theo luật thường (chặt hơn) thay vì mất
+  dữ liệu. Tạo ở ngoài xã thì bị từ chối. Hạn 24 giờ chỉ áp cho yêu cầu ghi có `idempotency-key`.
+- **Excel** tải bằng `fetch` (trình duyệt) hoặc cầu nối `QlldTaiTep` (Android, `addWebMessageListener` chỉ cho `https://qlld.xanuicam.vn`),
+  vì điều hướng thường không gắn được header.
+- **Máy tính bàn chỉ cắm dây mạng** (không Wi-Fi, không GPS) thường có sai số định vị nhiều km nên sẽ bị từ chối: cần có Wi-Fi.

@@ -1,4 +1,5 @@
-import type { NguoiDung } from '@qlld/shared';
+import { ghiViTri, type NguoiDung } from '@qlld/shared';
+import { baoKetQuaViTri, dauViTri, layViTri } from './vi-tri';
 
 // Client API. Token CSRF được API giao qua fragment (#csrf=...) sau đăng nhập; chỉ giữ trong bộ nhớ,
 // không lưu localStorage/sessionStorage (giảm bề mặt bị XSS đánh cắp).
@@ -136,8 +137,8 @@ export async function goiApi<T>(
     coSo?: string;
   } = {},
 ): Promise<T> {
-  const gui = () => {
-    const headers: Record<string, string> = {};
+  const gui = async () => {
+    const headers: Record<string, string> = duongDan === '/api/toi' ? {} : await dauViTri();
     if (body !== undefined) headers['content-type'] = 'application/json';
     if (method !== 'GET') {
       if (tuyChon.coSo) headers['x-co-so-sua-luc'] = tuyChon.coSo;
@@ -165,8 +166,46 @@ export async function goiApi<T>(
     throw new LoiApi(401, 'chua_dang_nhap');
   }
   const j = (await res.json().catch(() => ({}))) as { loi?: string };
+  if (duongDan !== '/api/toi') baoKetQuaViTri(res.status, j);
   if (!res.ok) throw new LoiApi(res.status, j.loi ?? 'loi_khong_ro');
   return j as T;
+}
+
+// Cầu nối tải tệp của vỏ Android (MainActivity), chỉ mở cho nguồn gốc qlld.xanuicam.vn.
+interface CauNoiTaiTep {
+  postMessage(noiDung: string): void;
+}
+
+// Tải tệp Excel. Không dùng liên kết thường: trình duyệt không gắn được header vị trí vào điều hướng.
+export async function taiExcel(duongDan: string, ten: string): Promise<void> {
+  const cauNoi = (window as { QlldTaiTep?: CauNoiTaiTep }).QlldTaiTep;
+  if (cauNoi) {
+    const v = await layViTri();
+    if (!v) {
+      baoKetQuaViTri(428, { loi: 'can_vi_tri', ly_do: 'thieu' });
+      throw new LoiApi(428, 'can_vi_tri');
+    }
+    cauNoi.postMessage(
+      JSON.stringify({
+        url: new URL(duongDan, window.location.origin).href,
+        ten,
+        vi_tri: ghiViTri(v),
+      }),
+    );
+    return;
+  }
+  const res = await fetch(duongDan, { credentials: 'same-origin', headers: await dauViTri() });
+  if (!res.ok) {
+    const j = (await res.json().catch(() => ({}))) as { loi?: string };
+    baoKetQuaViTri(res.status, j);
+    throw new LoiApi(res.status, j.loi ?? 'loi_khong_ro');
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = ten;
+  a.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 const THONG_BAO: Record<string, string> = {
@@ -183,6 +222,8 @@ const THONG_BAO: Record<string, string> = {
   rang_buoc_lao_dong: 'Thông tin lao động mâu thuẫn nhau, vui lòng kiểm tra lại.',
   yeu_cau_qua_lon: 'Chọn quá nhiều dòng trong một lần, hãy chia nhỏ thao tác.',
   loi_may_chu: 'Máy chủ gặp lỗi, vui lòng thử lại sau.',
+  can_vi_tri: 'Chưa xác định được vị trí của máy. Xem hướng dẫn ở đầu trang.',
+  ngoai_ranh_gioi: 'Chỉ dùng được hệ thống khi ở trong ranh giới xã Núi Cấm.',
   khong_co: 'Không tìm thấy dữ liệu.',
   xung_dot: 'Bản ghi đã được người khác sửa, hãy tải lại rồi sửa tiếp.',
   qua_nhieu_yeu_cau: 'Thao tác quá nhanh, vui lòng thử lại sau ít giây.',

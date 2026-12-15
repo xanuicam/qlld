@@ -212,17 +212,6 @@ td.trong {
   color: #fff;
 }
 
-.nut-lien-ket {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.5rem;
-  padding: 0.45rem 0.9rem;
-  border: 1px solid var(--nhan);
-  background: #fff;
-  color: var(--nhan);
-  border-radius: 6px;
-  text-decoration: none;
-}
 td.so {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -449,6 +438,20 @@ details {
   .trang-chu {
     grid-template-columns: repeat(3, 1fr);
   }
+}
+
+.vi-tri {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  background: #fff8e1;
+  border-bottom: 1px solid #f0d27a;
+  padding: 0.5rem 1rem;
+}
+.vi-tri p {
+  flex: 1 1 18rem;
+  margin: 0.2rem 0;
 }
 
 .dong-bo {

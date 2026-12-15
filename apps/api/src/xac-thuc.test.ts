@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { taoApp, type PhuThuoc } from './app';
 import { KhoDemBoNho } from './gioi-han';
 import { anhXaClaim, type CauHinhOidc, type ThanhPhanOidc } from './oidc';
+import { RANH_GIOI_THU } from './thu-nghiem';
 import { canQuyenRoute, KhoPhienBoNho, xacThuc } from './phien';
 
 const cfg: CauHinhOidc = {
@@ -35,6 +36,7 @@ function dung(over: Partial<PhuThuoc> = {}) {
     thanhPhanOidc: gia,
     khoPhien: new KhoPhienBoNho(),
     khoDem: new KhoDemBoNho(),
+    ranhGioi: RANH_GIOI_THU,
     ...over,
   };
   return { app: taoApp(pt), pt };

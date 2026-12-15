@@ -9,15 +9,21 @@ import java.io.File;
 import java.io.IOException;
 import android.print.PrintManager;
 import android.webkit.CookieManager;
+import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
-import android.webkit.URLUtil;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebChromeClient;
 import com.getcapacitor.BridgeWebViewClient;
+import java.util.Collections;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
 
@@ -59,25 +65,64 @@ public class MainActivity extends BridgeActivity {
         if (!getBridge().isMinimumWebViewInstalled()) {
             web.loadUrl(getBridge().getScheme() + "://" + getBridge().getHost() + TRANG_WEBVIEW_CU);
         }
-        // WebView không tự xử lý tải tệp (nút "Xuất Excel").
-        web.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) ->
-            taiTep(url, userAgent, contentDisposition, mimetype)
-        );
+        // Chỉ giao diện qlld được hỏi vị trí; mặc định của Capacitor cho phép mọi nguồn gốc mở trong WebView.
+        web.setWebChromeClient(new BridgeWebChromeClient(getBridge()) {
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                Uri u = Uri.parse(origin);
+                if ("https".equals(u.getScheme()) && MAY_CHU.equals(u.getHost())) {
+                    super.onGeolocationPermissionsShowPrompt(origin, callback);
+                } else {
+                    callback.invoke(origin, false, false);
+                }
+            }
+        });
+        // Nút "Xuất Excel" gọi QlldTaiTep.postMessage(...): điều hướng thường không gắn được header vị trí (ADR-0005).
+        // Dùng addWebMessageListener (không phải addJavascriptInterface) để WebView tự kiểm nguồn gốc của trang gọi.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(
+                web,
+                "QlldTaiTep",
+                Collections.singleton("https://" + MAY_CHU),
+                (view, message, sourceOrigin, isMainFrame, replyProxy) -> {
+                    if (isMainFrame) taiTep(message.getData(), view.getSettings().getUserAgentString());
+                }
+            );
+        }
         // WebView bỏ qua window.print(): giao diện gọi QlldAndroid.inTrang() khi có.
         web.addJavascriptInterface(new CauNoiIn(web), "QlldAndroid");
     }
 
-    private void taiTep(String url, String userAgent, String contentDisposition, String mimetype) {
-        Uri u = Uri.parse(url);
-        if (!"https".equals(u.getScheme()) || !MAY_CHU.equals(u.getHost())) {
-            Toast.makeText(this, "Không tải tệp từ địa chỉ ngoài hệ thống.", Toast.LENGTH_LONG).show();
+    // noiDung: JSON { url, ten, vi_tri }. Sai bất kỳ phần nào thì không tải.
+    private void taiTep(String noiDung, String userAgent) {
+        Uri u;
+        String ten;
+        String viTri;
+        try {
+            JSONObject j = new JSONObject(noiDung == null ? "" : noiDung);
+            u = Uri.parse(j.getString("url"));
+            ten = j.getString("ten");
+            viTri = j.getString("vi_tri");
+        } catch (JSONException e) {
             return;
         }
-        String ten = URLUtil.guessFileName(url, contentDisposition, mimetype);
+        String duongDan = u.getPath();
+        if (
+            !"https".equals(u.getScheme()) ||
+            !MAY_CHU.equals(u.getAuthority()) ||
+            duongDan == null ||
+            !duongDan.startsWith("/api/bao-cao/") ||
+            !ten.matches("[A-Za-z0-9_-]{1,60}\\.xlsx") ||
+            !viTri.matches("[0-9.,-]{1,60}")
+        ) {
+            Toast.makeText(this, "Không tải được tệp này.", Toast.LENGTH_LONG).show();
+            return;
+        }
         DownloadManager.Request yc = new DownloadManager.Request(u)
-            .addRequestHeader("Cookie", CookieManager.getInstance().getCookie(url))
+            .addRequestHeader("Cookie", CookieManager.getInstance().getCookie(u.toString()))
             .addRequestHeader("User-Agent", userAgent)
-            .setMimeType(mimetype)
+            .addRequestHeader("x-vi-tri-token", viTri)
+            .setMimeType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
             .setTitle(ten)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             // Thư mục của ứng dụng: không cần quyền bộ nhớ; xoá khi đăng xuất (xoaTepTai) và khi gỡ ứng dụng.

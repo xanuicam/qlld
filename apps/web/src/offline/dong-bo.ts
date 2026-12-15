@@ -1,4 +1,6 @@
+import { VI_TRI_HANG_DOI_TOI_DA_MS, VI_TRI_SAI_SO_TOI_DA_M, type ViTri } from '@qlld/shared';
 import { layCsrf, lamMoiCsrf } from '../api';
+import { baoKetQuaViTri, dauTuViTri, dauViTri, layViTri, VI_TRI_DUNG_LAI_MS } from '../vi-tri';
 import { HangDoi, type KetQuaDongBo, type Op, type PhanHoi } from './hang-doi';
 import { KhoIndexedDb } from './kho-indexeddb';
 
@@ -11,10 +13,21 @@ export function theoDoiHangDoi(cb: () => void): () => void {
   return () => suKien.removeEventListener('doi', cb);
 }
 
+// Vị trí lúc tạo còn dùng được cho thao tác chờ lâu (chừa 10 phút so với hạn của máy chủ). Vị trí ở tương lai là do
+// lúc tạo đồng hồ máy chạy nhanh: máy chủ luôn từ chối, gửi lại mãi sẽ kẹt cả hàng đợi.
+const conHan = (v: ViTri | undefined, bay: number): v is ViTri =>
+  v !== undefined &&
+  v.saiSo <= VI_TRI_SAI_SO_TOI_DA_M &&
+  v.luc <= bay + 60_000 &&
+  bay - v.luc < VI_TRI_HANG_DOI_TOI_DA_MS - 10 * 60_000;
+
 // Gửi một thao tác; ném lỗi khi mất mạng (fetch ném TypeError), trả PhanHoi cho mọi mã HTTP.
 export async function guiOp(op: Op): Promise<PhanHoi> {
+  const theoLucTao = conHan(op.viTri, Date.now()) ? op.viTri : undefined;
+  const chamGui = theoLucTao !== undefined && Date.now() - theoLucTao.luc > VI_TRI_DUNG_LAI_MS;
   const gui = async (): Promise<PhanHoi> => {
     const headers: Record<string, string> = {
+      ...(theoLucTao ? dauTuViTri(theoLucTao, chamGui) : await dauViTri()),
       'idempotency-key': op.id,
       'x-csrf-token': layCsrf(),
       'x-nguoi-tao': encodeURIComponent(op.nguoiId), // máy chủ từ chối nếu phiên đã là của người khác
@@ -28,7 +41,10 @@ export async function guiOp(op: Op): Promise<PhanHoi> {
       body: op.body === undefined ? undefined : JSON.stringify(op.body),
     });
     const json: unknown = await res.json().catch(() => ({}));
-    return { status: res.status, json };
+    if (!chamGui) baoKetQuaViTri(res.status, json);
+    const ma = (json as { loi?: string } | null)?.loi;
+    const tamDung = ma === 'can_vi_tri' || (ma === 'ngoai_ranh_gioi' && !theoLucTao);
+    return { status: res.status, json, tamDung };
   };
   // Mở lại ứng dụng/tải lại trang: chưa có token thì lấy trước; không lấy được thì không gửi (giữ thao tác chờ).
   if (!layCsrf()) {
@@ -52,12 +68,32 @@ export interface KetQuaGhi {
   opId?: string; // thao tác còn chờ, để lần lưu sau thay thế nó
 }
 
+// Vì sao thao tác mới chỉ lưu trên máy, để báo cho người dùng.
+export function lyDoChuaGui(kq: KetQuaGhi): string {
+  return kq.phanHoi?.tamDung ? 'Chưa xác định được vị trí trong xã' : 'Chưa có mạng';
+}
+
+// Số thao tác đang ghi dở ở ghiCoXepHang. Đồng bộ nền nhường: nếu nó gửi hộ trong lúc chờ đo vị trí thì biểu mẫu không
+// nhận được id bản ghi mới và lần lưu sau tạo trùng.
+let dangGhi = 0;
+
 // Ghi bền vào hàng đợi TRƯỚC khi gửi (không mất dữ liệu nếu tab đóng giữa chừng), rồi thử gửi ngay.
 export async function ghiCoXepHang(
   p: Pick<Op, 'method' | 'url' | 'body' | 'coSo' | 'nhan'> & { thayThe?: string },
 ): Promise<KetQuaGhi> {
+  dangGhi += 1;
+  try {
+    return await ghiVaGui(p);
+  } finally {
+    dangGhi -= 1;
+  }
+}
+
+async function ghiVaGui(p: Parameters<typeof ghiCoXepHang>[0]): Promise<KetQuaGhi> {
   const op = await hangDoi.xep(p);
   baoDoi();
+  const viTri = await layViTri();
+  if (viTri) await hangDoi.ganViTri(op.id, viTri);
   let phanHoi: PhanHoi | undefined;
   const kq = await hangDoi.dongBo(async (o) => {
     const r = await guiOp(o);
@@ -81,6 +117,7 @@ export async function ghiCoXepHang(
 }
 
 export async function dongBoNgay(): Promise<KetQuaDongBo> {
+  if (dangGhi > 0) return { daDongBo: 0, xungDot: 0, loi: 0, conCho: 0, dungVi: 'het' };
   const kq = await hangDoi.dongBo(guiOp);
   // Chạy định kỳ: chỉ báo khi hàng đợi thật sự đổi, tránh mọi màn hình tải lại mỗi 30 giây.
   if (kq.daDongBo + kq.xungDot + kq.loi > 0) baoDoi();

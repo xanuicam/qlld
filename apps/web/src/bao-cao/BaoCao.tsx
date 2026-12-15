@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { goiApi, thongBaoLoi } from '../api';
+import { goiApi, taiExcel, thongBaoLoi } from '../api';
 import {
   bienDongSangBang,
   chiTieuSangBang,
@@ -42,7 +42,7 @@ const CHIEU = [
   ['trang_thai', 'Trạng thái'],
 ] as const;
 
-// Đường dẫn tải Excel cho các báo cáo dạng GET (cùng nguồn gốc nên cookie phiên tự đi kèm).
+// Đường dẫn tải Excel cho các báo cáo dạng GET.
 const duongXlsx = (l: Loai) =>
   l === 'tong-hop'
     ? '/api/bao-cao/tong-hop?dinh_dang=xlsx'
@@ -81,6 +81,7 @@ export function BaoCao(props: { duocXuat: boolean; xemBienDong: boolean }) {
   const [bang, setBang] = useState<BangBaoCao | null>(null);
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
+  const [dangXuat, setDangXuat] = useState(false);
 
   useEffect(() => {
     let cu = false; // đã chuyển sang báo cáo khác: kết quả về muộn không được đè lên
@@ -103,6 +104,18 @@ export function BaoCao(props: { duocXuat: boolean; xemBienDong: boolean }) {
   }, [loai, nhom]);
 
   const xlsx = duongXlsx(loai);
+
+  async function xuat(duongDan: string) {
+    setLoi('');
+    setDangXuat(true);
+    try {
+      await taiExcel(duongDan, `${loai}-${new Date().getFullYear()}.xlsx`);
+    } catch (e) {
+      setLoi(thongBaoLoi(e));
+    } finally {
+      setDangXuat(false);
+    }
+  }
 
   return (
     <section aria-labelledby="tieu-de-bc">
@@ -145,9 +158,9 @@ export function BaoCao(props: { duocXuat: boolean; xemBienDong: boolean }) {
           In / Lưu PDF
         </button>
         {xlsx && props.duocXuat && (
-          <a className="nut-lien-ket" href={xlsx} download>
-            Xuất Excel
-          </a>
+          <button type="button" disabled={dangXuat} onClick={() => void xuat(xlsx)}>
+            {dangXuat ? 'Đang xuất…' : 'Xuất Excel'}
+          </button>
         )}
       </div>
 
