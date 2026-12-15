@@ -14,10 +14,16 @@ import { tuyenKiemTra } from './kiem-tra';
 import { tuyenThongKe } from './thong-ke';
 import { tuyenHo } from './ho';
 import { gioiHanTanSuat, type KhoDem } from './gioi-han';
-import { batDauDangNhap, hoanTatDangNhap, type CauHinhOidc, type ThanhPhanOidc } from './oidc';
+import {
+  batDauDangNhap,
+  hoanTatDangNhap,
+  TokenDangXuatSai,
+  type CauHinhOidc,
+  type ThanhPhanOidc,
+} from './oidc';
 import { trangLoiDangNhap } from './trang-loi-dang-nhap';
 import { kiemViTri, type RanhGioi } from './vi-tri';
-import { huyPhien, taoPhien, xacThuc, type BanGhiPhien, type KhoPhien } from './phien';
+import { huyPhien, taoPhien, xacThuc, type BanGhiPhien, type KhoPhien, type ThuHoi } from './phien';
 
 export interface PhuThuoc {
   oidc: CauHinhOidc;
@@ -116,15 +122,55 @@ export function taoApp(pt?: PhuThuoc) {
   app.get('/api/dang-nhap', gioiHanDangNhap, (c) => batDauDangNhap(c, pt.oidc));
   app.get('/api/dang-nhap/callback', gioiHanDangNhap, async (c) => {
     const kq = await hoanTatDangNhap(c, pt.oidc, pt.thanhPhanOidc);
-    if (!kq.ok) {
-      if (c.req.header('accept')?.includes('text/html'))
-        return c.html(trangLoiDangNhap(kq.lyDo), 401);
-      return c.json({ loi: 'dang_nhap_that_bai', ly_do: kq.lyDo }, 401);
-    }
-    const csrf = await taoPhien(c, pt.khoPhien, kq.nguoi, bay);
+    const tuChoi = (lyDo: Parameters<typeof trangLoiDangNhap>[0]) =>
+      c.req.header('accept')?.includes('text/html')
+        ? c.html(trangLoiDangNhap(lyDo), 401)
+        : c.json({ loi: 'dang_nhap_that_bai', ly_do: lyDo }, 401);
+    if (!kq.ok) return tuChoi(kq.lyDo);
+    const csrf = await taoPhien(c, pt.khoPhien, kq.nguoi, kq.iat, bay);
+    if (csrf === null) return tuChoi('token_loi'); // quyền vừa đổi trong lúc đăng nhập: đăng nhập lại để lấy quyền mới
     // Token CSRF giao cho client qua fragment, không qua query (không vào log máy chủ).
     return c.redirect(`/#csrf=${encodeURIComponent(csrf)}`, 302);
   });
+
+  // OIDC Back-Channel Logout (ADR-0006): id. gọi máy-tới-máy khi đổi/thu hồi quyền. Không cookie, không CSRF, không kiểm vị
+  // trí: chữ ký của id. trong logout_token là thứ xác thực duy nhất.
+  const gioiHanKenhSau = gioiHanTanSuat({
+    kho: pt.khoDem,
+    toiDa: 120,
+    cuaSoMs: 60_000,
+    tenNhom: 'dang-xuat-kenh-sau',
+    bay,
+  });
+  app.post(
+    '/api/oidc/dang-xuat-kenh-sau',
+    gioiHanKenhSau,
+    bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ loi: 'yeu_cau_qua_lon' }, 413) }),
+    async (c) => {
+      c.header('cache-control', 'no-store');
+      const sai = () => c.json({ error: 'invalid_request' }, 400);
+      const loai = c.req.header('content-type')?.split(';')[0]?.trim().toLowerCase();
+      if (loai !== 'application/x-www-form-urlencoded') return sai();
+      const token = new URLSearchParams(await c.req.text()).getAll('logout_token');
+      if (token.length !== 1 || !token[0]) return sai();
+      let t: ThuHoi;
+      try {
+        t = await pt.thanhPhanOidc.xacMinhDangXuat(pt.oidc, token[0]);
+      } catch (e) {
+        if (e instanceof TokenDangXuatSai) {
+          console.warn('dang_xuat_kenh_sau token_sai', e.lyDo);
+          return sai();
+        }
+        console.error(
+          'dang_xuat_kenh_sau',
+          (e as Error).name,
+          (e as { code?: unknown }).code ?? '',
+        );
+        return c.json({ error: 'temporarily_unavailable' }, 503);
+      }
+      return (await pt.khoPhien.thuHoi(t)) ? c.body(null, 200) : sai();
+    },
+  );
 
   const bao = new Hono<{ Variables: { nguoi: NguoiDung; phien: BanGhiPhien } }>();
   bao.use('*', gioiHanIp, xacThuc(pt.khoPhien, bay), gioiHanNguoi, gioiHanXuat, gioiHanLietKe);

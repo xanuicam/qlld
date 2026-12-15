@@ -28,6 +28,9 @@ const gia: ThanhPhanOidc = {
   async xacMinh() {
     return claim;
   },
+  async xacMinhDangXuat() {
+    throw new Error('khong_dung');
+  },
 };
 
 function dung(over: Partial<PhuThuoc> = {}) {
