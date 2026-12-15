@@ -76,10 +76,10 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [x] Rà nốt `TrangChu`, `DanhSachDoiTuong`, `BaoCao`, `KiemTra`, `tools` và sửa lỗi tìm thấy (`trinh-duyet-tre.mjs`: 6 bước đạt)
 - [ ] Huỷ phiên khi đổi/thu hồi quyền (hiện trễ tới 8 giờ): cần chốt với `ubnd` cách IdP báo thu hồi
 - [ ] Khi có Worker thật: đo xuất Excel lớn; giới hạn tần suất theo IP chung của trụ sở (chờ đăng nhập thật). 13/12/2026 kết nối tới pooler bằng `qlld_app` từ máy agent đạt, nhưng 14/12 Worker thật lỗi `TLS_HANDSHAKE_FAILED` (CA riêng Supabase) ⇒ chuyển sang Hyperdrive (ADR-0004, PR #29, #30): 15/12/2026 Worker đọc/ghi CSDL qua Hyperdrive đạt. Thay CA gốc Supabase trước 26/04/2031
-- [ ] Thử lại trên `qlld.xanuicam.vn` thật (chờ IdP `ubnd`, Supabase, secret) và vỏ Android bằng adb. 15/12/2026: đăng nhập thật qua `id.xanuicam.vn` ĐẠT (phiên `quan_ly`/`an-giang`, sau phiếu LO-0036 bên `ubnd` và Hyperdrive); còn thử luồng nghiệp vụ và vỏ Android trên site thật
+- [ ] Thử lại trên `qlld.xanuicam.vn` thật (chờ IdP `ubnd`, Supabase, secret) và vỏ Android bằng adb. 15/12/2026: đăng nhập thật qua `id.xanuicam.vn` ĐẠT (phiên `quan_ly`/`an-giang`, sau phiếu LO-0036 bên `ubnd` và Hyperdrive); vỏ Android trên M32 thật ĐẠT (qua xác minh Cloudflare của `id.`, đăng nhập, báo cáo, xuất Excel); còn thử luồng nghiệp vụ nhập liệu
 - [x] Vỏ Android: thêm tải tệp (chỉ từ `qlld.xanuicam.vn`, kèm cookie) và cầu nối in ở `MainActivity`; biên dịch được
 - [x] Thử vỏ Android trên máy ảo (TLS giả cho `qlld.xanuicam.vn`, `tools/kiem-thu/android/`): đạt đăng nhập, in, xoá tệp, chặn tải từ máy chủ khác; sửa màn hình trắng trên WebView < 111 và chặn proxy HTML của Capacitor (trên WebView cũ làm hỏng đăng nhập OIDC và tải tệp)
-- [ ] Thử tải Excel trên máy có WebView >= 111 (máy thật hoặc máy ảo ảnh mới): WebView 66 của máy ảo bỏ cookie `SameSite=Strict` khi `getCookie`, `DownloadManager` nhận 401
+- [x] Thử tải Excel trên máy có WebView >= 111 (máy thật hoặc máy ảo ảnh mới): WebView 66 của máy ảo bỏ cookie `SameSite=Strict` khi `getCookie`, `DownloadManager` nhận 401. 15/12/2026 ĐẠT trên Samsung M32 thật (Android 13, WebView 158), site thật: xuất `tong-hop-2026.xlsx` hợp lệ, `DownloadManager` SUCCESS
 - [x] Máy ảo Android: tài khoản đã vào nhóm `kvm` (13/12/2026)
 - [x] Rà bảo mật theo nhóm OWASP ASVS trên mã nguồn (`docs/RA-BAO-MAT.md`)
 - [x] Dự thảo hồ sơ BVDLCN (`docs/BVDLCN.md`), hướng dẫn hạ tầng và token (`docs/HUONG-DAN-HA-TANG.md`), script `tools/trien-khai/` (kiểm, gộp migration, sinh kết nối DB, nạp secret)
