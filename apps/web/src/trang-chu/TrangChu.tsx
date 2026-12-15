@@ -266,7 +266,7 @@ function GioiThieuMedia() {
   );
 }
 
-export function TrangChu(props: { diaBan: string; vaoDanhSach: () => void }) {
+export function TrangChu(props: { phamVi: string; vaoDanhSach: () => void }) {
   const { tk, loi } = useThongKe();
   const trangThai = [
     { ten: 'Có việc làm', gia: tk?.co_viec_lam ?? 0 },
@@ -301,7 +301,7 @@ export function TrangChu(props: { diaBan: string; vaoDanhSach: () => void }) {
         <button type="button" onClick={props.vaoDanhSach}>
           Vào quản lý hộ gia đình
         </button>
-        <span className="goi-y">Phạm vi: {props.diaBan}</span>
+        <span className="goi-y">Phạm vi: {props.phamVi}</span>
       </div>
     </div>
   );

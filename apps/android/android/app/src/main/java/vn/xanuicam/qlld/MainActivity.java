@@ -2,6 +2,7 @@ package vn.xanuicam.qlld;
 
 import android.app.DownloadManager;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -85,7 +86,7 @@ public class MainActivity extends BridgeActivity {
                 }
             }
         });
-        datMauThanhHeThong();
+        henDatMauThanhHeThong();
         // Nút Quay lại: hỏi giao diện trước (lùi màn, đóng hộp thoại, hỏi trước khi thoát ở Trang chủ).
         // Trang không có window.qlldQuayLai (trang đăng nhập id., trang báo lỗi) thì lùi lịch sử WebView như thường.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -136,6 +137,18 @@ public class MainActivity extends BridgeActivity {
         }
         // WebView bỏ qua window.print(): giao diện gọi QlldAndroid.inTrang() khi có.
         web.addJavascriptInterface(new CauNoiIn(web), "QlldAndroid");
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        henDatMauThanhHeThong();
+    }
+
+    // Plugin SystemBars của Capacitor tự đặt kiểu mặc định (biểu tượng đen) bằng lệnh xếp hàng sau onCreate và sau mỗi lần
+    // đổi cấu hình: gọi ngay thì bị ghi đè, nên xếp hàng sau lệnh của nó.
+    private void henDatMauThanhHeThong() {
+        getWindow().getDecorView().post(this::datMauThanhHeThong);
     }
 
     // Thanh trên của giao diện màu xanh đậm, thanh điều hướng dưới màu trắng: biểu tượng hệ thống phải tương phản.

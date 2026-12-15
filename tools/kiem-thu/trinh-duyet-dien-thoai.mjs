@@ -130,6 +130,14 @@ for (const [w, h, taoDuLieu] of [
         await p.waitForTimeout(300);
         await p.getByRole('button', { name: 'Lưu hộ' }).click();
         await p.getByText('Đã lưu.').waitFor();
+        if (i === 1) {
+          // Nhìn thấy thật, không chỉ có trong DOM: từng bị thanh Lưu dính đáy che (thấy trên M32).
+          const thay = await p.getByText('Đã lưu.').evaluate((e) => {
+            const k = e.getBoundingClientRect();
+            return e.contains(document.elementFromPoint(k.left + 5, k.top + k.height / 2));
+          });
+          if (!thay) throw new Error('"Đã lưu." bị che');
+        }
         if (!/#\/ho\/[0-9a-f-]{36}$/.test(p.url())) throw new Error('đường dẫn ' + p.url());
         if (i === 1) {
           await p.getByRole('button', { name: 'Thêm thành viên', exact: true }).click();

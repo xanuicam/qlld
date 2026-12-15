@@ -221,12 +221,12 @@ export function FormDoiTuong(props: {
           {canhBao.map((l) => TEN_LUAT[l]).join('; ')}.
         </p>
       )}
-      {loi && (
-        <p role="alert" className="loi rong">
-          {loi}
-        </p>
-      )}
       <div className="thanh-tac-vu thanh-luu rong">
+        {loi && (
+          <p role="alert" className="loi">
+            {loi}
+          </p>
+        )}
         <button type="submit" disabled={dangLuu}>
           Lưu thành viên
         </button>

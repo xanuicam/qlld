@@ -18,7 +18,7 @@ import { dongBoNgay, hangDoi, xoaHangDoi } from './offline/dong-bo';
 import { TrangThaiDongBo, useDongBo } from './offline/TrangThaiDongBo';
 import { TrangChu } from './trang-chu/TrangChu';
 import { BaoCao } from './bao-cao/BaoCao';
-import type { MucDiaBan } from './ho/loc';
+import { tenDiaBan, type MucDiaBan } from './ho/loc';
 import { nhanNguoiDung } from './nhan-nguoi-dung';
 import { ThongBaoViTri } from './ThongBaoViTri';
 import { cauNoiAndroid } from './giao-dien/android';
@@ -183,7 +183,10 @@ export function App() {
     switch (l) {
       case 'trang-chu':
         return (
-          <TrangChu diaBan={nguoi.diaBan} vaoDanhSach={() => void moMuc({ loai: 'danh-sach' })} />
+          <TrangChu
+            phamVi={tenDiaBan(diaBan, nguoi.diaBan)}
+            vaoDanhSach={() => void moMuc({ loai: 'danh-sach' })}
+          />
         );
       case 'danh-sach':
         return (
