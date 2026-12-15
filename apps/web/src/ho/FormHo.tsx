@@ -76,9 +76,11 @@ export function FormHo(props: {
 
   useEffect(() => {
     if (!id || daTaiRef.current === id) return; // đã tải rồi thì không nạp đè nội dung đang sửa
+    let boQua = false; // đã sang hộ khác hoặc tải lại: phản hồi về muộn không được đè nội dung đang gõ
     goiApi<DongHo & { ky_nam: number }>('GET', `/api/ho/${id}`)
       .then((h) => hangDoi.phuThaoTacCho(`/api/ho/${id}`, h))
       .then((h) => {
+        if (boQua) return;
         kyNam.current = h.ky_nam;
         suaLuc.current = (h as { sua_luc?: string }).sua_luc;
         setF({
@@ -93,7 +95,12 @@ export function FormHo(props: {
         daTaiRef.current = id;
         setDaTai(id);
       })
-      .catch((e) => setLoi(thongBaoLoi(e)));
+      .catch((e) => {
+        if (!boQua) setLoi(thongBaoLoi(e));
+      });
+    return () => {
+      boQua = true;
+    };
   }, [id, props.lanThu]);
 
   // Sửa nội dung sau khi đã xếp hàng đợi: lần lưu sau thay thế thao tác đang chờ.
@@ -135,6 +142,7 @@ export function FormHo(props: {
             },
       );
       opCho.current = kq.opId;
+      setTin(''); // bỏ dòng "Đang lưu" của phím tắt
       if (kq.trangThai === 'da_xep') {
         setDaXep(true);
         setTin(`${lyDoChuaGui(kq)}: đã lưu tạm trên máy, sẽ tự đồng bộ.`);
