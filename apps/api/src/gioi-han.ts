@@ -1,4 +1,4 @@
-import type { MiddlewareHandler } from 'hono';
+import type { Context, MiddlewareHandler } from 'hono';
 
 export interface KhoDem {
   /** Tăng bộ đếm của khoá trong cửa sổ; trả số lần hiện tại. */
@@ -29,12 +29,19 @@ export function gioiHanTanSuat(opts: {
   cuaSoMs: number;
   tenNhom: string;
   bay?: () => number;
-  khoaTheo?: (ip: string) => string;
+  // Mặc định đếm theo IP. Sau xác thực nên đếm theo người dùng: cán bộ dùng mạng di động (CGNAT) khắp xã nên nhiều
+  // người có thể chung một IP (ADR-0005).
+  khoaTheo?: (c: Context) => string;
+  // true ⇒ yêu cầu không tính vào nhóm này.
+  boQua?: (c: Context) => boolean;
 }): MiddlewareHandler {
   const bay = opts.bay ?? Date.now;
   return async (c, next) => {
-    const ip = c.req.header('cf-connecting-ip') ?? 'khong-ro';
-    const khoa = `${opts.tenNhom}:${opts.khoaTheo ? opts.khoaTheo(ip) : ip}`;
+    if (opts.boQua?.(c)) return next();
+    const theo = opts.khoaTheo
+      ? opts.khoaTheo(c)
+      : (c.req.header('cf-connecting-ip') ?? 'khong-ro');
+    const khoa = `${opts.tenNhom}:${theo}`;
     const n = await opts.kho.tang(khoa, opts.cuaSoMs, bay());
     if (n > opts.toiDa) {
       c.header('retry-after', String(Math.ceil(opts.cuaSoMs / 1000)));

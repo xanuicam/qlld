@@ -106,7 +106,7 @@ export function tuyenBaoCao(db: Db) {
     tham: unknown,
   ) {
     const nguoi = c.get('nguoi');
-    const tep = taoXlsx(bang);
+    const tep = await taoXlsx(bang);
     await db.giaoDich((tx) =>
       ghiNhatKy(tx, nguoi, 'bao_cao', 'xuat_xlsx', ten, phamVi, null, {
         tham_so: tham,
