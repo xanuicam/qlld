@@ -45,6 +45,14 @@ export interface MucDiaBan {
   ten: string;
 }
 
+// Hệ thống do UBND xã Núi Cấm vận hành: phạm vi cấp tỉnh (chỉ là gốc đường dẫn trong claim của id.xanuicam.vn) và
+// cấp xã đều hiện là xã, không nhắc tên tỉnh. Chưa nạp được danh mục thì cũng không hiện mã thô.
+export const TEN_XA = 'Xã Núi Cấm';
+export function tenDiaBan(tatCa: readonly MucDiaBan[], duongDan: string): string {
+  if (duongDan.split('/').length <= 2) return TEN_XA;
+  return tatCa.find((d) => d.duong_dan === duongDan)?.ten ?? 'Ấp ' + duongDan.split('/').pop();
+}
+
 /** Địa bàn con trực tiếp của một địa bàn cha (cho bộ lọc nối tầng). */
 export function diaBanCon(tatCa: readonly MucDiaBan[], cha: string): MucDiaBan[] {
   const sau = cha.split('/').length + 1;

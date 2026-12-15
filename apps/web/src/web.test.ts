@@ -56,14 +56,18 @@ describe('nhãn người dùng ở thanh trên', () => {
     { duong_dan: 'an-giang', cap: 'tinh', ten: 'Tỉnh An Giang' },
     { duong_dan: 'an-giang/nui-cam', cap: 'xa', ten: 'Xã Núi Cấm' },
   ];
-  it('hiện vai trò và tên địa bàn, không hiện mã thô', () => {
-    expect(nhanNguoiDung({ id: '5', vaiTro: 'quan_ly', diaBan: 'an-giang' }, muc)).toBe(
-      'Quản lý · Tỉnh An Giang',
-    );
+  it('phạm vi tỉnh hay xã đều hiện là xã, không nhắc tên tỉnh', () => {
+    for (const diaBan of ['an-giang', 'an-giang/nui-cam'])
+      for (const ds of [muc, []])
+        expect(nhanNguoiDung({ id: '5', vaiTro: 'quan_ly', diaBan }, ds)).toBe(
+          'Quản lý · Xã Núi Cấm',
+        );
   });
-  it('chưa nạp được danh mục thì tạm hiện mã địa bàn', () => {
-    expect(nhanNguoiDung({ id: '5', vaiTro: 'nhap', diaBan: 'an-giang/nui-cam' }, [])).toBe(
-      'Nhập liệu · an-giang/nui-cam',
+  it('ấp: hiện tên ấp; chưa nạp danh mục thì không hiện đường dẫn thô', () => {
+    const ap = { duong_dan: 'an-giang/nui-cam/ap-1', cap: 'thon', ten: 'Ấp Một' };
+    expect(nhanNguoiDung({ id: '5', vaiTro: 'nhap', diaBan: ap.duong_dan }, muc.concat(ap))).toBe(
+      'Nhập liệu · Ấp Một',
     );
+    expect(nhanNguoiDung({ id: '5', vaiTro: 'nhap', diaBan: ap.duong_dan }, [])).not.toContain('/');
   });
 });
