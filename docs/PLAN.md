@@ -30,7 +30,7 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [x] OIDC với id.xanuicam.vn, phiên cookie, CSRF, giới hạn tần suất
 - [x] Ma trận quyền theo địa bàn (tỉnh/huyện/xã/thôn) ở `packages/shared`; mọi route có `canQuyen`
 - [x] Nghiệm thu: test quyền theo địa bàn, nhật ký ghi mọi sửa/xoá
-- [ ] 👤 Nối hạ tầng thật (dời sang Phase 6): client OIDC `qlld` ở id.xanuicam.vn (phiếu XD), Supabase schema `qlld` + adapter `KhoPhien` Postgres, secret Worker
+- [x] 👤 Nối hạ tầng thật (dời sang Phase 6): client OIDC `qlld` ở id.xanuicam.vn (phiếu XD), Supabase schema `qlld` + adapter `KhoPhien` Postgres, secret Worker - xong 15/12/2026 (đăng nhập thật qua Hyperdrive, Phase 8)
 
 ## Phase 3 - Danh mục + Hộ gia đình [x]
 
@@ -58,7 +58,8 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [x] Trang chủ: lịch ngày/tháng/năm, thống kê, ảnh/video giới thiệu, bố cục sạch, mọi cỡ màn hình (TV→điện thoại)
 - [x] Giao diện cùng hệ với UBND; logo/favicon tạm (15/12/2026: thay bằng logo UBND xã Núi Cấm, `tools/tao-bieu-tuong.mjs`; bỏ tên tỉnh khỏi giao diện); tối ưu realtime (SSE/WebSocket qua Durable Object nếu vừa gói free)
 - [x] Subdomain `qlld.xanuicam.vn` (Pages + DNS), xem lại cổng deploy
-- [ ] 👤 Triển khai thật `qlld.xanuicam.vn`: tạo Environment `production` + secret Cloudflare (xem `docs/TRIEN-KHAI.md`), ảnh/video giới thiệu (khai ở `apps/web/public/gioi-thieu.json`), client OIDC + Supabase
+- [x] 👤 Triển khai thật `qlld.xanuicam.vn`: tạo Environment `production` + secret Cloudflare (xem `docs/TRIEN-KHAI.md`), client OIDC + Supabase - xong 13-15/12/2026
+- [ ] 👤 Ảnh/video giới thiệu cho trang chủ (khai ở `apps/web/public/gioi-thieu.json`)
 
 ## Phase 7 - PWA + vỏ Android [x]
 
@@ -118,7 +119,7 @@ hoàn chỉnh. Vỏ Android tải giao diện từ `qlld.xanuicam.vn`, nên ph�
 
 - [x] Deploy production sau `--kiem`: 16/12/2026 `tools/trien-khai/kiem.sh` ĐỦ ĐIỀU KIỆN (token máy active tới 14/01/2027, 2 secret
       Environment `production`, `qlld_app` truy vấn được, DNS, `/api/suc-khoe` 200, OIDC discovery 200); Worker chạy đúng `main` qua CI
-- [x] Đánh dấu phát hành `v26.12.1601` (khuôn `YY.M.DDNN`, `CHANGELOG.md`; phiên bản web/API/Android = `26.12.1601`, Android
+- [x] Đánh dấu phát hành `v26.12.1601` (thẻ gắn trên commit gộp PR #51 vào `main`, sau khi CI triển khai) (khuôn `YY.M.DDNN`, `CHANGELOG.md`; phiên bản web/API/Android = `26.12.1601`, Android
       `versionCode` 26121601)
 - [x] Báo chủ dự án thu hồi token tạm 16/12/2026: token máy `qlld-may-agent` (hạn 14/01/2027) còn cần để xem `wrangler tail` khi thử
       XD-0071 và lượt dọn đêm đầu tiên ⇒ thu hồi ngay sau đó; token CI giữ tới hạn 12/01/2027 rồi thay
