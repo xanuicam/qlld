@@ -24,6 +24,10 @@ OIDC_CLIENT_ID = "qlld"
 # Cấu hình `qlld-supabase` tạo 15/12/2026: pooler chế độ phiên cổng 5432, vai trò qlld_app, sslmode verify-full với CA
 # `supabase-root-2021-ca` (tools/trien-khai/supabase-root-2021-ca.crt), tắt bộ đệm truy vấn. id không phải bí mật.
 # `wrangler dev` cần biến CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE trỏ Postgres trên máy.
+# Dọn dữ liệu quá thời hạn lưu giữ mỗi đêm lúc 02:15 giờ Việt Nam (migration 0008, docs/BVDLCN.md mục 4).
+[triggers]
+crons = ["15 19 * * *"]
+
 [[hyperdrive]]
 binding = "HYPERDRIVE"
 id = "8a8e601377de4d3da5dc507416531d08"
