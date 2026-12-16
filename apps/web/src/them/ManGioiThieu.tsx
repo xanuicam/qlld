@@ -41,8 +41,9 @@ export function ManGioiThieu() {
       <h3>Cách dùng dữ liệu</h3>
       <ul>
         <li>
-          Dữ liệu hộ và người lao động lưu trên máy chủ của UBND xã, chỉ dùng cho công tác thống kê
-          lao động, việc làm của xã.
+          Dữ liệu hộ và người lao động lưu trên máy chủ dữ liệu do UBND xã thuê (Supabase, đặt ngoài
+          Việt Nam, có mã hoá), chỉ dùng cho công tác thống kê lao động, việc làm của xã. Giữ 5 năm
+          sau năm của kỳ thu thập rồi tự xoá.
         </li>
         <li>
           Mỗi tài khoản chỉ thấy địa bàn được giao; mọi thay đổi đều được ghi nhật ký (ai, lúc nào).
@@ -53,6 +54,10 @@ export function ManGioiThieu() {
         </li>
         <li>Vị trí chỉ dùng để kiểm tra máy ở trong xã; máy chủ không lưu lại.</li>
         <li>Ứng dụng không có quảng cáo, không gửi dữ liệu cho bên thứ ba.</li>
+        <li>
+          Yêu cầu xem, sửa, xoá thông tin cá nhân: Nguyễn Trang Tình Sử - Văn phòng HĐND và UBND xã
+          Núi Cấm.
+        </li>
       </ul>
     </section>
   );

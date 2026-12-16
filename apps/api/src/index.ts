@@ -3,6 +3,7 @@ import { app as appChuaCauHinh, taoApp } from './app';
 import { KhoDemBoNho } from './gioi-han';
 import { thanhPhanOidcThat } from './oidc';
 import { KhoPhienPostgres } from './phien-postgres';
+import { donDuLieu } from './don-du-lieu';
 import { docRanhGioi, type RanhGioi } from './vi-tri';
 
 // Secret + biến của Worker. Thiếu giá trị bắt buộc ⇒ /api/* trả 503 (không lộ gì).
@@ -27,6 +28,25 @@ const khoDem = new KhoDemBoNho();
 let ranhGioi: RanhGioi | null = null;
 
 export default {
+  async scheduled(_su: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    const urlHyperdrive = env.HYPERDRIVE?.connectionString || undefined;
+    const urlDb = urlHyperdrive ?? env.DATABASE_URL;
+    if (!urlDb) {
+      console.error('don_du_lieu_loi', 'thieu_cau_hinh');
+      return;
+    }
+    const kn = taoDbPostgres(urlDb, { quaHyperdrive: urlHyperdrive !== undefined });
+    try {
+      await donDuLieu(kn.db);
+    } catch (e) {
+      // Thiếu migration 0008 hoặc CSDL lỗi: chỉ loại + mã lỗi, lần chạy đêm sau thử lại.
+      console.error('don_du_lieu_loi', (e as Error).name, (e as { code?: unknown }).code ?? '');
+      throw e;
+    } finally {
+      ctx.waitUntil(kn.dong());
+    }
+  },
+
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     // Cờ miễn TLS và chuỗi kết nối lấy từ CÙNG một nguồn: không bao giờ tắt TLS cho DATABASE_URL tự nhập.
     const urlHyperdrive = env.HYPERDRIVE?.connectionString || undefined;
