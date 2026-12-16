@@ -116,4 +116,11 @@ hoàn chỉnh. Vỏ Android tải giao diện từ `qlld.xanuicam.vn`, nên ph�
 
 ## Phase 9 - Phát hành + thu hồi token [ ]
 
-- [ ] Deploy production sau `--kiem`, đánh dấu phát hành, báo chủ dự án thu hồi token tạm
+- [x] Deploy production sau `--kiem`: 16/12/2026 `tools/trien-khai/kiem.sh` ĐỦ ĐIỀU KIỆN (token máy active tới 14/01/2027, 2 secret
+      Environment `production`, `qlld_app` truy vấn được, DNS, `/api/suc-khoe` 200, OIDC discovery 200); Worker chạy đúng `main` qua CI
+- [x] Đánh dấu phát hành `v26.12.1601` (khuôn `YY.M.DDNN`, `CHANGELOG.md`; phiên bản web/API/Android = `26.12.1601`, Android
+      `versionCode` 26121601)
+- [x] Báo chủ dự án thu hồi token tạm 16/12/2026: token máy `qlld-may-agent` (hạn 14/01/2027) còn cần để xem `wrangler tail` khi thử
+      XD-0071 và lượt dọn đêm đầu tiên ⇒ thu hồi ngay sau đó; token CI giữ tới hạn 12/01/2027 rồi thay
+- [ ] Trước khi gán quyền qlld cho cán bộ thật: `ubnd` làm phía gửi thu hồi phiên (XD-0071) + thử thật (mục còn lại của Phase 8)
+- [ ] 👤 Android lên Google Play: khoá ký tải lên + hồ sơ cửa hàng (`docs/HUONG-DAN-HA-TANG.md` bước 7)
