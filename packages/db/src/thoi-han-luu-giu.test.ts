@@ -79,3 +79,42 @@ describe('migration 0008: thời hạn lưu giữ', () => {
     await expect(db.query(`delete from qlld.nhat_ky`)).rejects.toThrow(/bat bien/);
   });
 });
+
+describe('migration 0008: vai trò qlld_app không lợi dụng được hàm dọn', () => {
+  it('không tự chọn ngày xoá, kỳ, hộ; không sửa nhật ký; vẫn gọi được hàm dọn', async () => {
+    const { db, namNay, ho } = await dung();
+    const h = await ho('H', namNay, null);
+    await db.query('set role qlld_app');
+    // Đặt lùi ngày xoá: bị ép về lúc hiện tại nên hàm dọn không xoá hẳn.
+    await db.query(`update qlld.ho set da_xoa_luc = '2000-01-01' where id = $1`, [h.ho]);
+    const [r] = await db.query<{ cu: boolean }>(
+      `select da_xoa_luc > now() - interval '1 minute' as cu from qlld.ho where id = $1`,
+      [h.ho],
+    );
+    expect(r!.cu).toBe(true);
+    await expect(
+      db.query(`update qlld.ho set da_xoa_luc = '2000-01-01' where id = $1`, [h.ho]),
+    ).rejects.toThrow(/da_xoa_luc/);
+    await db.query(`update qlld.ho set da_xoa_luc = null where id = $1`, [h.ho]); // khôi phục được
+    await expect(
+      db.query(`update qlld.ho set ky_nam = $2 where id = $1`, [h.ho, namNay - 6]),
+    ).rejects.toThrow(/ky_nam/);
+    await expect(
+      db.query(`update qlld.doi_tuong set ho_id = gen_random_uuid() where id = $1`, [h.dt]),
+    ).rejects.toThrow(/ho_id/);
+    await expect(
+      db.query(
+        `insert into qlld.ho(ma_ho,dia_ban,so_so,loai_ho,ho_ten_chu_ho,ky_nam,da_xoa_luc)
+         values ('X','AG/NC',1,'HK','x',$1,'2000-01-01')`,
+        [namNay],
+      ),
+    ).rejects.toThrow(/da xoa/);
+    await db.query(`select set_config('qlld.dang_don','co',false)`);
+    await expect(db.query(`update qlld.nhat_ky set truoc = null, sau = null`)).rejects.toThrow(
+      /permission denied/,
+    );
+    expect(await don(db)).toMatchObject({ ho: 0, doi_tuong: 0 });
+    expect(await db.query(`select 1 from qlld.ho where id = $1`, [h.ho])).toHaveLength(1);
+    await db.query('reset role');
+  });
+});

@@ -31,7 +31,10 @@ export default {
   async scheduled(_su: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     const urlHyperdrive = env.HYPERDRIVE?.connectionString || undefined;
     const urlDb = urlHyperdrive ?? env.DATABASE_URL;
-    if (!urlDb) return;
+    if (!urlDb) {
+      console.error('don_du_lieu_loi', 'thieu_cau_hinh');
+      return;
+    }
     const kn = taoDbPostgres(urlDb, { quaHyperdrive: urlHyperdrive !== undefined });
     try {
       await donDuLieu(kn.db);

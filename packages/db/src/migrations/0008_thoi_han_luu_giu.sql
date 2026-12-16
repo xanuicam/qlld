@@ -23,6 +23,51 @@ begin
   raise exception 'qlld.nhat_ky la bat bien (chi INSERT)';
 end $$;
 
+-- Hàm dọn xoá hẳn theo da_xoa_luc và ky_nam, nên ứng dụng KHÔNG được tự chọn hai giá trị này (rà độc lập 16/12/2026):
+-- lộ chuỗi kết nối qlld_app thì kẻ xấu đặt lùi ngày xoá rồi gọi hàm dọn là xoá hẳn được dữ liệu. Áp cho mọi vai trò
+-- trừ chủ bảng; API chỉ đặt da_xoa_luc = now() (xoá mềm) hoặc null (khôi phục), không đổi ky_nam hay ho_id.
+create or replace function qlld.khoa_cot_luu_giu() returns trigger language plpgsql as $$
+begin
+  if current_user <> 'qlld_app' then
+    return new;
+  end if;
+  if new.da_xoa_luc is not null then
+    if old.da_xoa_luc is null then
+      new.da_xoa_luc := now();
+    elsif new.da_xoa_luc is distinct from old.da_xoa_luc then
+      raise exception 'da_xoa_luc chi dat bang now() hoac null';
+    end if;
+  end if;
+  -- IF lồng nhau: plpgsql không bảo đảm đánh giá tắt, đọc new.ho_id trên bảng ho sẽ lỗi.
+  if tg_table_name = 'ho' then
+    if new.ky_nam is distinct from old.ky_nam then
+      raise exception 'khong doi ky_nam cua ho';
+    end if;
+  elsif new.ho_id is distinct from old.ho_id then
+    raise exception 'khong doi ho_id cua doi tuong';
+  end if;
+  return new;
+end $$;
+drop trigger if exists ho_khoa_cot_luu_giu on qlld.ho;
+create trigger ho_khoa_cot_luu_giu before update on qlld.ho
+  for each row execute function qlld.khoa_cot_luu_giu();
+drop trigger if exists doi_tuong_khoa_cot_luu_giu on qlld.doi_tuong;
+create trigger doi_tuong_khoa_cot_luu_giu before update on qlld.doi_tuong
+  for each row execute function qlld.khoa_cot_luu_giu();
+-- INSERT kèm da_xoa_luc lùi ngày cũng chặn.
+create or replace function qlld.khoa_cot_luu_giu_them() returns trigger language plpgsql as $$
+begin
+  if current_user = 'qlld_app' and new.da_xoa_luc is not null then
+    raise exception 'khong them ban ghi da xoa';
+  end if;
+  return new;
+end $$;
+drop trigger if exists ho_khoa_them on qlld.ho;
+create trigger ho_khoa_them before insert on qlld.ho for each row execute function qlld.khoa_cot_luu_giu_them();
+drop trigger if exists doi_tuong_khoa_them on qlld.doi_tuong;
+create trigger doi_tuong_khoa_them before insert on qlld.doi_tuong
+  for each row execute function qlld.khoa_cot_luu_giu_them();
+
 create index if not exists nhat_ky_luc on qlld.nhat_ky (luc) where truoc is not null or sau is not null;
 
 create or replace function qlld.don_du_lieu_het_han()
@@ -38,6 +83,7 @@ declare
   ho_xoa uuid[];
   dt_xoa uuid[];
   so_nhat_ky int;
+  so_nhat_ky_2 int;
   so_phien int;
   so_yeu_cau int;
 begin
@@ -50,10 +96,13 @@ begin
 
   -- Xoá hẳn thì nhật ký của bản ghi đó cũng không còn giữ nội dung, kể cả khi chưa đủ 5 năm.
   update qlld.nhat_ky set truoc = null, sau = null
-   where (truoc is not null or sau is not null)
-     and (luc < now() - make_interval(years => so_nam_giu)
-          or ban_ghi = any(select x::text from unnest(ho_xoa || dt_xoa) x));
+   where (truoc is not null or sau is not null) and luc < now() - make_interval(years => so_nam_giu);
   get diagnostics so_nhat_ky = row_count;
+  update qlld.nhat_ky set truoc = null, sau = null
+   where (truoc is not null or sau is not null) and bang in ('ho', 'doi_tuong')
+     and ban_ghi = any(select x::text from unnest(ho_xoa || dt_xoa) x);
+  get diagnostics so_nhat_ky_2 = row_count;
+  so_nhat_ky := so_nhat_ky + so_nhat_ky_2;
 
   delete from qlld.doi_tuong where id = any(dt_xoa);
   delete from qlld.ho where id = any(ho_xoa);

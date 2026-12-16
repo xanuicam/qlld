@@ -54,14 +54,14 @@ Luật yêu cầu lưu trong thời gian phù hợp mục đích (Điều 3 kho�
 | Phiên đăng nhập                 | 8 giờ                                           | xoá sau 1 ngày                                                |
 | Phản hồi chống gửi trùng        | 30 ngày                                         | xoá                                                           |
 
-Báo cáo tổng hợp (số liệu, không có tên người) đã nộp lên cấp trên do văn thư lưu theo chế độ lưu trữ của xã, ngoài hệ thống này. Hàm dọn chạy bằng quyền chủ bảng; ngoài hàm này nhật ký vẫn bất biến.
+Báo cáo tổng hợp (số liệu, không có tên người) đã nộp lên cấp trên do văn thư lưu theo chế độ lưu trữ của xã, ngoài hệ thống này. Hàm dọn chạy bằng quyền chủ bảng. Vai trò ứng dụng `qlld_app` không sửa được nhật ký, không tự chọn được ngày xoá mềm (luôn là lúc xoá) và không đổi được kỳ của hộ, nên không dùng hàm dọn để xoá hẳn dữ liệu còn hạn được; chỉ chủ bảng (quản trị CSDL) vượt được các khoá này. Sau khi chạy migration 0008, kiểm `select has_function_privilege(r, 'qlld.don_du_lieu_het_han()', 'execute') from unnest(array['anon','authenticated','service_role']) r;` đều là `false`.
 
 ## 5. Quyền của người có dữ liệu
 
 - **Xem, sửa:** cán bộ có quyền `sua` sửa trực tiếp; mọi thay đổi đều ghi nhật ký.
 - **Xoá:** cán bộ quản lý xoá mềm. Xoá hẳn hiện chưa có giao diện: làm thủ công trong CSDL và ghi biên bản.
 - **Đầu mối:** Nguyễn Trang Tình Sử - Văn phòng HĐND và UBND xã Núi Cấm. Tiếp nhận yêu cầu xem, sửa, xoá, khiếu nại về dữ liệu cá nhân, trực tiếp tại trụ sở UBND xã.
-- **Thời hạn trả lời:** không quá 10 ngày làm việc kể từ ngày nhận yêu cầu (Luật giao Chính phủ quy định chi tiết, Điều 4 khoản 5; văn bản hướng dẫn quy định ngắn hơn thì theo văn bản đó). Không thực hiện được (ví dụ dữ liệu phải giữ cho báo cáo kỳ chưa khoá) thì trả lời bằng văn bản nêu lý do (Điều 14 khoản 5).
+- **Thời hạn trả lời:** không quá 10 ngày làm việc kể từ ngày nhận yêu cầu (Luật giao Chính phủ quy định chi tiết, Điều 4 khoản 5; văn bản hướng dẫn quy định ngắn hơn thì theo văn bản đó). Không thực hiện được thì trả lời bằng văn bản nêu lý do; với yêu cầu xoá, đó là khi có lý do chính đáng như dữ liệu phải giữ cho báo cáo kỳ chưa khoá (Điều 14 khoản 5).
 
 ## 6. Sự cố
 
@@ -70,7 +70,7 @@ Báo cáo tổng hợp (số liệu, không có tên người) đã nộp lên c
   - đổi mật khẩu vai trò `qlld_app` bằng `tao-ket-noi-db.mjs` (xoá `qlld-supabase.env` trước), rồi `nap-secret.sh worker`;
   - thu hồi token Cloudflare;
   - huỷ mọi phiên: `delete from qlld.phien;`.
-- **Thông báo:** chậm nhất **72 giờ** kể từ khi phát hiện, gửi cơ quan chuyên trách bảo vệ dữ liệu cá nhân (Cục An ninh mạng và phòng, chống tội phạm sử dụng công nghệ cao - A05, Bộ Công an), khi vi phạm có thể xâm phạm tính mạng, sức khoẻ, danh dự, nhân phẩm, tài sản của người dân (Điều 23 khoản 1). Hạ tầng (Cloudflare, Supabase) là bên xử lý, báo cho UBND xã.
+- **Thông báo:** chậm nhất **72 giờ** kể từ khi phát hiện, gửi cơ quan chuyên trách bảo vệ dữ liệu cá nhân (Cục An ninh mạng và phòng, chống tội phạm sử dụng công nghệ cao - A05, Bộ Công an), khi vi phạm có thể gây tổn hại quốc phòng, an ninh quốc gia, trật tự, an toàn xã hội hoặc xâm phạm tính mạng, sức khoẻ, danh dự, nhân phẩm, tài sản của người dân (Điều 23 khoản 1). Hạ tầng (Cloudflare, Supabase) là bên xử lý, báo cho UBND xã.
 - **Đầu mối sự cố:** Nguyễn Trang Tình Sử - Văn phòng HĐND và UBND xã Núi Cấm; người phát triển hệ thống hỗ trợ kỹ thuật và lập biên bản.
 - **Mẫu thông báo** (điền rồi gửi kèm biên bản):
 
