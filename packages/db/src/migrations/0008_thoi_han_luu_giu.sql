@@ -89,10 +89,20 @@ declare
 begin
   perform set_config('qlld.dang_don', 'co', true);
 
-  select coalesce(array_agg(id), '{}') into ho_xoa from qlld.ho
-   where da_xoa_luc < now() - han_xoa_mem or ky_nam < nam_cu;
-  select coalesce(array_agg(id), '{}') into dt_xoa from qlld.doi_tuong
-   where da_xoa_luc < now() - han_xoa_mem or ho_id = any(ho_xoa);
+  -- Bản xoá mềm chỉ xoá hẳn khi nhật ký có đúng lượt xoá đó (cùng giao dịch nên cùng mốc now()): xoá mềm bằng SQL
+  -- trực tiếp, không qua API, thì không có dòng này và dữ liệu được giữ lại để điều tra (rà soát độc lập 16/12/2026).
+  select coalesce(array_agg(h.id), '{}') into ho_xoa from qlld.ho h
+   where h.ky_nam < nam_cu
+      or (h.da_xoa_luc < now() - han_xoa_mem
+          and exists (select 1 from qlld.nhat_ky n
+                       where n.bang = 'ho' and n.ban_ghi = h.id::text
+                         and n.hanh_dong = 'xoa_mem' and n.luc = h.da_xoa_luc));
+  select coalesce(array_agg(d.id), '{}') into dt_xoa from qlld.doi_tuong d
+   where d.ho_id = any(ho_xoa)
+      or (d.da_xoa_luc < now() - han_xoa_mem
+          and exists (select 1 from qlld.nhat_ky n
+                       where n.ban_ghi in (d.id::text, d.ho_id::text)
+                         and n.hanh_dong = 'xoa_mem' and n.luc = d.da_xoa_luc));
 
   -- Xoá hẳn thì nhật ký của bản ghi đó cũng không còn giữ nội dung, kể cả khi chưa đủ 5 năm.
   update qlld.nhat_ky set truoc = null, sau = null

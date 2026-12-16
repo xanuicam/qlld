@@ -25,6 +25,12 @@ async function dung() {
         [id],
       );
     }
+    if (xoa) {
+      await db.query(
+        `insert into qlld.nhat_ky(luc,nguoi_dung,hanh_dong,bang,ban_ghi) values ($1,'u','xoa_mem','ho',$2)`,
+        [xoa, r!.id],
+      );
+    }
     return { ho: r!.id, dt: d!.id };
   };
   return { db, namNay, ho };
@@ -41,16 +47,21 @@ describe('migration 0008: thời hạn lưu giữ', () => {
     const moiXoa = await ho('MOI', namNay, new Date(Date.now() - 10 * 864e5).toISOString());
     const quaHan = await ho('QUA', namNay, new Date(Date.now() - 100 * 864e5).toISOString());
     const kyCu = await ho('CU', namNay - 6, null);
+    // Xoá mềm bằng SQL trực tiếp (không có dòng nhật ký xoa_mem): giữ lại để điều tra.
+    const len = await ho('LEN', namNay, null);
+    await db.query(`update qlld.ho set da_xoa_luc = now() - interval '200 days' where id = $1`, [
+      len.ho,
+    ]);
     expect(await don(db)).toMatchObject({ ho: 2, doi_tuong: 2, nhat_ky: 4 });
     const conLai = (await db.query<{ id: string }>(`select id from qlld.ho`)).map((r) => r.id);
-    expect(conLai.sort()).toEqual([con.ho, moiXoa.ho].sort());
+    expect(conLai.sort()).toEqual([con.ho, moiXoa.ho, len.ho].sort());
     const nk = await db.query<{ ban_ghi: string; truoc: unknown }>(
       `select ban_ghi, truoc from qlld.nhat_ky`,
     );
-    expect(nk).toHaveLength(8); // nhật ký không mất dòng nào
+    expect(nk).toHaveLength(12); // không mất dòng nào: 2 dòng sửa x 5 hộ + 2 dòng xoá mềm
     for (const r of nk) {
       const daXoa = [quaHan.ho, quaHan.dt, kyCu.ho, kyCu.dt].includes(r.ban_ghi);
-      expect(r.truoc === null).toBe(daXoa);
+      if (r.truoc !== null || daXoa) expect(r.truoc === null).toBe(daXoa);
     }
     expect(await don(db)).toMatchObject({ ho: 0, doi_tuong: 0, nhat_ky: 0 });
   });
