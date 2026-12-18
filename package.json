@@ -23,7 +23,7 @@
     "kiem:du-lieu": "node tools/bao-mat/quet-du-lieu-ca-nhan.mjs"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261209.1",
+    "@cloudflare/workers-types": "^5.20261214.1",
     "@electric-sql/pglite": "^0.6.3",
     "@eslint/js": "^10.0.1",
     "@types/react": "^19.3.3",
