@@ -37,7 +37,7 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [x] Danh mục: học vấn, CMKT, nhóm nghề, ngành, lý do không tham gia (nạp từ đặc tả)
 - [x] CRUD hộ: danh sách + lọc địa bàn/số sổ/loại hộ/tìm kiếm/trùng mã hộ, phân trang, phím tắt F7-F10
 - [x] Xoá mềm + khôi phục, loại biến động
-- [ ] 👤 Cung cấp TÊN chính thức cho các mã nhóm công việc (hiện tên tạm "Mã <ma>") và danh mục loại biến động chính thức (hiện tập khởi đầu) - không chặn Phase 4
+- [ ] 👤 Cung cấp TÊN chính thức cho các mã nhóm công việc (hiện tên tạm "Mã <ma>") và danh mục loại biến động chính thức (hiện tập khởi đầu) - không chặn Phase 4. 20/12/2026: đã đối chiếu, mã 614-619, 641-671 không có trong danh mục nghề nghiệp quốc gia (Quyết định 34/2020/QĐ-TTg) ⇒ là mã riêng của hệ thống mẫu, phải lấy tên từ hệ thống đó
 
 ## Phase 4 - Đối tượng (nhân khẩu) + kiểm tra lỗi [x]
 
@@ -51,7 +51,11 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
 - [x] Danh sách: có việc làm, thất nghiệp, không HĐKT, lao động nước ngoài
 - [x] Biểu tổng hợp có sẵn + tuỳ biến, tổng hợp biến động, chỉ tiêu nông thôn mới
 - [x] Xuất Excel/PDF theo mẫu Thông tư 01/2022/TT-BLĐTBXH, xuất sổ cấp thôn
-- [ ] 👤 Cung cấp mẫu biểu chính thức Thông tư 01/2022/TT-BLĐTBXH (Excel) để ánh xạ cột 1-1 (hiện xuất theo cấu trúc chung, PDF bằng in của trình duyệt); xác nhận định nghĩa "lao động nước ngoài" (cột `lam_viec_nuoc_ngoai`/`nuoc_lam_viec` là giả định); ngưỡng đạt chỉ tiêu NTM
+- [x] Ánh xạ cột theo mẫu Thông tư 01/2022/TT-BLĐTBXH: KHÔNG làm (20/12/2026) - Thông tư bị bãi bỏ từ 15/01/2027 (Thông tư
+      31/2026/TT-BNV). Mẫu 04 của Thông tư là báo cáo của Sở, không phải của xã
+- [ ] 👤 ⏰ TRƯỚC 15/01/2027: văn bản giao UBND xã tiếp tục thu thập thông tin lao động (căn cứ mới, `docs/BVDLCN.md` mục 2a) và mẫu báo cáo
+      cấp trên yêu cầu (nếu có); xác nhận định nghĩa "lao động nước ngoài" (cột `lam_viec_nuoc_ngoai`/`nuoc_lam_viec` là giả định); ngưỡng
+      đạt chỉ tiêu NTM
 
 ## Phase 6 - Giao diện website + trang chủ [x]
 
@@ -79,7 +83,8 @@ Quy tắc: một phiên = MỘT Phase; xong ghi `[x]`, cập nhật `logs/STATE.
       #1404, #1405) đều chạy thật. Production 16/12/2026: 4/4 lượt báo (1 đổi mật khẩu, 3 đổi quyền qlld) nhận 200 sau 2-3 giây, qlld bắt
       đăng nhập lại
 - [ ] 👤 Nghiệm thu nốt huỷ phiên trên production: GỠ HẲN quyền qlld của tài khoản thử ở `quantri.xanuicam.vn` thì phiên đang mở nhận
-      401 trong 1 phút; làm lại với khoá tài khoản (hai ca này mới có test, chưa thử thật)
+      401 trong 1 phút; làm lại với khoá tài khoản (hai ca này mới có test, chưa thử thật;
+      đọc mã `ubnd` 20/12/2026: gỡ quyền đi cùng tuyến và cùng giao dịch với ca đổi quyền đã đạt, chỉ khác chữ lý do)
 - [ ] Xác nhận lượt dọn dữ liệu đêm (cron 02:15) đã chạy: cần 👤 sửa IP cho phép của token `qlld-may-agent` (lỗi Cloudflare 9109)
 - [x] Khi có Worker thật: đo xuất Excel lớn; giới hạn tần suất (KHÔNG theo IP trụ sở: cán bộ dùng mạng di động khắp xã, ADR-0005 - giữ hạn theo phiên/người dùng). 13/12/2026 kết nối tới pooler bằng `qlld_app` từ máy agent đạt, nhưng 14/12 Worker thật lỗi `TLS_HANDSHAKE_FAILED` (CA riêng Supabase) ⇒ chuyển sang Hyperdrive (ADR-0004, PR #29, #30): 15/12/2026 Worker đọc/ghi CSDL qua Hyperdrive đạt. Thay CA gốc Supabase trước 26/04/2031. 15/12/2026 (tối): đo xuất Excel 50.000 dòng x 15 cột trên máy: bản cũ 13,3 giây, chuỗi XML ~68 MB (có thể vượt 128 MB bộ nhớ Worker) ⇒ viết lại bộ ghi xlsx: sinh XML theo lô 1.000 dòng, nén bằng `CompressionStream` gốc, tự đóng gói ZIP: 50.000 dòng 0,8 giây, 10.000 dòng 0,2 giây; Python `zipfile` và Excel thật mở đúng 50.003 dòng. Giới hạn tần suất: theo IP chỉ còn chặn dội trước xác thực (3.000/phút), sau xác thực 300/phút theo người dùng, danh sách phân trang (`/bao-cao/danh-sach`, `/kiem-tra`) 60/phút, xuất dữ liệu 20/phút theo người dùng. Bộ đếm vẫn riêng từng isolate: binding Rate Limiting của Cloudflare chưa rõ có ở gói của tài khoản UBND và cũng chỉ đếm theo từng điểm, Durable Object để khi cần. Chưa đo 50.000 dòng trên Worker thật vì phải ghi chừng ấy dòng giả vào CSDL thật
 - [x] Thử lại trên `qlld.xanuicam.vn` thật (chờ IdP `ubnd`, Supabase, secret) và vỏ Android bằng adb. 15/12/2026: đăng nhập thật qua `id.xanuicam.vn` ĐẠT (phiên `quan_ly`/`an-giang`, sau phiếu LO-0036 bên `ubnd` và Hyperdrive); vỏ Android trên M32 thật ĐẠT (qua xác minh Cloudflare của `id.`, đăng nhập, báo cáo, xuất Excel). Chiều 15/12/2026 (chủ dự án cho phép): nhập liệu thật trên M32 ĐẠT - thêm hộ `THU-0001`, thêm thành viên, sửa hộ, Kiểm tra dữ liệu lỗi nêu đúng 4 lỗi, xuất Excel 1 hộ 1 khẩu, xoá hộ (xoá mềm: bản ghi và nhật ký thử còn trong CSDL). Phát hiện: báo cáo/Excel ghi đường dẫn thô `an-giang/nui-cam/<ấp>` thay tên ấp ⇒ đã sửa; hộp xác nhận của WebView hiện nút tiếng Anh `CANCEL/OK` ⇒ Phase 8b
