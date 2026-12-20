@@ -1,6 +1,6 @@
 # ADR-0006 - Huỷ phiên khi `id.` đổi hoặc thu hồi quyền
 
-Trạng thái: Chấp nhận (15/12/2026, chủ dự án uỷ quyền chọn phương án). Phía gửi ở `ubnd` còn chờ phiếu XD-0071.
+Trạng thái: Chấp nhận (15/12/2026, chủ dự án uỷ quyền chọn phương án). Phía gửi ở `ubnd` chạy production từ 16/12/2026 (XD-0071).
 
 ## Bối cảnh
 
@@ -29,6 +29,7 @@ Nhận thông báo theo chuẩn **OpenID Connect Back-Channel Logout 1.0** tại
 
 ## Hệ quả
 
-- Khi `ubnd` chưa gửi, hành vi như cũ: trễ tới 8 giờ.
+- Lượt báo gửi lại muộn mang `iat` mới nên có thể huỷ cả phiên đăng nhập lại hợp lệ. Chấp nhận: người dùng chỉ phải đăng nhập lại.
+  Không thêm claim riêng `thu_hoi_luc` (20/12/2026): giữ đúng chuẩn, và huỷ thừa an toàn hơn bỏ sót.
 - Lỡ mất thông báo (bên gửi bỏ cuộc) thì phiên vẫn tự hết sau 8 giờ. Huỷ tay: `delete from qlld.phien where nguoi_dung = '<sub>';`.
 - Dữ liệu đã tải về máy (tệp Excel) không thu hồi được.
