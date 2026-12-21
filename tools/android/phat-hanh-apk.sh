@@ -36,6 +36,8 @@ tao_khoa() {
   [ -e "$KHOA" ] && loi "đã có khoá $KHOA - không tạo đè (tạo đè = mất khả năng cập nhật)."
   [ -e "$TEP_MK" ] && loi "đã có $TEP_MK mà chưa có khoá - kiểm tra lại bản khôi phục, không ghi đè."
   command -v keytool >/dev/null || loi "thiếu keytool (cài JDK)."
+  # Lệnh `!` của Claude Code, CI... không có bàn phím: read thoát im lặng, nên báo rõ.
+  [ -t 0 ] || loi "cần gõ mật khẩu: chạy lệnh này trong cửa sổ terminal riêng (Ubuntu/WSL), không qua dấu ! của Claude Code."
   mkdir -p -m 700 "$THU_MUC_KHOA"
   local mk mk2
   read -rs -p "Mật khẩu khoá ký (>= 12 ký tự; chữ, số, . _ - @ +): " mk; echo

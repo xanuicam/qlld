@@ -138,7 +138,7 @@ Agent sẽ:
 
 ## Bước 7 - Phát hành APK Android (chủ dự án, ADR-0007)
 
-- Tạo khoá ký MỘT LẦN (hỏi mật khẩu, không in; khoá ở `~/.config/tsumind/khoa-ky/qlld/upload.jks`, mật khẩu ở
+- Tạo khoá ký MỘT LẦN trong cửa sổ terminal riêng (Ubuntu/WSL), không qua dấu `!` của Claude Code vì lệnh cần gõ mật khẩu (hỏi mật khẩu, không in; khoá ở `~/.config/tsumind/khoa-ky/qlld/upload.jks`, mật khẩu ở
   `~/.config/tsumind/qlld-android-upload.env`, quyền 600). Đã có khoá theo hướng dẫn cũ ở đúng chỗ đó thì bỏ qua bước này:
   ```bash
   tools/android/phat-hanh-apk.sh --tao-khoa
