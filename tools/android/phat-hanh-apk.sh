@@ -3,7 +3,10 @@
 # Trang /tai-ung-dung trỏ tới releases/latest/download/qlld.apk, nên MỖI bản phát hành phải chạy lệnh này.
 #
 #   tools/android/phat-hanh-apk.sh --tao-khoa   # một lần: tạo khoá ký (hỏi mật khẩu, không in ra)
-#   tools/android/phat-hanh-apk.sh v26.12.1601  # build từ đúng thẻ, ký, kiểm, đính vào Release
+#   tools/android/phat-hanh-apk.sh v26.12.1601  # chạy từ main: build thẻ trong worktree tạm, ký, kiểm, đính vào Release
+#
+# Release mới: tạo dạng nháp (`gh release create <thẻ> --draft`), chạy lệnh này, rồi mới công khai - nếu không, nút tải
+# (releases/latest) trả 404 trong lúc chờ.
 #
 # Mất khoá = máy đã cài không cập nhật được nữa (phải gỡ rồi cài lại). Sao lưu bản mã hoá `age -p` của tệp .jks
 # và tệp mật khẩu ra nơi an toàn ngay sau khi tạo.
@@ -20,15 +23,26 @@ VAN_TAY_CHUAN="$GOC/apps/android/chung-thu-ky.sha256" # vân tay SHA-256 chứng
 
 loi() { echo "LỖI: $*" >&2; exit 1; }
 
+# Đọc mật khẩu từ tệp KEY=VALUE mà KHÔNG nạp bằng `.` (ký tự đặc biệt trong mật khẩu không bị shell diễn giải).
+doc_mat_khau() {
+  local dong
+  IFS= read -r dong < "$TEP_MK" || [ -n "$dong" ] || loi "tệp mật khẩu rỗng: $TEP_MK"
+  [ "${dong%%=*}" = ANDROID_KEYSTORE_PASSWORD ] || loi "tệp $TEP_MK phải có dòng đầu ANDROID_KEYSTORE_PASSWORD=..."
+  ANDROID_KEYSTORE_PASSWORD="${dong#ANDROID_KEYSTORE_PASSWORD=}"
+  export ANDROID_KEYSTORE_PASSWORD
+}
+
 tao_khoa() {
   [ -e "$KHOA" ] && loi "đã có khoá $KHOA - không tạo đè (tạo đè = mất khả năng cập nhật)."
+  [ -e "$TEP_MK" ] && loi "đã có $TEP_MK mà chưa có khoá - kiểm tra lại bản khôi phục, không ghi đè."
   command -v keytool >/dev/null || loi "thiếu keytool (cài JDK)."
   mkdir -p -m 700 "$THU_MUC_KHOA"
   local mk mk2
-  read -rs -p "Mật khẩu khoá ký (>= 12 ký tự): " mk; echo
+  read -rs -p "Mật khẩu khoá ký (>= 12 ký tự; chữ, số, . _ - @ +): " mk; echo
   read -rs -p "Nhập lại: " mk2; echo
   [ "$mk" = "$mk2" ] || loi "hai lần nhập không khớp."
   [ "${#mk}" -ge 12 ] || loi "mật khẩu quá ngắn."
+  [[ "$mk" =~ ^[A-Za-z0-9._@+-]+$ ]] || loi "mật khẩu chỉ dùng chữ, số và . _ - @ + (để tệp KEY=VALUE an toàn khi công cụ khác nạp)."
   (umask 077; printf 'ANDROID_KEYSTORE_PASSWORD=%s\n' "$mk" > "$TEP_MK")
   ANDROID_KEYSTORE_PASSWORD="$mk" keytool -genkeypair -keystore "$KHOA" -storetype PKCS12 \
     -alias "$BI_DANH" -keyalg RSA -keysize 4096 -validity 10000 \
@@ -39,16 +53,15 @@ tao_khoa() {
   echo "Việc tiếp: sao lưu mã hoá, ví dụ: tar -C ~/.config/tsumind -c khoa-ky/qlld qlld-android-upload.env | age -p > qlld-khoa-ky.tar.age"
 }
 
+# Chạy từ bản checkout `main` (script và vân tay chứng thư ở đây); mã của thẻ được build trong một git worktree tạm.
 phat_hanh() {
   local the="$1" bt
   [[ "$the" =~ ^v[0-9]{2}\.[0-9]{1,2}\.[0-9]{4}$ ]] || loi "thẻ phải dạng vYY.M.DDNN, ví dụ v26.12.1601."
   [ -f "$KHOA" ] && [ -f "$TEP_MK" ] || loi "chưa có khoá ký - chạy: $0 --tao-khoa"
   bt="$(ls -d "${ANDROID_HOME:?thiếu ANDROID_HOME}"/build-tools/* | sort -V | tail -1)"
   cd "$GOC"
-  [ -z "$(git status --porcelain)" ] || loi "thư mục làm việc còn thay đổi chưa commit."
   git fetch -q --tags origin
-  [ "$(git rev-parse HEAD)" = "$(git rev-parse "$the^{commit}")" ] || loi "HEAD không ở thẻ $the - chạy: git checkout $the"
-  grep -q "versionName \"${the#v}\"" apps/android/android/app/build.gradle || loi "versionName khác ${the#v}."
+  git rev-parse -q --verify "$the^{commit}" >/dev/null || loi "không có thẻ $the."
   GH_TOKEN="$(gh auth token --user tsumind-tsudev)" gh release view "$the" -R "$REPO" >/dev/null || loi "chưa có Release $the."
 
   # Capacitor cần JDK 21; máy có JDK 17 mặc định thì dùng bản 21 cài riêng nếu có.
@@ -56,22 +69,28 @@ phat_hanh() {
     [ -x "$HOME/tools/jdk-21/bin/java" ] || loi "cần JDK 21 (đặt JAVA_HOME)."
     export JAVA_HOME="$HOME/tools/jdk-21" PATH="$HOME/tools/jdk-21/bin:$PATH"
   fi
-  npm ci --no-audit --no-fund
-  npm run build --workspace=@qlld/web
-  (cd apps/android && npx cap sync android && cd android && ./gradlew assembleRelease --no-daemon -q)
 
-  local ra; ra="$(mktemp -d)"
-  local chua_ky=apps/android/android/app/build/outputs/apk/release/app-release-unsigned.apk
-  "$bt/zipalign" -p -f 4 "$chua_ky" "$ra/can.apk"
-  set -a; . "$TEP_MK"; set +a
+  RA="$(mktemp -d)"
+  trap 'git -C "$GOC" worktree remove --force "$RA/src" 2>/dev/null; rm -rf "$RA"' EXIT
+  git worktree add -q --detach "$RA/src" "$the"
+  grep -q "versionName \"${the#v}\"" "$RA/src/apps/android/android/app/build.gradle" || loi "versionName của thẻ khác ${the#v}."
+  (
+    cd "$RA/src"
+    npm ci --no-audit --no-fund
+    npm run build --workspace=@qlld/web
+    cd apps/android && npx cap sync android && cd android && ./gradlew assembleRelease --no-daemon -q
+  )
+
+  "$bt/zipalign" -p -f 4 "$RA/src/apps/android/android/app/build/outputs/apk/release/app-release-unsigned.apk" "$RA/can.apk"
+  doc_mat_khau
   "$bt/apksigner" sign --ks "$KHOA" --ks-key-alias "$BI_DANH" \
     --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEYSTORE_PASSWORD \
-    --out "$ra/qlld.apk" "$ra/can.apk"
+    --out "$RA/qlld.apk" "$RA/can.apk"
   unset ANDROID_KEYSTORE_PASSWORD
-  "$bt/apksigner" verify --min-sdk-version 26 "$ra/qlld.apk"
+  "$bt/apksigner" verify --min-sdk-version 26 "$RA/qlld.apk"
 
   local van_tay
-  van_tay="$("$bt/apksigner" verify --print-certs "$ra/qlld.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+  van_tay="$("$bt/apksigner" verify --print-certs "$RA/qlld.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
   [ -n "$van_tay" ] || loi "không đọc được vân tay chứng thư."
   if [ -f "$VAN_TAY_CHUAN" ]; then
     [ "$van_tay" = "$(cat "$VAN_TAY_CHUAN")" ] || loi "APK ký bằng khoá KHÁC khoá đã phát hành - dừng, máy đã cài sẽ không cập nhật được."
@@ -80,11 +99,10 @@ phat_hanh() {
     echo "Lần đầu: đã ghi vân tay vào $VAN_TAY_CHUAN - commit tệp này (qua PR)."
   fi
 
-  (cd "$ra" && sha256sum qlld.apk > qlld.apk.sha256)
+  (cd "$RA" && sha256sum qlld.apk > qlld.apk.sha256)
   GH_TOKEN="$(gh auth token --user tsumind-tsudev)" gh release upload "$the" -R "$REPO" --clobber \
-    "$ra/qlld.apk" "$ra/qlld.apk.sha256"
-  echo "Xong: $the đã có qlld.apk ($(du -h "$ra/qlld.apk" | cut -f1)). Vân tay chứng thư SHA-256: $van_tay"
-  rm -rf "$ra"
+    "$RA/qlld.apk" "$RA/qlld.apk.sha256"
+  echo "Xong: $the đã có qlld.apk ($(du -h "$RA/qlld.apk" | cut -f1)). Vân tay chứng thư SHA-256: $van_tay"
 }
 
 case "${1:-}" in

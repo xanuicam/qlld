@@ -31,4 +31,5 @@ chính sách, xét duyệt) tốn công mà không thêm gì cho nhóm này.
 
 - Cài lần đầu phải cho phép "cài từ nguồn này" và có thể gặp cảnh báo Play Protect; trang hướng dẫn từng bước.
 - Mất khoá ký = máy đã cài phải gỡ rồi cài lại. Khoá và mật khẩu phải có bản sao lưu mã hoá (`age -p`).
-- Phát hành mới = tạo Release như cũ, rồi chủ dự án chạy script với thẻ đó.
+- Phát hành mới = tạo Release dạng nháp, chủ dự án chạy script với thẻ đó (từ `main`, build trong worktree tạm), rồi mới công khai.
+  Riêng `v26.12.1601` đã công khai: nút tải trả 404 tới khi chạy script lần đầu.

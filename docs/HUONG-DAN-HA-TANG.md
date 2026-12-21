@@ -144,8 +144,9 @@ Agent sẽ:
   tools/android/phat-hanh-apk.sh --tao-khoa
   ```
   Sao lưu ngay bản mã hoá (`age -p`) của khoá + tệp mật khẩu ra nơi an toàn. Mất khoá = máy đã cài không cập nhật được.
-- Mỗi bản phát hành (sau khi có GitHub Release của thẻ): `git checkout <thẻ>` rồi `tools/android/phat-hanh-apk.sh <thẻ>`. Lần đầu,
-  commit tệp `apps/android/chung-thu-ky.sha256` script vừa tạo (qua PR).
+- Mỗi bản phát hành: tạo Release dạng nháp (`--draft`), rồi từ bản checkout `main` chạy `tools/android/phat-hanh-apk.sh <thẻ>` (script tự
+  build mã của thẻ trong worktree tạm), xong mới công khai Release. Lần đầu, commit tệp `apps/android/chung-thu-ky.sha256` script vừa
+  tạo (qua PR).
 - Google Play: hoãn (ADR-0007). Khi cần: bật Play App Signing, tải lên đúng khoá này, khai Data safety theo `docs/BVDLCN.md` mục 2.
 
 ## Sau khi xong việc
