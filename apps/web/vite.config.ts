@@ -11,6 +11,7 @@ const KHONG_LUU = new Set([
   '/index.html',
   '/_headers',
   '/gioi-thieu.json',
+  '/phien-ban.json',
   '/webview-cu.html',
   '/mat-mang.html',
   '/tai-ung-dung.html',
@@ -38,6 +39,11 @@ function serviceWorker(): Plugin {
       const bam = createHash('sha256');
       for (const u of tep.slice().sort()) bam.update(u).update(readFileSync(join(outDir, u)));
       const mau = readFileSync(join(import.meta.dirname, 'sw', 'sw.template.js'), 'utf8');
+      // Bản kê bắt buộc cập nhật (ADR-0010): mã bản dựng của giao diện + APK mới nhất đã phát hành.
+      writeFileSync(
+        join(outDir, 'phien-ban.json'),
+        JSON.stringify({ giao_dien: MA_BAN_DUNG, android: banPhatHanhAndroid() }) + '\n',
+      );
       writeFileSync(
         join(outDir, 'sw.js'),
         mau
@@ -60,8 +66,27 @@ const PHIEN_BAN_GIAO_DIEN = [goi.version, process.env.GITHUB_SHA?.slice(0, 7)]
   .filter(Boolean)
   .join(' · ');
 
+// Mã bản dựng: commit trên CI; build cục bộ dùng dấu thời gian (mỗi lần build là một bản). Trang đang mở so mã của mình với
+// /phien-ban.json để biết đã có bản mới.
+const MA_BAN_DUNG = process.env.GITHUB_SHA?.slice(0, 12) ?? `cuc-bo-${Date.now().toString(36)}`;
+
+// APK mới nhất ĐÃ có trên trang phát hành: tools/android/phat-hanh-apk.sh ghi tệp này sau khi tải APK lên (không đọc
+// build.gradle: số phiên bản ở đó đổi trước khi APK có trên trang phát hành, người dùng sẽ bị bắt tải bản chưa có).
+function banPhatHanhAndroid(): { ma: number; ten: string } {
+  const b = JSON.parse(
+    readFileSync(join(import.meta.dirname, '..', 'android', 'ban-phat-hanh.json'), 'utf8'),
+  ) as { ma: unknown; ten: unknown };
+  if (!Number.isInteger(b.ma) || typeof b.ten !== 'string') {
+    throw new Error('apps/android/ban-phat-hanh.json sai định dạng');
+  }
+  return { ma: b.ma as number, ten: b.ten };
+}
+
 export default defineConfig({
   plugins: [react(), serviceWorker()],
-  define: { __PHIEN_BAN_GIAO_DIEN__: JSON.stringify(PHIEN_BAN_GIAO_DIEN) },
+  define: {
+    __PHIEN_BAN_GIAO_DIEN__: JSON.stringify(PHIEN_BAN_GIAO_DIEN),
+    __MA_BAN_DUNG__: JSON.stringify(MA_BAN_DUNG),
+  },
   build: { outDir: 'out', target: DICH_BUILD },
 });

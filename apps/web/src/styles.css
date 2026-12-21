@@ -81,11 +81,21 @@ select {
   background: #fff;
   max-width: 100%;
 }
-label {
+label,
+.o-chi-xem {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
   font-size: 0.9rem;
+}
+.o-chi-xem output {
+  min-height: 2.5rem;
+  display: flex;
+  align-items: center;
+  padding: 0 0.6rem;
+  border: 1px dashed var(--vien);
+  border-radius: 6px;
+  background: var(--nen, #f6f7f9);
 }
 .bo-loc,
 .form-ho {
@@ -532,6 +542,29 @@ button.nguy-hiem {
 .nut-hop-thoai button {
   min-width: 6rem;
   min-height: 2.75rem;
+}
+.nut-hop-thoai a.nut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 6rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 6px;
+  background: var(--nhan);
+  color: #fff;
+  text-decoration: none;
+}
+.nut-hop-thoai a.nut:focus-visible {
+  outline: 3px solid #f5a623;
+  outline-offset: 2px;
+}
+.cap-nhat ol {
+  margin: 0 0 1.25rem;
+  padding-left: 1.25rem;
+}
+.cap-nhat ol li + li {
+  margin-top: 0.25rem;
 }
 
 /* Màn Thêm, Giới thiệu */

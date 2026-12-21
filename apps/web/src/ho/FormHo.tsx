@@ -141,7 +141,6 @@ export function FormHo(props: {
         so_khau_so: soHoacNull(f.so_khau_so),
         loai_ho: f.loai_ho,
         ho_ten_chu_ho: f.ho_ten_chu_ho.trim(),
-        dia_chi: f.dia_chi.trim(),
         loai_bien_dong: f.loai_bien_dong || null,
       };
       const kq = await ghiCoXepHang(
@@ -182,7 +181,16 @@ export function FormHo(props: {
         const ma = (kq.phanHoi?.json as { loi?: string } | undefined)?.loi ?? 'loi_khong_ro';
         throw new LoiApi(kq.phanHoi?.status ?? 400, ma);
       }
-      const ph = kq.phanHoi?.json as { id?: string; sua_luc?: string } | undefined;
+      const ph = kq.phanHoi?.json as
+        { id?: string; sua_luc?: string; dia_chi?: string; ho_ten_chu_ho?: string } | undefined;
+      // Máy chủ chuẩn hoá địa chỉ, họ tên: hiện đúng bản đã lưu.
+      if (ph?.dia_chi !== undefined || ph?.ho_ten_chu_ho !== undefined) {
+        setF((cu) => ({
+          ...cu,
+          dia_chi: ph.dia_chi ?? cu.dia_chi,
+          ho_ten_chu_ho: ph.ho_ten_chu_ho ?? cu.ho_ten_chu_ho,
+        }));
+      }
       if (ph?.id && !id) {
         setId(ph.id);
         props.daTao(ph.id);
@@ -375,10 +383,11 @@ export function FormHo(props: {
               required
             />
           </label>
-          <label className="rong">
-            Địa chỉ
-            <input value={f.dia_chi} onChange={dat('dia_chi')} maxLength={300} />
-          </label>
+          {/* Máy chủ tự dựng "Tổ, ấp, xã, tỉnh" từ tổ cũ, ấp cũ, địa bàn (Phase 12): không nhập tay. */}
+          <div className="rong o-chi-xem">
+            <span>Địa chỉ thường trú</span>
+            <output>{f.dia_chi || 'Tự điền theo tổ, ấp khi lưu'}</output>
+          </div>
           <label>
             Loại biến động
             <select value={f.loai_bien_dong} onChange={dat('loai_bien_dong')}>

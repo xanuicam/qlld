@@ -7,6 +7,7 @@ export interface BoLocHo {
   ap_cu: string;
   to_cu: string;
   chua_co_to: boolean;
+  ten_can_xem: boolean;
   chua_xac_dinh: boolean;
   q: string;
   trung_ma: boolean;
@@ -22,6 +23,7 @@ export const LOC_MAC_DINH: BoLocHo = {
   ap_cu: '',
   to_cu: '',
   chua_co_to: false,
+  ten_can_xem: false,
   chua_xac_dinh: false,
   q: '',
   trung_ma: false,
@@ -39,6 +41,7 @@ export function taoTruyVan(loc: BoLocHo): string {
   if (loc.ap_cu) p.set('ap_cu', loc.ap_cu);
   if (loc.ap_cu && loc.to_cu) p.set('to_cu', loc.to_cu);
   if (loc.chua_co_to) p.set('chua_co_to', '1');
+  if (loc.ten_can_xem) p.set('ten_can_xem', '1');
   if (loc.chua_xac_dinh) p.set('chua_xac_dinh', '1');
   if (loc.q.trim()) p.set('q', loc.q.trim());
   if (loc.trung_ma) p.set('trung_ma', '1');

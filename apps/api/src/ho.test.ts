@@ -61,7 +61,7 @@ const goi = (h: Record<string, string>, method: string, url: string, body?: unkn
 
 beforeAll(async () => {
   db = await taoDbThuNghiem();
-  await db.query(`insert into qlld.dia_ban values
+  await db.query(`insert into qlld.dia_ban values ('AG','tinh','Tỉnh An Giang'),
     ('AG/NC','xa','Núi Cấm'),('AG/NC/T1','thon','Thôn 1'),('AG/NC/T2','thon','Thôn 2'),
     ('AG/KH','xa','Xã khác'),('AG/KH/T1','thon','Thôn khác')`);
   await db.query(`insert into qlld.ky_nhap_lieu(nam,trang_thai) values (2026,'mo'),(2025,'khoa')`);
@@ -153,19 +153,19 @@ describe('CRUD hộ', () => {
 
   it('sửa ghi nhật ký trước/sau; không cho trường lạ; thiếu CSRF bị chặn', async () => {
     const r = await goi(hNhap, 'PUT', `/api/ho/${id}`, {
-      ho_ten_chu_ho: 'Tên mới',
+      ho_ten_chu_ho: 'TÊN MỚI',
       dia_ban: 'AG/KH/T1',
     });
     expect(r.status).toBe(200);
     const sau = (await r.json()) as { ho_ten_chu_ho: string; dia_ban: string };
-    expect(sau.ho_ten_chu_ho).toBe('Tên mới');
+    expect(sau.ho_ten_chu_ho).toBe('Tên Mới');
     expect(sau.dia_ban).toBe('AG/NC/T1'); // dia_ban bị bỏ qua, không đổi được qua PUT
     const nk = await db.query<{ truoc: { ho_ten_chu_ho: string }; sau: { ho_ten_chu_ho: string } }>(
       "select truoc, sau from qlld.nhat_ky where ban_ghi=$1 and hanh_dong='sua'",
       [id],
     );
-    expect(nk[0]?.truoc.ho_ten_chu_ho).toBe('Hộ thử nghiệm');
-    expect(nk[0]?.sau.ho_ten_chu_ho).toBe('Tên mới');
+    expect(nk[0]?.truoc.ho_ten_chu_ho).toBe('Hộ Thử Nghiệm');
+    expect(nk[0]?.sau.ho_ten_chu_ho).toBe('Tên Mới');
     const khongCsrf = { cookie: hNhap['cookie']!, 'content-type': 'application/json' };
     expect((await goi(khongCsrf, 'PUT', `/api/ho/${id}`, { dia_chi: 'x' })).status).toBe(403);
     expect((await goi(hNhap, 'PUT', `/api/ho/${id}`, {})).status).toBe(400);
@@ -286,13 +286,19 @@ describe('sửa một phần không ghi đè trường khác', () => {
       hQL,
       'POST',
       '/api/ho',
-      hoMau({ ma_ho: 'P1', so_so: 9, dia_chi: 'Ấp Núi Cấm', loai_bien_dong: 'tach_ho' }),
+      hoMau({ ma_ho: 'P1', so_so: 9, dia_chi: 'Ấp Vổ Bá-Xã An Hảo', loai_bien_dong: 'tach_ho' }),
     );
-    const id = ((await r.json()) as { id: string }).id;
-    const s = await goi(hQL, 'PUT', `/api/ho/${id}`, { ho_ten_chu_ho: 'Chỉ đổi tên' });
+    const tao = (await r.json()) as { id: string; dia_chi: string };
+    // Máy chủ bỏ chuỗi tự do, tự dựng địa chỉ chuẩn từ địa bàn (Phase 12).
+    expect(tao.dia_chi).toBe('ấp Thôn 1, xã Núi Cấm, tỉnh An Giang');
+    const s = await goi(hQL, 'PUT', `/api/ho/${tao.id}`, { ho_ten_chu_ho: 'Chỉ đổi tên' });
     const sau = (await s.json()) as { dia_chi: string; loai_bien_dong: string };
-    expect(sau.dia_chi).toBe('Ấp Núi Cấm');
+    expect(sau.dia_chi).toBe('ấp Thôn 1, xã Núi Cấm, tỉnh An Giang');
     expect(sau.loai_bien_dong).toBe('tach_ho');
+    const chiDiaChi = await goi(hQL, 'PUT', `/api/ho/${tao.id}`, { dia_chi: 'chuỗi tự do' });
+    expect(((await chiDiaChi.json()) as { dia_chi: string }).dia_chi).toBe(
+      'ấp Thôn 1, xã Núi Cấm, tỉnh An Giang',
+    );
   });
 });
 
@@ -407,5 +413,21 @@ describe('sửa hộ có ấp cũ (rà độc lập PR #64)', () => {
     expect(bo.status).toBe(422);
     const giu = await goi(hQL, 'PUT', `/api/ho/${h.id}`, { ap_cu: 'thu-tach', to_cu: null });
     expect(giu.status).toBe(200);
+  });
+});
+
+describe('lọc họ tên cần xem lại', () => {
+  it('bắt tên có chữ số/ký hiệu hoặc không có chữ cái, bỏ qua tên tiếng Việt bình thường', async () => {
+    for (const [ma, ten] of [
+      ['TX1', '-'],
+      ['TX2', 'Nguyễn Văn 5'],
+      ['TX3', 'Đặng Thị Ánh'],
+    ])
+      expect(
+        (await goi(hQL, 'POST', '/api/ho', hoMau({ ma_ho: ma, ho_ten_chu_ho: ten }))).status,
+      ).toBe(201);
+    const r = await goi(hQL, 'GET', '/api/ho?dia_ban=AG/NC/T1&ten_can_xem=1&q=TX');
+    const ma = ((await r.json()) as { muc: { ma_ho: string }[] }).muc.map((m) => m.ma_ho).sort();
+    expect(ma).toEqual(['TX1', 'TX2']);
   });
 });

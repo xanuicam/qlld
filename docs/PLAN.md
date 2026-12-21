@@ -195,3 +195,28 @@ Chủ dự án giao 21/12/2026 (làm ở phiên mới).
 
 Tiêu chí nghiệm thu: lãnh đạo xem/giám sát toàn xã không bị hỏi GPS; quy tắc GPS (nếu còn) chỉ áp cho thao tác ghi và chỉ một câu
 thông báo; trang chủ không còn liên kết tải APK; `/tai-ung-dung` chỉ còn nút tải + cách cài.
+
+## Phase 12 - Giới thiệu gọn, bắt buộc cập nhật, chuẩn hoá địa chỉ + họ tên [ ]
+
+Chủ dự án giao 21/12/2026.
+
+- [x] Màn Giới thiệu chỉ còn khối "Hệ thống quản lý lao động xã Núi Cấm" (Ứng dụng Android, Giao diện, Đơn vị vận hành); bỏ mục
+      "Cách dùng dữ liệu"; cập nhật `docs/BVDLCN.md` chỗ nhắc màn này
+- [x] Bắt buộc cập nhật (ADR-0010): bản kê `/phien-ban.json` (không cache) sinh lúc build; giao diện web cũ hơn bản đang chạy ⇒
+      hộp thoại bắt buộc "Cập nhật ngay" (tải lại); APK cũ hơn bản đã phát hành (`apps/android/ban-phat-hanh.json`, do
+      `tools/android/phat-hanh-apk.sh` ghi sau khi tải tệp lên) ⇒ hộp thoại bắt buộc "Tải bản mới"; kiểm lúc mở, lúc quay lại app,
+      mỗi 15 phút; test
+- [x] Địa chỉ thường trú của hộ = "Tổ N, ấp X, xã Núi Cấm, tỉnh An Giang" do máy chủ dựng từ tổ cũ, ấp cũ (không có thì ấp mới), xã,
+      tỉnh; bỏ ô nhập tự do (biểu mẫu chỉ hiện xem trước); chuyển hộ, nhập dữ liệu cũng dựng lại; test
+- [x] Họ tên chuẩn hoá chữ hoa đầu từ ("NGUYỄN VĂN A" ⇒ "Nguyễn Văn A") khi lưu hộ, thành viên; Kiểm tra lỗi báo họ tên chủ hộ có
+      chữ số/ký hiệu
+- [ ] Công cụ `tools/nhap-du-lieu/chuan-hoa-ho.mjs` (đã viết; chạy thử trên production 21/12/2026: 4.690 hộ, họ tên 4.689, địa chỉ 4.690,
+      0 hộ thiếu danh mục; còn `--ghi` sau khi triển khai) (chạy thử mặc định, `--ghi` một giao dịch + nhật ký) và chạy trên production,
+      đối chiếu số đếm
+- [ ] Lint, test, build, rà độc lập; triển khai; kiểm trên site thật
+      21/12/2026: lint, typecheck, 226 test (PGlite + Postgres 18 thật), build; 3 kịch bản trình duyệt đạt (24/24, 7/7, 35/35 - lượt
+      đầu 34/35 mục giữ vị trí cuộn, chạy lại 2 lượt đạt: chập chờn đã biết); giả lập bản kê mới: hộp thoại web và APK hiện, Esc
+      không đóng
+
+Tiêu chí nghiệm thu: Giới thiệu không còn "Cách dùng dữ liệu"; mở bản cũ sau khi triển khai bản mới thấy hộp thoại bắt buộc; mọi hộ
+trên production có địa chỉ đúng mẫu, họ tên chữ hoa đầu từ.

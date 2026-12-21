@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import type { Db } from '@qlld/db';
+import { diaChiSql } from './dia-chi';
 import { canQuyen, phanTichDiaBan, type NguoiDung } from '@qlld/shared';
 
 type Env = { Variables: { nguoi: NguoiDung } };
@@ -125,7 +126,12 @@ export function tuyenBienDong(db: Db) {
       `with truoc as (select * from qlld.ho where id = any($1::uuid[])),
             sau as (update qlld.ho h set dia_ban = $2, sua_luc = now(),
                       ap_cu = case when ${GIU_AP_CU('$2')} then t.ap_cu end,
-                      to_cu = case when ${GIU_AP_CU('$2')} then t.to_cu end
+                      to_cu = case when ${GIU_AP_CU('$2')} then t.to_cu end,
+                      dia_chi = ${diaChiSql(
+                        '$2::text',
+                        `case when ${GIU_AP_CU('$2')} then t.ap_cu end`,
+                        `case when ${GIU_AP_CU('$2')} then t.to_cu end`,
+                      )}
                     from truoc t where h.id = t.id returning h.*)
        insert into qlld.nhat_ky(nguoi_dung, hanh_dong, bang, ban_ghi, dia_ban, truoc, sau)
        select $3::text, v.hanh_dong, 'ho', t.id::text, v.dia_ban, to_jsonb(t), to_jsonb(s)
