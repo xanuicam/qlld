@@ -52,7 +52,8 @@ tao_khoa() {
     -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEYSTORE_PASSWORD
   chmod 600 "$KHOA" "$TEP_MK"
   echo "Đã tạo khoá: $KHOA (mật khẩu ở $TEP_MK, quyền 600)."
-  echo "Việc tiếp: sao lưu mã hoá, ví dụ: tar -C ~/.config/tsumind -c khoa-ky/qlld qlld-android-upload.env | age -p > qlld-khoa-ky.tar.age"
+  echo "Việc tiếp: sao lưu mã hoá, ví dụ: tar -C ~/.config/tsumind -c khoa-ky/qlld qlld-android-upload.env | age -p > ~/qlld-khoa-ky.tar.age"
+  echo "  rồi chép ~/qlld-khoa-ky.tar.age ra ổ ngoài/đám mây (KHÔNG đặt trong thư mục repo) và nhớ mật khẩu age."
 }
 
 # Chạy từ bản checkout `main` (script và vân tay chứng thư ở đây); mã của thẻ được build trong một git worktree tạm.
@@ -92,7 +93,9 @@ phat_hanh() {
   "$bt/apksigner" verify --min-sdk-version 26 "$RA/qlld.apk"
 
   local van_tay
-  van_tay="$("$bt/apksigner" verify --print-certs "$RA/qlld.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+  van_tay="$("$bt/apksigner" verify --print-certs "$RA/qlld.apk" | sed -n 's/^.*Signer.*certificate SHA-256 digest: //p' | sort -u)"
+  # apksigner cũ in "Signer #1 certificate ...", bản 37 in "V3.0 Signer: certificate ..."; một khoá thì chỉ một giá trị.
+  [ "$(printf '%s\n' "$van_tay" | wc -l)" -eq 1 ] || loi "APK có nhiều chứng thư ký - không hỗ trợ."
   [ -n "$van_tay" ] || loi "không đọc được vân tay chứng thư."
   if [ -f "$VAN_TAY_CHUAN" ]; then
     [ "$van_tay" = "$(cat "$VAN_TAY_CHUAN")" ] || loi "APK ký bằng khoá KHÁC khoá đã phát hành - dừng, máy đã cài sẽ không cập nhật được."

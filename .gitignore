@@ -25,3 +25,9 @@ coverage/
 *.tsbuildinfo
 playwright-report/
 test-results/
+
+# Khoá ký và bản sao lưu khoá: không bao giờ vào repo (ADR-0007)
+*.jks
+*.keystore
+*.p12
+*.age
