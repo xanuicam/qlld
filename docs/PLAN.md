@@ -137,6 +137,8 @@ hoàn chỉnh. Vỏ Android tải giao diện từ `qlld.xanuicam.vn`, nên ph�
 - [x] Trang tải APK thay cho Google Play (chủ dự án quyết định 21/12/2026, ADR-0007): `/tai-ung-dung` (tĩnh, không cần đăng nhập), liên kết
       từ trang chủ (ẩn trong vỏ Android), lệnh `tools/android/phat-hanh-apk.sh`. Bản release có R8 dựng được (1,7 MB), 4 hàm cầu nối
       `QlldAndroid` còn nguyên tên
-- [ ] 👤 Tạo khoá ký một lần (`tools/android/phat-hanh-apk.sh --tao-khoa`) + sao lưu mã hoá, rồi từ `main` chạy `tools/android/phat-hanh-apk.sh v26.12.1601`
-      (đính `qlld.apk` vào Release) và commit `apps/android/chung-thu-ky.sha256` qua PR; agent kiểm nút tải và cài thử trên máy thật
+- [x] Khoá ký tạo 21/12/2026 (chủ dự án, `--tao-khoa`); `v26.12.1601` đã có `qlld.apk` + `.sha256` trên Release: tải qua liên kết công khai,
+      băm khớp, gói `vn.xanuicam.qlld` 26.12.1601, chứng thư SHA-256 `25e803ca…f55e` (`apps/android/chung-thu-ky.sha256`)
+- [ ] 👤 Sao lưu mã hoá khoá ký + tệp mật khẩu ra ngoài repo (lệnh mẫu script in khi tạo khoá)
+- [ ] Cài thử APK đã ký trên máy thật (chưa có máy nối adb 21/12/2026). Máy đã cài bản debug phải gỡ trước (khác chữ ký)
 - [ ] ⏰ Google Play: hoãn (ADR-0007), làm khi chủ dự án cần
