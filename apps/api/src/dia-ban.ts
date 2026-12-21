@@ -16,6 +16,14 @@ export function tuyenDiaBan(db: Db) {
     );
     return c.json({ muc });
   });
+  // Danh mục ấp cũ trước sáp nhập + bảng tổ của ấp bị tách (ADR-0008): dữ liệu chung, không phải dữ liệu cá nhân.
+  r.get('/ap-cu', async (c) => {
+    const muc = await db.query(
+      'select ma, ten, xa_cu, ap_moi, ghi_chu from qlld.ap_cu order by thu_tu, ma',
+    );
+    const to = await db.query('select ap_cu, so_to, ap_moi from qlld.to_cu order by ap_cu, so_to');
+    return c.json({ muc, to });
+  });
   return r;
 }
 

@@ -32,6 +32,13 @@ const TRONG_PHAM_VI = (cot: string, tham: string) =>
 const laTrungKhoa = (e: unknown) =>
   typeof e === 'object' && e !== null && (e as { code?: string }).code === '23505';
 
+// Trigger qlld.kiem_ap_cu (migration 0009): ấp cũ/tổ không khớp ấp mới.
+const laSaiApCu = (e: unknown) =>
+  typeof e === 'object' &&
+  e !== null &&
+  (e as { code?: string }).code === '23514' &&
+  String((e as { message?: string }).message ?? '').includes('ap_cu_khong_khop');
+
 async function docJson(c: Context): Promise<unknown> {
   try {
     return await c.req.json();
@@ -85,6 +92,10 @@ export function tuyenHo(db: Db) {
     dieuKien.push(loc.da_xoa ? 'da_xoa_luc is not null' : 'da_xoa_luc is null');
     if (loc.so_so !== undefined) dieuKien.push(`so_so = $${tham.push(loc.so_so)}`);
     if (loc.loai_ho) dieuKien.push(`loai_ho = $${tham.push(loc.loai_ho)}`);
+    if (loc.ap_cu) dieuKien.push(`ap_cu = $${tham.push(loc.ap_cu)}`);
+    if (loc.to_cu !== undefined) dieuKien.push(`to_cu = $${tham.push(loc.to_cu)}`);
+    if (loc.chua_co_to) dieuKien.push('ap_cu is not null and to_cu is null');
+    if (loc.chua_xac_dinh) dieuKien.push(`dia_ban !~ '^[^/]+/[^/]+/[^/]+$'`);
     if (loc.q) {
       const mau = `%${thoatLike(loc.q)}%`;
       const n = tham.push(mau);
@@ -92,7 +103,9 @@ export function tuyenHo(db: Db) {
     }
     if (loc.trung_ma) {
       dieuKien.push(
-        `ma_ho in (select ma_ho from pham_vi where da_xoa_luc is null group by ma_ho having count(*) > 1)`,
+        // Trùng giữa các ấp trong phạm vi (chuẩn bị sáp nhập); mã gốc của các ấp cũ khác nhau không tính là trùng.
+        `(coalesce(ap_cu, ''), ma_ho) in (select coalesce(ap_cu, ''), ma_ho from pham_vi
+          where da_xoa_luc is null group by 1, 2 having count(*) > 1)`,
       );
     }
     const ben = `with pham_vi as (
@@ -121,7 +134,9 @@ export function tuyenHo(db: Db) {
               (select count(*)::int from qlld.doi_tuong d
                where d.ho_id = pham_vi.id and d.da_xoa_luc is null) as so_khau
        from pham_vi where ${dk}
-       order by dia_ban, so_so, ma_ho
+       order by dia_ban, (select a.thu_tu from qlld.ap_cu a where a.ma = pham_vi.ap_cu) nulls last,
+                to_cu nulls last, so_so nulls last,
+                (case when ma_ho ~ '^[0-9]{1,9}$' then ma_ho::int end) nulls last, ma_ho
        limit $${limit} offset $${offset}`,
       tham,
     );
@@ -157,8 +172,9 @@ export function tuyenHo(db: Db) {
         if (db_.length === 0) return c.json({ loi: 'dia_ban_khong_ton_tai' }, 422);
         const moi = (
           await tx.query<HoDong>(
-            `insert into qlld.ho(ma_ho,dia_ban,so_so,loai_ho,ho_ten_chu_ho,dia_chi,loai_bien_dong,ky_nam)
-             values ($1,$2,$3,$4,$5,$6,$7,$8) returning *`,
+            `insert into qlld.ho(ma_ho,dia_ban,so_so,loai_ho,ho_ten_chu_ho,dia_chi,loai_bien_dong,ky_nam,
+                                 ap_cu,to_cu,so_khau_so)
+             values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning *`,
             [
               v.ma_ho,
               v.dia_ban,
@@ -168,6 +184,9 @@ export function tuyenHo(db: Db) {
               v.dia_chi,
               v.loai_bien_dong,
               v.ky_nam,
+              v.ap_cu,
+              v.to_cu,
+              v.so_khau_so,
             ],
           )
         )[0]!;
@@ -176,12 +195,23 @@ export function tuyenHo(db: Db) {
       });
     } catch (e) {
       if (laTrungKhoa(e)) return c.json({ loi: 'trung_ma_ho' }, 409);
+      if (laSaiApCu(e)) return c.json({ loi: 'ap_cu_khong_khop' }, 422);
       throw e;
     }
   });
 
   // Tên cột lấy từ khoá schema (danh sách cố định), giá trị luôn qua tham số.
-  const COT_SUA = ['ma_ho', 'so_so', 'loai_ho', 'ho_ten_chu_ho', 'dia_chi', 'loai_bien_dong'];
+  const COT_SUA = [
+    'ma_ho',
+    'so_so',
+    'loai_ho',
+    'ho_ten_chu_ho',
+    'dia_chi',
+    'loai_bien_dong',
+    'ap_cu',
+    'to_cu',
+    'so_khau_so',
+  ];
 
   r.put('/:id', async (c) => {
     const nguoi = c.get('nguoi');
@@ -212,6 +242,7 @@ export function tuyenHo(db: Db) {
       });
     } catch (e) {
       if (laTrungKhoa(e)) return c.json({ loi: 'trung_ma_ho' }, 409);
+      if (laSaiApCu(e)) return c.json({ loi: 'ap_cu_khong_khop' }, 422);
       throw e;
     }
   });
@@ -275,6 +306,7 @@ export function tuyenHo(db: Db) {
       });
     } catch (e) {
       if (laTrungKhoa(e)) return c.json({ loi: 'trung_ma_ho' }, 409);
+      if (laSaiApCu(e)) return c.json({ loi: 'ap_cu_khong_khop' }, 422);
       throw e;
     }
   });

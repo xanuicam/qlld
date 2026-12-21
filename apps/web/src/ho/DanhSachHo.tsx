@@ -14,12 +14,16 @@ import {
   type MucDiaBan,
   tenDiaBan as tenHienThi,
 } from './loc';
+import { boChuAp, nhanApCu, nhomTheoXaCu, useApCu } from './ap-cu';
 
 export interface DongHo {
   id: string;
   ma_ho: string;
   dia_ban: string;
-  so_so: number;
+  so_so: number | null;
+  ap_cu: string | null;
+  to_cu: number | null;
+  so_khau_so: number | null;
   loai_ho: string;
   ho_ten_chu_ho: string;
   dia_chi: string;
@@ -154,6 +158,14 @@ export function DanhSachHo(props: {
   }
 
   const tongTrang = kq ? tongSoTrang(kq.tong_ho, loc.kich_thuoc) : 1;
+  const dmAp = useApCu();
+  const capXaTroLen = props.diaBanGoc.split('/').length <= 2;
+  // Ấp mới của hộ; hộ ấp cũ bị tách chưa xác định thì đang tạm ở cấp xã.
+  const apMoi = (h: DongHo) =>
+    h.dia_ban.split('/').length <= 2 ? 'Chưa xác định ấp mới' : tenDiaBan(h.dia_ban);
+  const soSo = (n: number | null) => (n === null ? '-' : String(n).padStart(2, '0'));
+  const khau = (h: DongHo) =>
+    h.so_khau_so === null ? String(h.so_khau) : `${h.so_khau}/${h.so_khau_so}`;
   const tangLoc = diaBan.filter(
     (d) => d.duong_dan.split('/').length >= props.diaBanGoc.split('/').length,
   );
@@ -164,7 +176,10 @@ export function DanhSachHo(props: {
     Number(!!loc.so_so) +
     Number(!!loc.loai_ho) +
     Number(loc.trung_ma) +
-    Number(loc.da_xoa);
+    Number(loc.da_xoa) +
+    Number(!!loc.ap_cu) +
+    Number(loc.chua_co_to) +
+    Number(loc.chua_xac_dinh);
   const oTim = (
     <label className="rong">
       Tìm (mã hộ, tên chủ hộ)
@@ -222,6 +237,38 @@ export function DanhSachHo(props: {
           </label>
           {conCuaLoc.length > 0 && <span className="goi-y">{conCuaLoc.length} địa bàn con</span>}
           <label>
+            Ấp cũ
+            <select
+              value={loc.ap_cu}
+              onChange={(e) => capNhat({ ap_cu: e.target.value, to_cu: '' })}
+            >
+              <option value="">Tất cả</option>
+              {nhomTheoXaCu(dmAp).map(([xa, ds]) => (
+                <optgroup key={xa} label={`Xã ${xa} (cũ)`}>
+                  {ds.map((a) => (
+                    <option key={a.ma} value={a.ma}>
+                      {boChuAp(a.ten)}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          {loc.ap_cu && (
+            <label>
+              Tổ (cũ)
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={99}
+                value={loc.to_cu}
+                placeholder="Tất cả"
+                onChange={(e) => capNhat({ to_cu: e.target.value })}
+              />
+            </label>
+          )}
+          <label>
             Số sổ
             <select value={loc.so_so} onChange={(e) => capNhat({ so_so: e.target.value })}>
               <option value="">Tất cả</option>
@@ -252,6 +299,24 @@ export function DanhSachHo(props: {
             />
             Trùng lặp mã hộ
           </label>
+          <label className="hop-kiem">
+            <input
+              type="checkbox"
+              checked={loc.chua_co_to}
+              onChange={(e) => capNhat({ chua_co_to: e.target.checked })}
+            />
+            Chưa có tổ
+          </label>
+          {capXaTroLen && (
+            <label className="hop-kiem">
+              <input
+                type="checkbox"
+                checked={loc.chua_xac_dinh}
+                onChange={(e) => capNhat({ chua_xac_dinh: e.target.checked })}
+              />
+              Chưa xác định ấp mới
+            </label>
+          )}
           <label className="hop-kiem">
             <input
               type="checkbox"
@@ -366,10 +431,11 @@ export function DanhSachHo(props: {
               <div className="noi-dung">
                 <strong>{h.ho_ten_chu_ho}</strong>
                 <span>
-                  Mã {h.ma_ho} · Sổ {String(h.so_so).padStart(2, '0')} · {tenDiaBan(h.dia_ban)}
+                  Mã {h.ma_ho} · Sổ {soSo(h.so_so)} · {apMoi(h)}
                 </span>
+                {h.ap_cu && <span>Ấp cũ: {nhanApCu(dmAp, h.ap_cu, h.to_cu)}</span>}
                 <span>
-                  {h.so_khau} khẩu · {h.loai_ho}
+                  {khau(h)} khẩu · {h.loai_ho}
                   {h.loai_bien_dong && ` · ${h.loai_bien_dong}`}
                 </span>
                 {h.dia_chi && <span>{h.dia_chi}</span>}
@@ -399,9 +465,12 @@ export function DanhSachHo(props: {
                 <th scope="col">Chọn</th>
                 <th scope="col">Số sổ</th>
                 <th scope="col">Mã hộ</th>
+                <th scope="col">Ấp mới · (ấp cũ, tổ)</th>
                 <th scope="col">Chủ hộ</th>
                 <th scope="col">Địa chỉ</th>
-                <th scope="col">Số khẩu</th>
+                <th scope="col" title="Thành viên đã nhập / số khẩu theo sổ">
+                  Số khẩu
+                </th>
                 <th scope="col">Loại hộ</th>
                 <th scope="col">Biến động</th>
                 <th scope="col">Thao tác</th>
@@ -410,7 +479,7 @@ export function DanhSachHo(props: {
             <tbody>
               {kq?.muc.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="trong">
+                  <td colSpan={10} className="trong">
                     Không có hộ nào phù hợp bộ lọc.
                   </td>
                 </tr>
@@ -426,11 +495,20 @@ export function DanhSachHo(props: {
                       onChange={(e) => chonHo(h.id, e.target.checked)}
                     />
                   </td>
-                  <td>{String(h.so_so).padStart(2, '0')}</td>
+                  <td>{soSo(h.so_so)}</td>
                   <td>{h.ma_ho}</td>
+                  <td>
+                    {boChuAp(apMoi(h))}
+                    {h.ap_cu && (
+                      <>
+                        <br />
+                        <small>({nhanApCu(dmAp, h.ap_cu, h.to_cu)})</small>
+                      </>
+                    )}
+                  </td>
                   <td>{h.ho_ten_chu_ho}</td>
                   <td>{h.dia_chi}</td>
-                  <td>{h.so_khau}</td>
+                  <td>{khau(h)}</td>
                   <td>{h.loai_ho}</td>
                   <td>{h.loai_bien_dong ?? ''}</td>
                   <td>

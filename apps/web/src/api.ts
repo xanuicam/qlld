@@ -210,6 +210,7 @@ export async function taiExcel(duongDan: string, ten: string): Promise<void> {
 
 const THONG_BAO: Record<string, string> = {
   trung_ma_ho: 'Mã hộ đã tồn tại trong địa bàn và kỳ này.',
+  ap_cu_khong_khop: 'Ấp cũ, tổ cũ không khớp với ấp mới của hộ (xem bảng ấp cũ - ấp mới).',
   ky_khong_mo: 'Kỳ nhập liệu đã khoá, không thể thay đổi.',
   khong_du_quyen: 'Bạn không có quyền thực hiện thao tác này.',
   du_lieu_sai: 'Dữ liệu chưa hợp lệ, vui lòng kiểm tra lại.',

@@ -270,6 +270,21 @@ describe('chỉ tiêu NTM, biến động, sổ thôn', () => {
   });
 });
 
+describe('tổng hợp hộ theo ấp cũ, tổ (ADR-0008)', () => {
+  it('đếm hộ, cộng số khẩu theo sổ; tổng khớp số hộ trong phạm vi; xuất xlsx', async () => {
+    const r = await json<{ muc: { ap_cu: string; so_ho: number }[]; tong: { so_ho: number } }>(
+      await goi(hQL, 'GET', '/api/bao-cao/ho-theo-ap-cu'),
+    );
+    const dem = await db.query<{ n: number }>(
+      `select count(*)::int as n from qlld.ho where da_xoa_luc is null and ky_nam = 2026
+         and (dia_ban = 'AG/NC' or dia_ban like 'AG/NC/%')`,
+    );
+    expect(r.tong.so_ho).toBe(dem[0]?.n);
+    expect(r.muc.every((m) => m.ap_cu === 'Hộ lập sau sáp nhập')).toBe(true);
+    expect((await goi(hQL, 'GET', '/api/bao-cao/ho-theo-ap-cu?dinh_dang=xlsx')).status).toBe(200);
+  });
+});
+
 describe('xlsx: tiện ích', () => {
   it('thoát XML, bỏ ký tự điều khiển, tên cột Excel', () => {
     expect(thoatXml('a<b>&"c\'')).toBe('a&lt;b&gt;&amp;&quot;c&apos;');
