@@ -159,7 +159,7 @@ Chủ dự án giao 21/12/2026 (ADR-0008). Nguồn: 12 tệp "Quản lý Hộ gi
 - [ ] 👤 Bảng tổ của Vồ Bà (gồm Rau Tần) và Tân An về ấp mới nào ⇒ nạp `to_cu`, chuyển các hộ đang ở cấp xã
 
 Chạy thử công cụ trên dữ liệu thật 21/12/2026: 4.687 hộ, 16.316 khẩu theo sổ (khớp nguồn); 2 mã trùng trong cùng ấp cũ (Tà Lọt 55,
-Vồ Bà 113) nhập với hậu tố `-2`; 460 hộ của ấp bị tách (Vồ Bà, Rau Tần, Tân An) tạm ở cấp xã.
+Vồ Bà 113) nhập với hậu tố `-2`; 461 hộ của ấp bị tách (Vồ Bà, Rau Tần, Tân An) tạm ở cấp xã.
 
 Tiêu chí nghiệm thu: mọi hộ nguồn có mặt đúng ấp cũ, tổ (nếu có), ấp mới hoặc "chưa xác định"; tổng hộ/khẩu theo sổ từng ấp cũ khớp tệp
 nguồn; cán bộ ấp chỉ thấy hộ ấp mình; lint, test, build đạt.
