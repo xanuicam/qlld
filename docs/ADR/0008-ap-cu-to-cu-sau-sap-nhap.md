@@ -7,18 +7,18 @@ tổ thì để trống, tạm theo hiện trạng gộp đã biết, bảng t�
 
 Xã Núi Cấm (01/7/2025) gộp xã An Hảo và xã Tân Lập. 12 ấp cũ thành 7 ấp mới:
 
-| Ấp cũ (xã cũ) | Ấp mới |
-|---|---|
-| An Hòa (An Hảo) | An Hòa (giữ nguyên) |
-| An Thạnh, Tà Lọt (An Hảo) | An Thạnh |
-| An Lợi, An Đông (An Hảo) | An Lợi |
-| Thiên Tuế (An Hảo) | Thiên Tuế |
-| Vồ Đầu (An Hảo) | Vồ Đầu |
-| Vồ Bà (An Hảo) | một phần Vồ Đầu, một phần Thiên Tuế |
-| Rau Tần (An Hảo) | đã nhập hết vào Vồ Bà trước 01/7/2025, nên đi theo Vồ Bà |
-| Tân Thành (Tân Lập) | Tân Thành |
-| Tân Định (Tân Lập) | Tân Định |
-| Tân An (Tân Lập) | một phần Tân Thành, một phần Tân Định |
+| Ấp cũ (xã cũ)             | Ấp mới                                                   |
+| ------------------------- | -------------------------------------------------------- |
+| An Hòa (An Hảo)           | An Hòa (giữ nguyên)                                      |
+| An Thạnh, Tà Lọt (An Hảo) | An Thạnh                                                 |
+| An Lợi, An Đông (An Hảo)  | An Lợi                                                   |
+| Thiên Tuế (An Hảo)        | Thiên Tuế                                                |
+| Vồ Đầu (An Hảo)           | Vồ Đầu                                                   |
+| Vồ Bà (An Hảo)            | một phần Vồ Đầu, một phần Thiên Tuế                      |
+| Rau Tần (An Hảo)          | đã nhập hết vào Vồ Bà trước 01/7/2025, nên đi theo Vồ Bà |
+| Tân Thành (Tân Lập)       | Tân Thành                                                |
+| Tân Định (Tân Lập)        | Tân Định                                                 |
+| Tân An (Tân Lập)          | một phần Tân Thành, một phần Tân Định                    |
 
 Dữ liệu nguồn (xuất từ hệ thống cũ, 12 tệp theo ấp cũ, 4.687 hộ): mã hộ đánh số riêng trong từng ấp cũ (1.002 mã trùng giữa các
 ấp); "Số sổ" là quyển sổ (~50 hộ), không phải tổ; tổ chỉ nằm trong chữ của địa chỉ, ~41% hộ không ghi; 70 hộ không có số sổ. Tệp

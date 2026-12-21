@@ -147,15 +147,19 @@ hoàn chỉnh. Vỏ Android tải giao diện từ `qlld.xanuicam.vn`, nên ph�
 
 Chủ dự án giao 21/12/2026 (ADR-0008). Nguồn: 12 tệp "Quản lý Hộ gia đình" theo ấp cũ (4.687 hộ); tệp "Nhân khẩu" là bản sao nên bỏ.
 
-- [ ] Migration 0009: danh mục `ap_cu` (12 ấp, ấp mới có thể về), bảng `to_cu`, cột hộ `ap_cu`, `to_cu`, `so_khau_so`, `so_so` cho phép
+- [x] Migration 0009: danh mục `ap_cu` (12 ấp, ấp mới có thể về), bảng `to_cu`, cột hộ `ap_cu`, `to_cu`, `so_khau_so`, `so_so` cho phép
       trống, khoá duy nhất mã hộ theo (ấp mới, ấp cũ, kỳ); quyền `qlld_app`; test migration
-- [ ] API: tạo/sửa hộ có ấp cũ, tổ (kiểm nhất quán ấp cũ - ấp mới), lọc ấp cũ/tổ/chưa có tổ/chưa xác định ấp mới, sắp xếp theo ấp cũ, tổ;
+- [x] API: tạo/sửa hộ có ấp cũ, tổ (kiểm nhất quán ấp cũ - ấp mới), lọc ấp cũ/tổ/chưa có tổ/chưa xác định ấp mới, sắp xếp theo ấp cũ, tổ;
       trùng mã theo phạm vi mới; danh mục ấp cũ cho giao diện; test
-- [ ] Giao diện: cột/nhãn "Ấp mới · (ấp cũ, tổ)", bộ lọc, biểu mẫu chọn ấp cũ + tổ, số khẩu "đã nhập / theo sổ"
-- [ ] Kiểm tra dữ liệu: hộ chưa có tổ, hộ chưa xác định ấp mới, số thành viên khác số khẩu theo sổ; báo cáo tổng hợp theo ấp cũ, tổ
-- [ ] Công cụ nhập `tools/nhap-du-lieu/`: đọc xlsx, tách tổ, chạy thử in báo cáo (không in dữ liệu cá nhân), ghi một giao dịch + nhật ký; test
-- [ ] 👤 Chạy migration 0009 trên Supabase; agent nhập 4.687 hộ lên production, đối chiếu số hộ/số khẩu từng ấp cũ
+- [x] Giao diện: cột/nhãn "Ấp mới · (ấp cũ, tổ)", bộ lọc, biểu mẫu chọn ấp cũ + tổ, số khẩu "đã nhập / theo sổ"
+- [x] Đối chiếu: lọc "Chưa có tổ", "Chưa xác định ấp mới" ở danh sách hộ; số khẩu "đã nhập/theo sổ"; báo cáo "Hộ theo ấp cũ, tổ" (xem
+      và Excel), cột ấp cũ, tổ ở sổ cấp ấp, danh sách, biểu tuỳ biến
+- [x] Công cụ nhập `tools/nhap-du-lieu/`: đọc xlsx, tách tổ, chạy thử in báo cáo (không in dữ liệu cá nhân), ghi một giao dịch + nhật ký; test
+- [ ] 👤 Chạy migration 0009 trên Supabase (`~/qlld-migration-0009.sql`, tương thích ngược với bản đang chạy); agent nhập 4.687 hộ lên production, đối chiếu số hộ/số khẩu từng ấp cũ
 - [ ] 👤 Bảng tổ của Vồ Bà (gồm Rau Tần) và Tân An về ấp mới nào ⇒ nạp `to_cu`, chuyển các hộ đang ở cấp xã
+
+Chạy thử công cụ trên dữ liệu thật 21/12/2026: 4.687 hộ, 16.316 khẩu theo sổ (khớp nguồn); 2 mã trùng trong cùng ấp cũ (Tà Lọt 55,
+Vồ Bà 113) nhập với hậu tố `-2`; 460 hộ của ấp bị tách (Vồ Bà, Rau Tần, Tân An) tạm ở cấp xã.
 
 Tiêu chí nghiệm thu: mọi hộ nguồn có mặt đúng ấp cũ, tổ (nếu có), ấp mới hoặc "chưa xác định"; tổng hộ/khẩu theo sổ từng ấp cũ khớp tệp
 nguồn; cán bộ ấp chỉ thấy hộ ấp mình; lint, test, build đạt.
