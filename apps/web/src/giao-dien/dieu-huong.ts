@@ -12,7 +12,6 @@ export type Man =
   | { loai: 'bao-cao' }
   | { loai: 'them' }
   | { loai: 'dong-bo' }
-  | { loai: 'vi-tri' }
   | { loai: 'gioi-thieu' };
 
 export type LoaiMan = Man['loai'];
@@ -26,7 +25,6 @@ const DUONG: Record<Exclude<LoaiMan, 'form'>, string> = {
   'bao-cao': 'bao-cao',
   them: 'them',
   'dong-bo': 'them/dong-bo',
-  'vi-tri': 'them/vi-tri',
   'gioi-thieu': 'them/gioi-thieu',
 };
 

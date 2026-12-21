@@ -23,8 +23,6 @@ const loi = [];
 async function mo(w, h) {
   const ctx = await b.newContext({
     locale: 'vi-VN',
-    permissions: ['geolocation'],
-    geolocation: { latitude: 5.05, longitude: 100.05, accuracy: 20 },
     viewport: { width: w, height: h },
     isMobile: true,
     hasTouch: true,
@@ -164,13 +162,7 @@ for (const [w, h, taoDuLieu] of [
       await doMan(p, `${w}-${muc}`);
     });
 
-  for (const ten of [
-    'Biến động hộ',
-    'Kiểm tra dữ liệu lỗi',
-    'Đồng bộ',
-    'Vị trí và quyền',
-    'Giới thiệu',
-  ])
+  for (const ten of ['Biến động hộ', 'Kiểm tra dữ liệu lỗi', 'Đồng bộ', 'Giới thiệu'])
     await B(`Thêm › ${ten}, Quay lại về Thêm`, async () => {
       await duoi(p, 'Thêm chức năng');
       await p.locator('button.dong-muc', { hasText: ten }).click();

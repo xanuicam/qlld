@@ -148,24 +148,6 @@ describe('máy dùng chung và token cũ', () => {
   });
 });
 
-describe('vị trí', () => {
-  it('chỉ thiếu vị trí hiện tại: dừng, giữ thao tác; ngoài xã lúc tạo: lỗi', async () => {
-    const h = tao();
-    const a = await xepHo(h, 'A');
-    await h.ganViTri(a.id, { lat: 5, lng: 100, saiSo: 10, luc: 1 });
-    expect((await h.danhSach())[0]?.viTri?.lat).toBe(5);
-    const dung = await h.dongBo(async () => ({
-      ...ph(403, { loi: 'ngoai_ranh_gioi' }),
-      tamDung: true,
-    }));
-    expect(dung).toMatchObject({ conCho: 1, loi: 0, dungVi: 'may_chu' });
-    expect(await h.dongBo(async () => ph(403, { loi: 'ngoai_ranh_gioi' }))).toMatchObject({
-      conCho: 0,
-      loi: 1,
-    });
-  });
-});
-
 it('thao tác bị bản giao diện cũ ghi lỗi can_vi_tri: vẫn là đang chờ và được gửi lại', async () => {
   const kho = new KhoBoNho();
   const h = tao(kho);

@@ -111,19 +111,14 @@ public class MainActivity extends BridgeActivity {
         if (!getBridge().isMinimumWebViewInstalled()) {
             web.loadUrl(getBridge().getScheme() + "://" + getBridge().getHost() + TRANG_WEBVIEW_CU);
         }
-        // Chỉ giao diện qlld được hỏi vị trí; mặc định của Capacitor cho phép mọi nguồn gốc mở trong WebView.
+        // Ứng dụng không dùng vị trí (ADR-0009): từ chối mọi yêu cầu định vị, không hỏi người dùng.
         web.setWebChromeClient(new BridgeWebChromeClient(getBridge()) {
             @Override
             public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
-                Uri u = Uri.parse(origin);
-                if ("https".equals(u.getScheme()) && MAY_CHU.equals(u.getHost())) {
-                    super.onGeolocationPermissionsShowPrompt(origin, callback);
-                } else {
-                    callback.invoke(origin, false, false);
-                }
+                callback.invoke(origin, false, false);
             }
         });
-        // Nút "Xuất Excel" gọi QlldTaiTep.postMessage(...): điều hướng thường không gắn được header vị trí (ADR-0005).
+        // Nút "Xuất Excel" gọi QlldTaiTep.postMessage(...): WebView không tự lưu tệp, DownloadManager tải kèm cookie phiên.
         // Dùng addWebMessageListener (không phải addJavascriptInterface) để WebView tự kiểm nguồn gốc của trang gọi.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(
@@ -171,16 +166,14 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
-    // noiDung: JSON { url, ten, vi_tri }. Sai bất kỳ phần nào thì không tải.
+    // noiDung: JSON { url, ten } (trường vi_tri của giao diện cũ bị bỏ qua, ADR-0009). Sai bất kỳ phần nào thì không tải.
     private void taiTep(String noiDung, String userAgent) {
         Uri u;
         String ten;
-        String viTri;
         try {
             JSONObject j = new JSONObject(noiDung == null ? "" : noiDung);
             u = Uri.parse(j.getString("url"));
             ten = j.getString("ten");
-            viTri = j.getString("vi_tri");
         } catch (JSONException e) {
             return;
         }
@@ -190,8 +183,7 @@ public class MainActivity extends BridgeActivity {
             !MAY_CHU.equals(u.getAuthority()) ||
             duongDan == null ||
             !duongDan.startsWith("/api/bao-cao/") ||
-            !ten.matches("[A-Za-z0-9_-]{1,60}\\.xlsx") ||
-            !viTri.matches("[0-9.,-]{1,60}")
+            !ten.matches("[A-Za-z0-9_-]{1,60}\\.xlsx")
         ) {
             Toast.makeText(this, "Không tải được tệp này.", Toast.LENGTH_LONG).show();
             return;
@@ -199,7 +191,6 @@ public class MainActivity extends BridgeActivity {
         DownloadManager.Request yc = new DownloadManager.Request(u)
             .addRequestHeader("Cookie", CookieManager.getInstance().getCookie(u.toString()))
             .addRequestHeader("User-Agent", userAgent)
-            .addRequestHeader("x-vi-tri-token", viTri)
             .setMimeType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
             .setTitle(ten)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)

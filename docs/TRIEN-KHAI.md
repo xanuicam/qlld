@@ -14,8 +14,7 @@ Hướng dẫn từng bước cho chủ dự án (token, Supabase, OIDC): `docs/
 - Secret: `DATABASE_URL` (pooler giao dịch Supabase, cổng 6543), nhập bằng `wrangler secret put DATABASE_URL` qua stdin. Đăng nhập bằng vai trò `qlld_app` (migration 0006, tối thiểu quyền), KHÔNG dùng `postgres`/chủ bảng: người quản trị chạy `alter role qlld_app login password ...` trong phiên psql riêng. Mã luôn bắt buộc TLS; bật thêm "Enforce SSL" ở Supabase.
 - KHÔNG thêm schema `qlld` vào "Exposed schemas" của Supabase (PostgREST).
 - Biến: `OIDC_CLIENT_ID` (bắt buộc). Tuỳ chọn, mặc định khớp mã nguồn IdP ở repo `ubnd` (`backend/src/modules/oidc/oidcController.ts`; 13/12/2026 khớp discovery thật, client `qlld` lên ở PR #1396 của `ubnd`; `OIDC_CLIENT_ID = "qlld"` đặt trong `[vars]` của `wrangler.toml`): `OIDC_ISSUER` = `https://id.xanuicam.vn/api/oidc`, `OIDC_AUTHORIZE_URL` = `https://id.xanuicam.vn/authorize`, `OIDC_TOKEN_URL` = `<issuer>/token`, `OIDC_JWKS_URL` = `<issuer>/jwks`, `OIDC_REDIRECT_URI`.
-- Secret `RANH_GIOI` (ADR-0005): `bash tools/trien-khai/nap-secret.sh ranh-gioi <tệp GeoJSON>`. Nạp TRƯỚC khi triển khai bản có kiểm vị trí. Không commit tệp ranh giới (repo Public).
-- Thiếu kết nối CSDL, `OIDC_CLIENT_ID` hoặc `RANH_GIOI` ⇒ `/api/*` trả 503.
+- Thiếu kết nối CSDL hoặc `OIDC_CLIENT_ID` ⇒ `/api/*` trả 503. Secret `RANH_GIOI` cũ (ADR-0005) không còn dùng (ADR-0009).
 - Chạy migration `packages/db/src/migrations/*.sql` theo thứ tự lên schema `qlld` trước lần đầu.
 
 Kiểm thử cục bộ: `docs/KIEM-THU.md`.

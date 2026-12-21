@@ -5,7 +5,6 @@ import { bamSha256 } from './bao-mat';
 import { KhoDemBoNho } from './gioi-han';
 import { thanhPhanOidcThat, type CauHinhOidc } from './oidc';
 import { KhoPhienBoNho } from './phien';
-import { RANH_GIOI_THU } from './thu-nghiem';
 
 const SU_KIEN = 'http://schemas.openid.net/event/backchannel-logout';
 const cfg: CauHinhOidc = {
@@ -74,7 +73,6 @@ async function dung() {
     thanhPhanOidc: thanhPhanOidcThat,
     khoPhien: kho,
     khoDem: new KhoDemBoNho(),
-    ranhGioi: RANH_GIOI_THU,
   });
   for (const [ma, nguoiDung] of [
     ['may-1', 'u1'],

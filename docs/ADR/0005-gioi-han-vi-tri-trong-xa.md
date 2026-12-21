@@ -1,6 +1,6 @@
 # ADR-0005 - Chỉ truy cập và thao tác trong ranh giới xã Núi Cấm (kiểm bằng GPS)
 
-Trạng thái: Chấp nhận hướng (15/12/2026, chủ dự án chọn "GPS: chỉ thao tác trong xã"). Chi tiết thi công ở PLAN Phase 8 mục "Giới hạn vị trí".
+Trạng thái: **Thay thế bởi ADR-0009 (21/12/2026)** - đã bỏ kiểm vị trí. Trước đó: chấp nhận hướng (15/12/2026, chủ dự án chọn "GPS: chỉ thao tác trong xã").
 
 ## Bối cảnh
 

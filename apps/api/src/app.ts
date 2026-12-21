@@ -22,7 +22,6 @@ import {
   type ThanhPhanOidc,
 } from './oidc';
 import { trangLoiDangNhap } from './trang-loi-dang-nhap';
-import { kiemViTri, type RanhGioi } from './vi-tri';
 import { huyPhien, taoPhien, xacThuc, type BanGhiPhien, type KhoPhien, type ThuHoi } from './phien';
 
 export interface PhuThuoc {
@@ -30,7 +29,6 @@ export interface PhuThuoc {
   thanhPhanOidc: ThanhPhanOidc;
   khoPhien: KhoPhien;
   khoDem: KhoDem;
-  ranhGioi: RanhGioi;
   db?: Db;
   bay?: () => number;
 }
@@ -196,9 +194,6 @@ export function taoApp(pt?: PhuThuoc) {
     await huyPhien(c, pt.khoPhien);
     return c.json({ ok: true });
   });
-  // Mọi tuyến đăng ký SAU dòng này đều phải ở trong ranh giới xã (ADR-0005). /toi và /dang-xuat ở trên được miễn: không có
-  // dữ liệu hộ dân, và người đã rời xã vẫn phải đăng xuất được.
-  bao.use('*', kiemViTri(pt.ranhGioi, bay));
   if (pt.db) {
     const ht = taoDbTheoYeuCau(pt.db);
     const db = ht.db;

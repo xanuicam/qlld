@@ -14,7 +14,6 @@ describe('đường dẫn màn', () => {
     { loai: 'bao-cao' },
     { loai: 'them' },
     { loai: 'dong-bo' },
-    { loai: 'vi-tri' },
     { loai: 'gioi-thieu' },
   ];
   it('đi và về khớp nhau', () => {

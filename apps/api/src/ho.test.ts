@@ -7,7 +7,6 @@ import { bamSha256 } from './bao-mat';
 import { KhoDemBoNho } from './gioi-han';
 import type { CauHinhOidc, ThanhPhanOidc } from './oidc';
 import { KhoPhienBoNho } from './phien';
-import { RANH_GIOI_THU, viTriThu } from './thu-nghiem';
 
 const cfg = {} as CauHinhOidc;
 const tp = {} as ThanhPhanOidc;
@@ -56,7 +55,7 @@ const hoMau = (over: Record<string, unknown> = {}) => ({
 const goi = (h: Record<string, string>, method: string, url: string, body?: unknown) =>
   app.request(url, {
     method,
-    headers: { ...viTriThu(), ...h },
+    headers: h,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 
@@ -71,7 +70,6 @@ beforeAll(async () => {
     thanhPhanOidc: tp,
     khoPhien: kho,
     khoDem: new KhoDemBoNho(),
-    ranhGioi: RANH_GIOI_THU,
     db,
   });
   [hQL, hNhap, hXem, hKhac] = await Promise.all([
@@ -96,6 +94,17 @@ describe('danh mục', () => {
       "select ma from qlld.danh_muc where loai='nhom_nghe'",
     );
     expect(nghe.map((x) => x.ma).sort()).toEqual([...MA_NHOM_NGHE].sort());
+  });
+});
+
+describe('không kiểm vị trí (ADR-0009)', () => {
+  it('xem và ghi không cần header vị trí; header cũ của giao diện/APK trước đây bị bỏ qua', async () => {
+    expect((await goi(hXem, 'GET', '/api/ho')).status).toBe(200);
+    const cu = { ...hNhap, 'x-vi-tri-token': '0' };
+    const r = await goi(cu, 'POST', '/api/ho', hoMau({ ma_ho: 'VT01' }));
+    expect(r.status).toBe(201);
+    const id = ((await r.json()) as { id: string }).id;
+    expect((await goi(hQL, 'DELETE', `/api/ho/${id}`)).status).toBe(200);
   });
 });
 

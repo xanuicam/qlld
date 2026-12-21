@@ -16,8 +16,6 @@ async function mo(vaiTro, api) {
   const ctx = await b.newContext({
     serviceWorkers: 'block',
     locale: 'vi-VN',
-    permissions: ['geolocation'],
-    geolocation: { latitude: 5.05, longitude: 100.05, accuracy: 20 },
   });
   const p = await ctx.newPage();
   p.setDefaultTimeout(5000);

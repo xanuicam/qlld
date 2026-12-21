@@ -14,8 +14,6 @@ mkdirSync(S, { recursive: true });
 const b = await chromium.launch({ headless: true });
 const ctx = await b.newContext({
   locale: 'vi-VN',
-  permissions: ['geolocation'],
-  geolocation: { latitude: 5.05, longitude: 100.05, accuracy: 20 },
   viewport: { width: 1280, height: 900 },
 });
 const p = await ctx.newPage();

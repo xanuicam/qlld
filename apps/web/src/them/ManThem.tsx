@@ -65,12 +65,6 @@ export function ManThem(props: {
       bieuTuong: 'dong-bo',
     },
     {
-      man: { loai: 'vi-tri' },
-      ten: 'Vị trí và quyền',
-      mo: 'Kiểm tra vị trí trong xã',
-      bieuTuong: 'vi-tri',
-    },
-    {
       man: { loai: 'gioi-thieu' },
       ten: 'Giới thiệu',
       mo: 'Phiên bản, đơn vị vận hành, dữ liệu',
