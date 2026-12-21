@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   datCapNhatBatBuoc,
   docBanKe,
-  LIEN_KET_APK,
+  lienKetApk,
   MA_BAN_DUNG,
   maAndroidHienTai,
   taiLaiBanMoi,
@@ -11,6 +11,14 @@ import {
 } from './cap-nhat';
 
 const CHU_KY_KIEM = 15 * 60 * 1000;
+// Bản giao diện mới: chờ người dùng ngừng gõ 2 phút rồi mới chặn, để kịp bấm Lưu (tải lại làm mất chữ chưa lưu).
+const CHO_NGUNG_GO = 2 * 60 * 1000;
+const KIEM_LAI_SAU = 30 * 1000;
+
+let goLanCuoi = 0;
+if (typeof document !== 'undefined') {
+  document.addEventListener('input', () => (goLanCuoi = Date.now()), true);
+}
 
 // Hộp thoại bắt buộc cập nhật (ADR-0010): không có nút đóng, phím Esc/Quay lại không tắt được.
 // Kiểm lúc mở, lúc quay lại ứng dụng (tab/app hiện lại) và mỗi 15 phút.
@@ -21,14 +29,19 @@ export function HopThoaiCapNhat() {
 
   useEffect(() => {
     let huy = false;
+    let hoan: number | undefined;
     const kiem = async () => {
       const bk = await docBanKe();
       if (huy || !bk) return;
       const kq = xetCapNhat(bk, MA_BAN_DUNG, maAndroidHienTai());
-      if (kq) {
-        datCapNhatBatBuoc(true);
-        setCan(kq);
+      if (!kq) return;
+      if (kq.loai === 'giao_dien' && Date.now() - goLanCuoi < CHO_NGUNG_GO) {
+        window.clearTimeout(hoan);
+        hoan = window.setTimeout(() => void kiem(), KIEM_LAI_SAU);
+        return;
       }
+      datCapNhatBatBuoc(true);
+      setCan(kq);
     };
     void kiem();
     const khiHien = () => {
@@ -42,6 +55,7 @@ export function HopThoaiCapNhat() {
       document.removeEventListener('visibilitychange', khiHien);
       window.removeEventListener('online', khiHien);
       window.clearInterval(t);
+      window.clearTimeout(hoan);
     };
   }, []);
 
@@ -57,6 +71,10 @@ export function HopThoaiCapNhat() {
       aria-labelledby="cap-nhat-tieu-de"
       aria-describedby="cap-nhat-noi-dung"
       onCancel={(e) => e.preventDefault()}
+      // Chrome (CloseWatcher) chỉ cho chặn cancel một lần: Esc lần hai/cử chỉ Quay lại vẫn đóng được ⇒ mở lại ngay.
+      onClose={() => {
+        if (can) ref.current?.showModal();
+      }}
     >
       {can?.loai === 'android' && (
         <>
@@ -71,7 +89,7 @@ export function HopThoaiCapNhat() {
           </div>
           <div className="nut-hop-thoai">
             {/* Tên miền ngoài allowNavigation: vỏ Capacitor mở bằng trình duyệt của máy để tải tệp. */}
-            <a className="nut" href={LIEN_KET_APK} rel="noopener">
+            <a className="nut" href={lienKetApk(can.ten)} rel="noopener">
               Tải bản mới
             </a>
           </div>

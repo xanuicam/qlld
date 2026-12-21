@@ -13,7 +13,8 @@ export function diaChiSql(diaBan: string, apCu: string, toCu: string): string {
       case when ${toCu} is not null then 'Tổ ' || ${toCu} end,
       'ấp ' || ${boTienTo(`coalesce(
         (select ac.ten from qlld.ap_cu ac where ac.ma = ${apCu}),
-        (select t.ten from qlld.dia_ban t where t.duong_dan = ${diaBan} and t.cap = 'thon'))`)},
+        (select dbt_thon.ten from qlld.dia_ban dbt_thon
+          where dbt_thon.duong_dan = ${diaBan} and dbt_thon.cap = 'thon'))`)},
       'xã ' || ${boTienTo('xa.ten')},
       'tỉnh ' || ${boTienTo('tinh.ten')})
     from qlld.dia_ban xa

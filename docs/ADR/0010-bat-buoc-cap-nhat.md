@@ -29,8 +29,10 @@ theo cách làm của hệ sinh thái TsuMIND (bản kê phiên bản + trình c
 
 ## Hệ quả
 
-- Thao tác chưa gửi nằm trong hàng đợi IndexedDB nên tải lại không mất. Chữ đang gõ dở trên biểu mẫu (chưa bấm Lưu) mất khi bấm
-  "Cập nhật ngay": chấp nhận, vì hộp thoại chỉ hiện lúc mở/quay lại ứng dụng hoặc 15 phút một lần, và bản cũ gọi API mới có thể ghi sai.
+- Thao tác chưa gửi nằm trong hàng đợi IndexedDB nên tải lại không mất. Để chữ đang gõ dở không mất, hộp thoại bản giao diện mới
+  chỉ hiện khi người dùng đã ngừng gõ 2 phút (kiểm lại mỗi 30 giây); APK cũ thì chặn ngay. Đang bắt buộc cập nhật thì không mở hộp
+  xác nhận nào khác đè lên; Chrome cho đóng `<dialog>` ở lần Esc/Quay lại thứ hai (CloseWatcher) nên hộp thoại tự mở lại.
+- Liên kết tải theo thẻ của bản trong bản kê (`releases/download/v<ten>/qlld.apk`), không theo `releases/latest`.
 - Không thêm kết nối mạng mới: bản kê cùng tên miền; tệp APK vẫn từ trang phát hành GitHub như `/tai-ung-dung` (ADR-0007).
 - Quy trình phát hành APK thêm một bước: công khai Release ⇒ commit `apps/android/ban-phat-hanh.json` ⇒ gộp, triển khai.
 - Không ký bản kê: nó chỉ quyết định có hiện hộp thoại hay không; tệp APK được Android kiểm chữ ký (cùng khoá mới cài đè được) và có

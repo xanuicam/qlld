@@ -1,4 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { coCapNhatBatBuoc } from './cap-nhat';
 
 // Hộp xác nhận/thông báo tự dựng: WebView Android hiện window.confirm với nút "CANCEL/OK" tiếng Anh.
 export interface TuyChonHopThoai {
@@ -21,6 +22,8 @@ const phat = () => nguoiNghe.forEach((cb) => cb());
 const docDau = (): YeuCau | undefined => hang[0];
 
 export function xacNhan(noiDung: string, tuyChon: TuyChonHopThoai = {}): Promise<boolean> {
+  // Đang bắt buộc cập nhật: không mở hộp nào đè lên (coi như Huỷ).
+  if (coCapNhatBatBuoc()) return Promise.resolve(false);
   return new Promise((tra) => {
     hang.push({ ...tuyChon, noiDung, tra });
     phat();

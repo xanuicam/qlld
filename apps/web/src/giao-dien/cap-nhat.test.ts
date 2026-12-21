@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { laBanKe, maApk, xetCapNhat } from './cap-nhat';
+import { laBanKe, lienKetApk, maApk, xetCapNhat } from './cap-nhat';
 
 const bk = { giao_dien: 'abc123', android: { ma: 26122101, ten: '26.12.2101' } };
 
@@ -23,6 +23,12 @@ describe('bắt buộc cập nhật (ADR-0010)', () => {
   it('trình duyệt thường không bị hỏi cài APK; bản dev không bị bắt tải lại', () => {
     expect(xetCapNhat(bk, 'abc123', null)).toBeNull();
     expect(xetCapNhat(bk, 'dev', null)).toBeNull();
+  });
+
+  it('liên kết APK theo thẻ của bản đã phát hành', () => {
+    expect(lienKetApk('26.12.2101')).toBe(
+      'https://github.com/xanuicam/qlld/releases/download/v26.12.2101/qlld.apk',
+    );
   });
 
   it('bản kê sai định dạng bị bỏ qua', () => {

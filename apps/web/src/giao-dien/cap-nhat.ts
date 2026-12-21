@@ -8,7 +8,9 @@ import { cauNoiAndroid } from './android';
 declare const __MA_BAN_DUNG__: string | undefined;
 export const MA_BAN_DUNG = typeof __MA_BAN_DUNG__ === 'string' ? __MA_BAN_DUNG__ : 'dev';
 
-export const LIEN_KET_APK = 'https://github.com/xanuicam/qlld/releases/latest/download/qlld.apk';
+// Theo thẻ của bản trong bản kê, không dùng releases/latest: Release sau không kèm APK thì latest trả 404.
+export const lienKetApk = (ten: string): string =>
+  `https://github.com/xanuicam/qlld/releases/download/v${encodeURIComponent(ten)}/qlld.apk`;
 
 export interface BanKe {
   giao_dien: string;

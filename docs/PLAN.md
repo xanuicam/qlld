@@ -210,7 +210,7 @@ Chủ dự án giao 21/12/2026.
       tỉnh; bỏ ô nhập tự do (biểu mẫu chỉ hiện xem trước); chuyển hộ, nhập dữ liệu cũng dựng lại; test
 - [x] Họ tên chuẩn hoá chữ hoa đầu từ ("NGUYỄN VĂN A" ⇒ "Nguyễn Văn A") khi lưu hộ, thành viên; Kiểm tra lỗi báo họ tên chủ hộ có
       chữ số/ký hiệu
-- [ ] Công cụ `tools/nhap-du-lieu/chuan-hoa-ho.mjs` (đã viết; chạy thử trên production 21/12/2026: 4.690 hộ, họ tên 4.689, địa chỉ 4.690,
+- [ ] Công cụ `tools/nhap-du-lieu/chuan-hoa-ho.mjs` (đã viết; chạy thử trên production 21/12/2026 sau rà độc lập - chỉ hộ chưa xoá, kỳ đang mở, có khoá bảng, gồm họ tên thành viên: 4.687 hộ, họ tên 4.687, địa chỉ 4.687,
       0 hộ thiếu danh mục; còn `--ghi` sau khi triển khai) (chạy thử mặc định, `--ghi` một giao dịch + nhật ký) và chạy trên production,
       đối chiếu số đếm
 - [ ] Lint, test, build, rà độc lập; triển khai; kiểm trên site thật

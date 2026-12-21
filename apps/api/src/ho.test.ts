@@ -431,3 +431,18 @@ describe('lọc họ tên cần xem lại', () => {
     expect(ma).toEqual(['TX1', 'TX2']);
   });
 });
+
+describe('chuyển hộ dựng lại địa chỉ', () => {
+  it('hộ không có ấp cũ chuyển sang ấp khác: địa chỉ theo ấp mới', async () => {
+    const tao = (await (
+      await goi(hQL, 'POST', '/api/ho', hoMau({ ma_ho: 'CH1', dia_ban: 'AG/NC/T1' }))
+    ).json()) as { id: string };
+    const r = await goi(hQL, 'POST', '/api/bien-dong/chuyen-ho', {
+      ho_ids: [tao.id],
+      dia_ban_dich: 'AG/NC/T2',
+    });
+    expect(r.status).toBe(200);
+    const sau = (await (await goi(hQL, 'GET', `/api/ho/${tao.id}`)).json()) as { dia_chi: string };
+    expect(sau.dia_chi).toBe('ấp Thôn 2, xã Núi Cấm, tỉnh An Giang');
+  });
+});

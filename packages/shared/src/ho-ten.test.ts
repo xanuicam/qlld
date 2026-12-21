@@ -8,6 +8,7 @@ describe('chuẩn hoá họ tên', () => {
     expect(chuanHoaHoTen('  NGUYỄN   VĂN ÁNH ')).toBe('Nguyễn Văn Ánh');
     expect(chuanHoaHoTen('trần thị đào')).toBe('Trần Thị Đào');
     expect(chuanHoaHoTen('CHAU SÓC-KHA')).toBe('Chau Sóc-Kha');
+    expect(chuanHoaHoTen("H'LINH NIÊ")).toBe("H'Linh Niê");
   });
 
   it('dạng tổ hợp (NFD) đổi về NFC', () => {
