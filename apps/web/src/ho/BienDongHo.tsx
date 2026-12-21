@@ -94,7 +94,7 @@ export function BienDongHo() {
     e.preventDefault();
     const dau = `${tienTo}${batDau.padStart(4, '0')}`;
     void chay(
-      `Đánh lại mã TẤT CẢ hộ của ${ten(thonMa)} trong kỳ ${ky}, bắt đầu từ ${dau}?`,
+      `Đánh lại mã TẤT CẢ hộ của ${ten(thonMa)} trong kỳ ${ky}, bắt đầu từ ${dau}? Mã hộ gốc theo sổ của ấp cũ sẽ không còn (ấp cũ, tổ vẫn giữ).`,
       async () => {
         const r = await goiApi<{ tong: number; da_doi: number }>(
           'POST',

@@ -86,3 +86,23 @@ describe('mã hộ gốc theo ấp cũ', () => {
     await expect(them('600', `${X}/an-hoa`, 'an-hoa', 100)).rejects.toThrow();
   });
 });
+
+describe('migration 0010: ràng buộc chặt hơn', () => {
+  it('mã ấp cũ không có trong danh mục là lỗi nghiệp vụ, không phải lỗi khoá ngoại', async () => {
+    await expect(them('700', `${X}/an-hoa`, 'khong-co')).rejects.toThrow(/ap_cu_khong_khop/);
+  });
+  it('hộ tạm ở cấp xã không được bỏ ấp cũ; hộ ở cấp ấp thì được', async () => {
+    const [xa] = await them('710', X, 'vo-ba');
+    await expect(
+      db.query('update qlld.ho set ap_cu = null where id = $1', [(xa as { id: string }).id]),
+    ).rejects.toThrow(/ap_cu_khong_khop/);
+    const [ap] = await them('711', `${X}/an-hoa`, 'an-hoa');
+    await expect(
+      db.query('update qlld.ho set ap_cu = null where id = $1', [(ap as { id: string }).id]),
+    ).resolves.toBeDefined();
+  });
+  it('mã gốc duy nhất trong một ấp cũ, dù ở cấp xã hay ấp mới', async () => {
+    await expect(them('720', X, 'tan-an')).resolves.toHaveLength(1);
+    await expect(them('720', `${X}/tan-thanh`, 'tan-an')).rejects.toThrow();
+  });
+});

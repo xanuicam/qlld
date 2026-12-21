@@ -45,10 +45,13 @@ function docZip(buf) {
 }
 
 const THUC_THE = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+// Mã ký tự ngoài Unicode (tệp hỏng) thành ký tự thay thế, không ném lỗi.
+const kyTu = (n) =>
+  Number.isInteger(n) && n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '\uFFFD';
 const giaiXml = (s) =>
   s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, e) =>
     e[0] === '#'
-      ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1))
+      ? kyTu(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1))
       : THUC_THE[e.toLowerCase()],
   );
 // Nối mọi <t> trong một phần tử (chuỗi có định dạng chia thành nhiều đoạn <r><t>).
@@ -66,7 +69,8 @@ export function docSheetDau(buf) {
   const rels = doc('xl/_rels/workbook.xml.rels');
   let duong = 'xl/worksheets/sheet1.xml';
   if (wb && rels) {
-    const rid = /<sheet\b[^>]*\br:id="([^"]+)"/.exec(wb)?.[1];
+    // Chỉ nhận mã quan hệ chữ/số/gạch dưới (rId1...): giá trị này được ghép vào biểu thức chính quy bên dưới.
+    const rid = /<sheet\b[^>]*\br:id="([A-Za-z0-9_]+)"/.exec(wb)?.[1];
     const dich =
       rid && new RegExp(`<Relationship\\b[^>]*Id="${rid}"[^>]*Target="([^"]+)"`).exec(rels)?.[1];
     const dich2 =

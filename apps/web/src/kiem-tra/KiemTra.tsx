@@ -15,7 +15,7 @@ interface DongLoi {
   ho_ten: string;
   ma_ho: string;
   dia_ban: string;
-  so_so: number;
+  so_so: number | null;
   gioi_tinh: string | null;
   hoc_van: string | null;
   cmkt: string | null;
@@ -306,7 +306,7 @@ export function KiemTra(props: { hien: boolean }) {
                 <div className="noi-dung">
                   <strong>{d.ho_ten}</strong>
                   <span>
-                    Hộ {d.ma_ho} · Sổ {String(d.so_so).padStart(2, '0')}
+                    Hộ {d.ma_ho} · Sổ {d.so_so === null ? '-' : String(d.so_so).padStart(2, '0')}
                     {d.gioi_tinh && ` · Giới tính ${d.gioi_tinh}`}
                   </span>
                   <span>
@@ -361,7 +361,7 @@ export function KiemTra(props: { hien: boolean }) {
                   </td>
                   <td>{d.ho_ten}</td>
                   <td>{d.ma_ho}</td>
-                  <td>{String(d.so_so).padStart(2, '0')}</td>
+                  <td>{d.so_so === null ? '-' : String(d.so_so).padStart(2, '0')}</td>
                   <td>{d.gioi_tinh ?? ''}</td>
                   <td>{d.hoc_van ?? ''}</td>
                   <td>{d.cmkt ?? ''}</td>

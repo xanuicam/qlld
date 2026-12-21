@@ -32,12 +32,21 @@ const TRONG_PHAM_VI = (cot: string, tham: string) =>
 const laTrungKhoa = (e: unknown) =>
   typeof e === 'object' && e !== null && (e as { code?: string }).code === '23505';
 
-// Trigger qlld.kiem_ap_cu (migration 0009): ấp cũ/tổ không khớp ấp mới.
-const laSaiApCu = (e: unknown) =>
-  typeof e === 'object' &&
-  e !== null &&
-  (e as { code?: string }).code === '23514' &&
-  String((e as { message?: string }).message ?? '').includes('ap_cu_khong_khop');
+// Trigger qlld.kiem_ap_cu (migration 0009/0010): ấp cũ/tổ không khớp ấp mới; hoặc mã ấp cũ không có trong danh mục (FK).
+const laSaiApCu = (e: unknown) => {
+  if (typeof e !== 'object' || e === null) return false;
+  const { code, message, constraint_name } = e as {
+    code?: string;
+    message?: string;
+    constraint_name?: string;
+  };
+  return (
+    (code === '23514' && String(message ?? '').includes('ap_cu_khong_khop')) ||
+    (code === '23503' && String(constraint_name ?? message ?? '').includes('ap_cu'))
+  );
+};
+
+const laCapAp = (diaBan: string) => diaBan.split('/').length === 3;
 
 async function docJson(c: Context): Promise<unknown> {
   try {
@@ -219,7 +228,7 @@ export function tuyenHo(db: Db) {
     if (!id.success) return c.json({ loi: 'tham_so_sai' }, 400);
     const p = hoSuaSchema.safeParse(await docJson(c));
     if (!p.success) return c.json({ loi: 'du_lieu_sai', chi_tiet: z.flattenError(p.error) }, 400);
-    const thayDoi = Object.entries(p.data).filter(
+    const yeuCau = Object.entries(p.data).filter(
       ([k, val]) => COT_SUA.includes(k) && val !== undefined,
     );
     try {
@@ -230,6 +239,14 @@ export function tuyenHo(db: Db) {
         if (xd) return xd;
         if (truoc['da_xoa_luc']) return c.json({ loi: 'ho_da_xoa' }, 409);
         if (!(await kyDangMo(tx, truoc.ky_nam))) return c.json({ loi: 'ky_khong_mo' }, 409);
+        // Chỉ ghi trường thật sự đổi: trigger ấp cũ không kiểm lại hộ cũ chỉ vì biểu mẫu gửi kèm ấp cũ, tổ như cũ.
+        const thayDoi = yeuCau.filter(([k, val]) => truoc[k] !== val);
+        if (thayDoi.length === 0) return c.json(truoc);
+        // Hộ tạm ở cấp xã (ấp cũ bị tách) phải giữ ấp cũ (ADR-0008).
+        const apCuSau = Object.hasOwn(p.data, 'ap_cu') ? p.data.ap_cu : truoc['ap_cu'];
+        if (!laCapAp(truoc.dia_ban) && (apCuSau === null || apCuSau === undefined)) {
+          return c.json({ loi: 'ap_cu_khong_khop' }, 422);
+        }
         const set = thayDoi.map(([k], i) => `${k} = $${i + 2}`).join(', ');
         const sau = (
           await tx.query<HoDong>(

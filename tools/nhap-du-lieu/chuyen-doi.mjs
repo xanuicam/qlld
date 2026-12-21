@@ -97,7 +97,7 @@ export function chuyenTep(hang, apCu) {
     }
     // Trùng mã trong cùng ấp cũ: vẫn nhập (không mất hộ), gắn hậu tố để cán bộ đối chiếu sổ rồi sửa.
     let ma = maHo;
-    for (let k = 2; daCo.has(ma); k++) ma = `${maHo}-${k}`;
+    for (let k = 2; daCo.has(ma); k++) ma = `${maHo.slice(0, 29 - String(k).length)}-${k}`;
     if (ma !== maHo)
       canh_bao.push({
         hang: i,

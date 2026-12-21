@@ -381,3 +381,22 @@ describe('ấp cũ, tổ cũ sau sáp nhập (ADR-0008)', () => {
     expect(theo.get(gop.id)).toMatchObject({ dia_ban: 'AG/NC/T2', ap_cu: null, to_cu: null });
   });
 });
+
+describe('sửa hộ có ấp cũ (rà độc lập PR #64)', () => {
+  it('ấp cũ không có trong danh mục: 422; hộ tạm cấp xã không bỏ được ấp cũ; gửi lại y nguyên không lỗi', async () => {
+    const tao = await goi(hQL, 'POST', '/api/ho', hoMau({ ma_ho: 'SX1', ap_cu: 'khong-co' }));
+    expect(tao.status).toBe(422);
+    const r = await goi(
+      hQL,
+      'POST',
+      '/api/ho',
+      hoMau({ ma_ho: 'SX2', dia_ban: 'AG/NC', ap_cu: 'thu-tach' }),
+    );
+    expect(r.status).toBe(201);
+    const h = (await r.json()) as { id: string; ap_cu: string; to_cu: null };
+    const bo = await goi(hQL, 'PUT', `/api/ho/${h.id}`, { ap_cu: null });
+    expect(bo.status).toBe(422);
+    const giu = await goi(hQL, 'PUT', `/api/ho/${h.id}`, { ap_cu: 'thu-tach', to_cu: null });
+    expect(giu.status).toBe(200);
+  });
+});

@@ -155,7 +155,10 @@ Chủ dự án giao 21/12/2026 (ADR-0008). Nguồn: 12 tệp "Quản lý Hộ gi
 - [x] Đối chiếu: lọc "Chưa có tổ", "Chưa xác định ấp mới" ở danh sách hộ; số khẩu "đã nhập/theo sổ"; báo cáo "Hộ theo ấp cũ, tổ" (xem
       và Excel), cột ấp cũ, tổ ở sổ cấp ấp, danh sách, biểu tuỳ biến
 - [x] Công cụ nhập `tools/nhap-du-lieu/`: đọc xlsx, tách tổ, chạy thử in báo cáo (không in dữ liệu cá nhân), ghi một giao dịch + nhật ký; test
-- [ ] 👤 Chạy migration 0009 trên Supabase (`~/qlld-migration-0009.sql`, tương thích ngược với bản đang chạy); agent nhập 4.687 hộ lên production, đối chiếu số hộ/số khẩu từng ấp cũ
+- [x] 👤 Chạy migration 0009 trên Supabase (21/12/2026, agent kiểm bằng `qlld_app`: 12 ấp cũ, cột, trigger, chỉ mục); agent nhập 4.687 hộ lên production, đối chiếu số hộ/số khẩu từng ấp cũ
+- [x] Rà độc lập (subagent opus): không lỗi chặn; đã sửa 2 mục trung bình (bỏ ấp cũ của hộ tạm cấp xã, mã ấp cũ lạ trả 500) và các mục
+      nhỏ (chỉ ghi trường đổi khi sửa hộ, số sổ trống ở màn đối tượng/kiểm tra, cảnh báo đánh lại mã, bộ đọc xlsx, hậu tố mã)
+- [ ] 👤 Chạy migration 0010 (`~/qlld-migration-0010.sql`: siết trigger + mã gốc duy nhất trong ấp cũ; mã hiện tại không phụ thuộc)
 - [ ] 👤 Bảng tổ của Vồ Bà (gồm Rau Tần) và Tân An về ấp mới nào ⇒ nạp `to_cu`, chuyển các hộ đang ở cấp xã
 
 Chạy thử công cụ trên dữ liệu thật 21/12/2026: 4.687 hộ, 16.316 khẩu theo sổ (khớp nguồn); 2 mã trùng trong cùng ấp cũ (Tà Lọt 55,
@@ -163,3 +166,22 @@ Vồ Bà 113) nhập với hậu tố `-2`; 461 hộ của ấp bị tách (Vồ
 
 Tiêu chí nghiệm thu: mọi hộ nguồn có mặt đúng ấp cũ, tổ (nếu có), ấp mới hoặc "chưa xác định"; tổng hộ/khẩu theo sổ từng ấp cũ khớp tệp
 nguồn; cán bộ ấp chỉ thấy hộ ấp mình; lint, test, build đạt.
+
+## Phase 11 - Tối giản GPS + trang tải APK [ ]
+
+Chủ dự án giao 21/12/2026 (làm ở phiên mới).
+
+- [ ] Rà lại ADR-0005 (giới hạn vị trí trong xã) và chọn một trong hai, ưu tiên phương án đơn giản, ít lỗi, ít xung đột nhất:
+      (a) bỏ hẳn cơ chế bắt bật GPS; (b) chỉ yêu cầu GPS khi tài khoản THÊM/SỬA/XOÁ dữ liệu của ấp mình phụ trách (vai trò nhập liệu);
+      tài khoản lãnh đạo, vai trò xem, cấp xã xem và giám sát dữ liệu từng ấp trên toàn xã KHÔNG cần GPS. Bỏ hay nới một kiểm soát bảo
+      mật ⇒ viết ADR-0009 (rủi ro, bù đắp: đăng nhập id.xanuicam.vn, phân quyền địa bàn, nhật ký, giới hạn tần suất) và cập nhật
+      `docs/RA-BAO-MAT.md`, `docs/BVDLCN.md` (mục vị trí), test vị trí API + giao diện
+- [ ] Nếu giữ GPS: thông báo tối giản đúng một câu "Tính năng này cần bật GPS để tiếp tục" (bỏ các khối hướng dẫn dài), không chặn màn
+      xem
+- [ ] Bỏ mọi nội dung, thông báo, liên kết tới trang tải APK trên website (dòng "tải ứng dụng" ở trang chủ)
+- [ ] Tối giản `/tai-ung-dung`: bỏ mục "Dữ liệu dùng chung với website", "Kiểm tra tệp" và câu "Cần Android 8 trở lên. Tệp nhỏ, tải
+      từ trang phát hành chính thức của dự án"; giữ logo, tiêu đề, nút tải, các bước cài ngắn gọn
+- [ ] Lint, test, build; triển khai; kiểm trên site thật (tài khoản lãnh đạo không GPS, tài khoản nhập liệu) và vỏ Android
+
+Tiêu chí nghiệm thu: lãnh đạo xem/giám sát toàn xã không bị hỏi GPS; quy tắc GPS (nếu còn) chỉ áp cho thao tác ghi và chỉ một câu
+thông báo; trang chủ không còn liên kết tải APK; `/tai-ung-dung` chỉ còn nút tải + cách cài.
