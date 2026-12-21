@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { LoiApi, thongBaoLoi } from '../api';
 import { baoKetQuaViTri, dauViTri } from '../vi-tri';
 import { chuyenThang, cungNgay, dinhDangNgay, luoiThang, THU_NGAN } from './lich';
+import { cauNoiAndroid } from '../giao-dien/android';
 
 interface ThongKe {
   ky_nam: number | null;
@@ -300,6 +301,12 @@ export function TrangChu(props: { phamVi: string; vaoDanhSach: () => void }) {
         </button>
         <span className="goi-y">Phạm vi: {props.phamVi}</span>
       </div>
+      {/* Trong vỏ Android thì đã cài rồi, không mời tải nữa. */}
+      {!cauNoiAndroid() && (
+        <p className="goi-y">
+          Dùng trên điện thoại Android: <a href="/tai-ung-dung">tải ứng dụng</a>.
+        </p>
+      )}
     </div>
   );
 }

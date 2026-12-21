@@ -13,6 +13,7 @@ const KHONG_LUU = new Set([
   '/gioi-thieu.json',
   '/webview-cu.html',
   '/mat-mang.html',
+  '/tai-ung-dung.html',
 ]);
 
 function duyet(thuMuc: string): string[] {

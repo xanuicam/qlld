@@ -136,15 +136,18 @@ Agent sẽ:
 3. Chạy `bash tools/trien-khai/nap-secret.sh worker` để đặt `DATABASE_URL`, và thêm `OIDC_CLIENT_ID = "qlld"` vào `[vars]` của `wrangler.toml` khi `ubnd` đã xong.
 4. Thử đăng nhập thật, các màn hình, Observatory/SSL Labs, vỏ Android; rồi sang Phase 9.
 
-## Bước 7 - Phát hành Android lên Google Play (chủ dự án, khi tới Phase 9)
+## Bước 7 - Phát hành APK Android (chủ dự án, ADR-0007)
 
-- Khoá ký tải lên (upload key) do chủ dự án tạo và giữ, ngoài repo:
+- Tạo khoá ký MỘT LẦN (hỏi mật khẩu, không in; khoá ở `~/.config/tsumind/khoa-ky/qlld/upload.jks`, mật khẩu ở
+  `~/.config/tsumind/qlld-android-upload.env`, quyền 600). Đã có khoá theo hướng dẫn cũ ở đúng chỗ đó thì bỏ qua bước này:
   ```bash
-  mkdir -p -m 700 ~/.config/tsumind/khoa-ky/qlld
-  keytool -genkeypair -v -keystore ~/.config/tsumind/khoa-ky/qlld/upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 9125
+  tools/android/phat-hanh-apk.sh --tao-khoa
   ```
-  Ghi mật khẩu keystore vào `~/.config/tsumind/qlld-android-upload.env` (`ANDROID_KEYSTORE_PASSWORD=...`, quyền 600). Sao lưu `.jks` đã mã hoá (`age -p`).
-- Google Play Console: tạo ứng dụng `vn.xanuicam.qlld`, bật **Play App Signing**, điền chính sách quyền riêng tư (dựa trên `docs/BVDLCN.md`), mục Data safety khai đúng dữ liệu mục 2 của tài liệu đó.
+  Sao lưu ngay bản mã hoá (`age -p`) của khoá + tệp mật khẩu ra nơi an toàn. Mất khoá = máy đã cài không cập nhật được.
+- Mỗi bản phát hành: tạo Release dạng nháp (`--draft`), rồi từ bản checkout `main` chạy `tools/android/phat-hanh-apk.sh <thẻ>` (script tự
+  build mã của thẻ trong worktree tạm), xong mới công khai Release. Lần đầu, commit tệp `apps/android/chung-thu-ky.sha256` script vừa
+  tạo (qua PR).
+- Google Play: hoãn (ADR-0007). Khi cần: bật Play App Signing, tải lên đúng khoá này, khai Data safety theo `docs/BVDLCN.md` mục 2.
 
 ## Sau khi xong việc
 

@@ -134,4 +134,9 @@ hoàn chỉnh. Vỏ Android tải giao diện từ `qlld.xanuicam.vn`, nên ph�
 - [x] Báo chủ dự án thu hồi token tạm 16/12/2026: token máy `qlld-may-agent` (hạn 14/01/2027) còn cần để xem `wrangler tail` khi thử
       XD-0071 và lượt dọn đêm đầu tiên ⇒ thu hồi ngay sau đó; token CI giữ tới hạn 12/01/2027 rồi thay
 - [ ] Trước khi gán quyền qlld cho cán bộ thật: 👤 thử thật gỡ hẳn quyền + khoá tài khoản thử (mục còn lại của Phase 8; phía gửi `ubnd` XD-0071 đã chạy trên production từ 16/12/2026)
-- [ ] 👤 Android lên Google Play: khoá ký tải lên + hồ sơ cửa hàng (`docs/HUONG-DAN-HA-TANG.md` bước 7)
+- [x] Trang tải APK thay cho Google Play (chủ dự án quyết định 21/12/2026, ADR-0007): `/tai-ung-dung` (tĩnh, không cần đăng nhập), liên kết
+      từ trang chủ (ẩn trong vỏ Android), lệnh `tools/android/phat-hanh-apk.sh`. Bản release có R8 dựng được (1,7 MB), 4 hàm cầu nối
+      `QlldAndroid` còn nguyên tên
+- [ ] 👤 Tạo khoá ký một lần (`tools/android/phat-hanh-apk.sh --tao-khoa`) + sao lưu mã hoá, rồi từ `main` chạy `tools/android/phat-hanh-apk.sh v26.12.1601`
+      (đính `qlld.apk` vào Release) và commit `apps/android/chung-thu-ky.sha256` qua PR; agent kiểm nút tải và cài thử trên máy thật
+- [ ] ⏰ Google Play: hoãn (ADR-0007), làm khi chủ dự án cần

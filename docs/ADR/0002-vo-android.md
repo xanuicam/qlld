@@ -29,3 +29,5 @@ Cứng hoá: `allowBackup=false` (dữ liệu không lên sao lưu Google), `use
 
 Rủi ro chấp nhận/ghi nhận: (1) cửa hàng có thể coi ứng dụng bọc web là "chức năng tối thiểu" - đối phó bằng ngoại tuyến thật, biểu tượng/splash riêng, và hồ sơ mô tả đúng (Phase 9);
 (2) lần mở đầu tiên bắt buộc có mạng; (3) khoá ký phát hành do chủ dự án giữ ngoài repo, CI chỉ build debug không ký.
+
+Bổ sung 21/12/2026: phát hành APK trực tiếp qua trang tải thay vì Google Play, vẫn ký trên máy chủ dự án (ADR-0007).

@@ -2,6 +2,10 @@
 
 Phiên bản theo khuôn `YY.M.DDNN` (bộ quy ước TsuMIND, `VERSIONING.md` mục 2). Thẻ git `v<phiên bản>`.
 
+## Chưa phát hành
+
+- Trang `qlld.xanuicam.vn/tai-ung-dung` để tải và cài ứng dụng Android (tệp `.apk`), có liên kết từ trang chủ.
+
 ## 26.12.1601 - 16/12/2026
 
 Bản phát hành đầu tiên, chạy tại `https://qlld.xanuicam.vn`.
