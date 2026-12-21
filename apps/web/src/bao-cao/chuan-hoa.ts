@@ -43,6 +43,8 @@ export function danhSachSangBang(r: {
     tieuDe: `${r.tieu_de} - kỳ ${r.ky_nam}`,
     cot: [
       'Địa bàn',
+      'Ấp cũ',
+      'Tổ (cũ)',
       'Số sổ',
       'Mã hộ',
       'Chủ hộ',
@@ -56,6 +58,8 @@ export function danhSachSangBang(r: {
     hang: r.muc.map((m) =>
       [
         'ten_dia_ban',
+        'ten_ap_cu',
+        'to_cu',
         'so_so',
         'ma_ho',
         'ho_ten_chu_ho',
@@ -106,6 +110,29 @@ export function chiTieuSangBang(r: {
       ['Tỷ lệ lao động trong độ tuổi có việc làm', pt(r.ty_le_lao_dong_co_viec_lam)],
       ['Tỷ lệ lao động có việc làm đã qua đào tạo', pt(r.ty_le_co_viec_lam_qua_dao_tao)],
       ['Ghi chú', r.ghi_chu],
+    ],
+  };
+}
+
+// Tổng hợp hộ theo ấp cũ, tổ cũ (ADR-0008) để cán bộ đối chiếu với sổ trước sáp nhập.
+export function apCuSangBang(r: {
+  ky_nam: number;
+  muc: Dong[];
+  tong: { so_ho: number; khau_theo_so: number; thanh_vien: number };
+}): BangBaoCao {
+  return {
+    tieuDe: `Tổng hợp hộ theo ấp cũ, tổ - kỳ ${r.ky_nam}`,
+    cot: ['Ấp mới', 'Ấp cũ', 'Tổ (cũ)', 'Số hộ', 'Số khẩu theo sổ', 'Thành viên đã nhập'],
+    hang: [
+      ...r.muc.map((m) => [
+        chuoi(m['ap_moi']),
+        chuoi(m['ap_cu']),
+        m['to_cu'] === null || m['to_cu'] === undefined ? 'Chưa có' : chuoi(m['to_cu']),
+        chuoi(m['so_ho']),
+        chuoi(m['khau_theo_so']),
+        chuoi(m['thanh_vien']),
+      ]),
+      ['Tổng cộng', '', '', r.tong.so_ho, r.tong.khau_theo_so, r.tong.thanh_vien],
     ],
   };
 }

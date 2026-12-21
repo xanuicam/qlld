@@ -19,11 +19,12 @@ describe('chuẩn hoá báo cáo', () => {
     ]);
     expect(b.tieuDe).toContain('2026');
   });
-  it('danh sách: giá trị thiếu thành null, đủ 10 cột', () => {
-    const muc = [{ ho_ten: 'A', so_so: 3 }];
+  it('danh sách: giá trị thiếu thành null, đủ 12 cột (có ấp cũ, tổ)', () => {
+    const muc = [{ ho_ten: 'A', so_so: 3, ten_ap_cu: 'Ấp An Đông', to_cu: 7 }];
     const b = danhSachSangBang({ tieu_de: 'DS', ky_nam: 2026, muc, tong: 1 });
-    expect(b.hang[0]).toHaveLength(10);
-    expect(b.hang[0]?.[4]).toBe('A');
+    expect(b.hang[0]).toHaveLength(12);
+    expect(b.hang[0]?.[6]).toBe('A');
+    expect(b.hang[0]?.slice(1, 3)).toEqual(['Ấp An Đông', 7]);
     expect(b.hang[0]?.[0]).toBeNull();
     expect(b.canhBao).toBeUndefined();
   });

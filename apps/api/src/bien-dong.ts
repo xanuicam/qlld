@@ -84,6 +84,14 @@ export function tuyenBienDong(db: Db) {
     return dong;
   }
 
+  // Hộ giữ ấp cũ, tổ cũ khi nơi đến vẫn là ấp mới của ấp cũ đó (theo bảng tổ nếu có); dời sang nơi khác thì bỏ
+  // (ADR-0008: ấp cũ, tổ cũ chỉ dùng để đối chiếu nơi ở trước sáp nhập).
+  const GIU_AP_CU = (dich: string) => `(t.ap_cu is not null and coalesce(
+      (select tc.ap_moi from qlld.to_cu tc where tc.ap_cu = t.ap_cu and tc.so_to = t.to_cu),
+      case when exists (select 1 from qlld.ap_cu a where a.ma = t.ap_cu and ${dich}::text = any(a.ap_moi))
+        then ${dich}::text end
+    ) = ${dich}::text)`;
+
   async function chuyen(tx: Db, nguoi: NguoiDung, ho: HoDong[], dich: string): Promise<number> {
     const d = await tx.query('select 1 from qlld.dia_ban where duong_dan = $1', [dich]);
     if (d.length === 0) throw new LoiNghiepVu(422, 'dia_ban_khong_ton_tai');
@@ -95,12 +103,13 @@ export function tuyenBienDong(db: Db) {
       `select distinct t.ma_ho, t.ky_nam from qlld.ho t
        join qlld.ho dich on dich.dia_ban = $1 and dich.da_xoa_luc is null
         and dich.ma_ho = t.ma_ho and dich.ky_nam = t.ky_nam
+        and coalesce(dich.ap_cu, '') = case when ${GIU_AP_CU('$1')} then t.ap_cu else '' end
        where t.id = any($2::uuid[])`,
       [dich, can.map((h) => h.id)],
     );
     const trongLo = new Map<string, number>();
     for (const h of can) {
-      const k = `${h.ky_nam}|${h.ma_ho}`;
+      const k = `${h.ky_nam}|${h.ma_ho}|${String(h['ap_cu'] ?? '')}`;
       trongLo.set(k, (trongLo.get(k) ?? 0) + 1);
     }
     const tuTrung = [...trongLo.entries()].filter(([, n]) => n > 1).map(([k]) => k.split('|')[1]!);
@@ -114,7 +123,9 @@ export function tuyenBienDong(db: Db) {
     // được từ cả hai phía. CTE `truoc` đọc ảnh trước khi cập nhật.
     await tx.query(
       `with truoc as (select * from qlld.ho where id = any($1::uuid[])),
-            sau as (update qlld.ho h set dia_ban = $2, sua_luc = now()
+            sau as (update qlld.ho h set dia_ban = $2, sua_luc = now(),
+                      ap_cu = case when ${GIU_AP_CU('$2')} then t.ap_cu end,
+                      to_cu = case when ${GIU_AP_CU('$2')} then t.to_cu end
                     from truoc t where h.id = t.id returning h.*)
        insert into qlld.nhat_ky(nguoi_dung, hanh_dong, bang, ban_ghi, dia_ban, truoc, sau)
        select $3::text, v.hanh_dong, 'ho', t.id::text, v.dia_ban, to_jsonb(t), to_jsonb(s)

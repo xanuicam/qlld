@@ -8,7 +8,14 @@ import {
   type HanhDong,
   type NguoiDung,
 } from '@qlld/shared';
-import { TEN_DIA_BAN, TRONG_PHAM_VI, TRONG_TUOI_LD, TUOI_THANG } from './bao-cao-sql';
+import {
+  TEN_AP_CU,
+  TEN_DIA_BAN,
+  THU_TU_HO,
+  TRONG_PHAM_VI,
+  TRONG_TUOI_LD,
+  TUOI_THANG,
+} from './bao-cao-sql';
 import { ghiNhatKy } from './nhat-ky';
 import { KIEU_XLSX, taoXlsx, type BangTinh, type O } from './xlsx';
 
@@ -36,7 +43,12 @@ type LoaiDanhSach = keyof typeof LOAI_DANH_SACH;
 // Chiều nhóm của biểu tuỳ biến: biểu thức SQL cố định (không nhận từ client).
 const CHIEU: Record<string, { sql: string; nhan: string }> = {
   dia_ban: { sql: 'h.dia_ban', nhan: 'Địa bàn' }, // nhóm theo mã, đổi sang tên sau truy vấn
-  so_so: { sql: "lpad(h.so_so::text, 2, '0')", nhan: 'Số sổ' },
+  so_so: { sql: "coalesce(lpad(h.so_so::text, 2, '0'), 'chưa có')", nhan: 'Số sổ' },
+  ap_cu: {
+    sql: "coalesce((select a.ten from qlld.ap_cu a where a.ma = h.ap_cu), 'Hộ lập sau sáp nhập')",
+    nhan: 'Ấp cũ',
+  },
+  to_cu: { sql: "coalesce('Tổ ' || h.to_cu, 'Chưa có tổ')", nhan: 'Tổ (cũ)' },
   loai_ho: { sql: 'h.loai_ho', nhan: 'Loại hộ' },
   gioi_tinh: { sql: "coalesce(d.gioi_tinh, 'chưa rõ')", nhan: 'Giới tính' },
   hoc_van: { sql: "coalesce(d.hoc_van, 'chưa có')", nhan: 'Học vấn' },
@@ -140,10 +152,11 @@ export function tuyenBaoCao(db: Db) {
     const tu = `from qlld.doi_tuong d join qlld.ho h on h.id = d.ho_id
       where d.da_xoa_luc is null and h.da_xoa_luc is null and h.ky_nam = $2
         and ${TRONG_PHAM_VI('h.dia_ban', '$1')} and ${loai.dk}`;
-    const cot = `h.dia_ban, ${TEN_DIA_BAN('h.dia_ban')} as ten_dia_ban, h.so_so, h.ma_ho, h.ho_ten_chu_ho, d.ho_ten, d.gioi_tinh,
+    const cot = `h.dia_ban, ${TEN_DIA_BAN('h.dia_ban')} as ten_dia_ban, ${TEN_AP_CU('h.ap_cu')} as ten_ap_cu, h.to_cu,
+      h.so_so, h.ma_ho, h.ho_ten_chu_ho, d.ho_ten, d.gioi_tinh,
       to_char(d.ngay_sinh, 'YYYY-MM-DD') as ngay_sinh, d.hoc_van, d.cmkt, d.nganh, d.nhom_nghe,
       d.loai_that_nghiep, d.ly_do_khong_hdkt, d.nuoc_lam_viec`;
-    const sapXep = 'order by h.dia_ban, h.so_so, h.ma_ho, d.ho_ten, d.id';
+    const sapXep = `order by h.dia_ban, ${THU_TU_HO('h')}, d.ho_ten, d.id`;
 
     if (p.data.dinh_dang === 'xlsx') {
       const dong = await db.query<Record<string, O>>(
@@ -162,6 +175,8 @@ export function tuyenBaoCao(db: Db) {
             cot: [
               'STT',
               'Địa bàn',
+              'Ấp cũ',
+              'Tổ (cũ)',
               'Số sổ',
               'Mã hộ',
               'Chủ hộ',
@@ -176,6 +191,8 @@ export function tuyenBaoCao(db: Db) {
             hang: dong.map((x, i) => [
               i + 1,
               x['ten_dia_ban'],
+              x['ten_ap_cu'],
+              x['to_cu'],
               x['so_so'],
               x['ma_ho'],
               x['ho_ten_chu_ho'],
@@ -293,6 +310,64 @@ export function tuyenBaoCao(db: Db) {
       muc: dong,
       tong,
     });
+  });
+
+  // Đối chiếu theo ấp cũ, tổ cũ (ADR-0008): số hộ, số khẩu theo sổ, số thành viên đã nhập; hộ chưa xác định ấp mới
+  // (ấp cũ bị tách) đứng ở dòng ấp mới "Chưa xác định". Không có dữ liệu cá nhân, chỉ số đếm.
+  r.get('/ho-theo-ap-cu', async (c) => {
+    const nguoi = c.get('nguoi');
+    const p = locChung.safeParse(c.req.query());
+    if (!p.success) return c.json({ loi: 'tham_so_sai' }, 400);
+    const phamVi = p.data.dia_ban ?? nguoi.diaBan;
+    if (!quyen(c, phamVi, p.data.dinh_dang)) return c.json({ loi: 'khong_du_quyen' }, 403);
+    const ky = await kyHieuLuc(p.data.ky_nam);
+    if (ky === null) return c.json({ loi: 'khong_co_ky' }, 404);
+    const muc = await db.query<Record<string, O>>(
+      `select case when x.cap = 'thon' then x.ten else 'Chưa xác định' end as ap_moi,
+              coalesce(a.ten, 'Hộ lập sau sáp nhập') as ap_cu, h.to_cu,
+              count(*)::int as so_ho, coalesce(sum(h.so_khau_so), 0)::int as khau_theo_so,
+              coalesce(sum((select count(*) from qlld.doi_tuong d where d.ho_id = h.id and d.da_xoa_luc is null)), 0)::int
+                as thanh_vien
+       from qlld.ho h
+       left join qlld.dia_ban x on x.duong_dan = h.dia_ban
+       left join qlld.ap_cu a on a.ma = h.ap_cu
+       where h.da_xoa_luc is null and h.ky_nam = $2 and ${TRONG_PHAM_VI('h.dia_ban', '$1')}
+       group by x.cap, x.ten, h.dia_ban, a.ten, a.thu_tu, h.to_cu
+       order by (x.cap <> 'thon'), h.dia_ban, a.thu_tu nulls last, h.to_cu nulls last`,
+      [phamVi, ky],
+    );
+    const tong = {
+      so_ho: muc.reduce((n, d) => n + (d['so_ho'] as number), 0),
+      khau_theo_so: muc.reduce((n, d) => n + (d['khau_theo_so'] as number), 0),
+      thanh_vien: muc.reduce((n, d) => n + (d['thanh_vien'] as number), 0),
+    };
+    if (p.data.dinh_dang === 'xlsx') {
+      return traXlsx(
+        c,
+        `ho-theo-ap-cu-${ky}`,
+        phamVi,
+        [
+          {
+            ten: 'Theo ấp cũ',
+            tieuDe: `Tổng hợp hộ theo ấp cũ, tổ - kỳ ${ky}`,
+            cot: ['Ấp mới', 'Ấp cũ', 'Tổ (cũ)', 'Số hộ', 'Số khẩu theo sổ', 'Thành viên đã nhập'],
+            hang: [
+              ...muc.map((d) => [
+                d['ap_moi'],
+                d['ap_cu'],
+                d['to_cu'] ?? 'Chưa có',
+                d['so_ho'],
+                d['khau_theo_so'],
+                d['thanh_vien'],
+              ]),
+              ['Tổng cộng', '', '', tong.so_ho, tong.khau_theo_so, tong.thanh_vien],
+            ],
+          },
+        ],
+        { ky },
+      );
+    }
+    return c.json({ ky_nam: ky, muc, tong });
   });
 
   r.get('/chi-tieu-ntm', async (c) => {
@@ -415,17 +490,20 @@ export function tuyenBaoCao(db: Db) {
     const ky = await kyHieuLuc(p.data.ky_nam);
     if (ky === null) return c.json({ loi: 'khong_co_ky' }, 404);
     const dong = await db.query<Record<string, O>>(
-      `select h.so_so, h.ma_ho, h.ho_ten_chu_ho, h.dia_chi, h.loai_ho, d.ho_ten, d.gioi_tinh,
+      `select ${TEN_AP_CU('h.ap_cu')} as ten_ap_cu, h.to_cu, h.so_so, h.ma_ho, h.ho_ten_chu_ho, h.dia_chi,
+              h.loai_ho, d.ho_ten, d.gioi_tinh,
               to_char(d.ngay_sinh, 'YYYY-MM-DD') as ngay_sinh, d.hoc_van, d.cmkt, d.nganh,
               case when d.co_viec_lam then 'Có việc làm' when d.that_nghiep then 'Thất nghiệp'
                    when d.khong_hdkt then 'Không HĐKT' else '' end as trang_thai
        from qlld.ho h left join qlld.doi_tuong d on d.ho_id = h.id and d.da_xoa_luc is null
        where h.da_xoa_luc is null and h.ky_nam = $2 and h.dia_ban = $1
-       order by h.so_so, h.ma_ho, d.ho_ten, d.id limit ${TOI_DA_DONG_XUAT + 1}`,
+       order by ${THU_TU_HO('h')}, d.ho_ten, d.id limit ${TOI_DA_DONG_XUAT + 1}`,
       [p.data.dia_ban, ky],
     );
     if (dong.length > TOI_DA_DONG_XUAT) return c.json({ loi: 'qua_nhieu_dong' }, 422);
     const cot = [
+      'Ấp cũ',
+      'Tổ (cũ)',
       'Số sổ',
       'Mã hộ',
       'Chủ hộ',
@@ -440,6 +518,8 @@ export function tuyenBaoCao(db: Db) {
       'Trạng thái',
     ];
     const hang = dong.map((x) => [
+      x['ten_ap_cu'],
+      x['to_cu'],
       x['so_so'],
       x['ma_ho'],
       x['ho_ten_chu_ho'],

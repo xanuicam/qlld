@@ -13,7 +13,7 @@ interface Dong {
   gioi_tinh: string | null;
   ma_ho: string;
   ho_ten_chu_ho: string;
-  so_so: number;
+  so_so: number | null;
   hoc_van: string | null;
   cmkt: string | null;
   co_viec_lam: boolean;
@@ -119,7 +119,8 @@ export function DanhSachDoiTuong(props: { hien: boolean; moHo: (id: string) => v
                     .join(' · ')}
                 </span>
                 <span>
-                  Hộ {d.ma_ho} · Sổ {String(d.so_so).padStart(2, '0')} · Chủ hộ {d.ho_ten_chu_ho}
+                  Hộ {d.ma_ho} · Sổ {d.so_so === null ? '-' : String(d.so_so).padStart(2, '0')} ·
+                  Chủ hộ {d.ho_ten_chu_ho}
                 </span>
                 {(d.hoc_van || d.cmkt) && (
                   <span>
@@ -168,7 +169,7 @@ export function DanhSachDoiTuong(props: { hien: boolean; moHo: (id: string) => v
                   <td>{d.gioi_tinh === 'nam' ? 'Nam' : d.gioi_tinh === 'nu' ? 'Nữ' : ''}</td>
                   <td>{d.ma_ho}</td>
                   <td>{d.ho_ten_chu_ho}</td>
-                  <td>{String(d.so_so).padStart(2, '0')}</td>
+                  <td>{d.so_so === null ? '-' : String(d.so_so).padStart(2, '0')}</td>
                   <td>{ten('hoc_van', d.hoc_van)}</td>
                   <td>{ten('cmkt', d.cmkt)}</td>
                   <td>{trangThai(d)}</td>

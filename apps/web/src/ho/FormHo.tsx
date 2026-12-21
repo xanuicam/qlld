@@ -7,10 +7,14 @@ import { ThanhVienHo } from '../doi-tuong/ThanhVienHo';
 import { useDienThoai } from '../giao-dien/che-do';
 import type { DongHo } from './DanhSachHo';
 import type { MucDiaBan } from './loc';
+import { apMoiCoThe, boChuAp, duocTamCapXa, nhomTheoXaCu, timApCu, useApCu } from './ap-cu';
 
 interface TruongForm {
   ma_ho: string;
   dia_ban: string;
+  ap_cu: string;
+  to_cu: string;
+  so_khau_so: string;
   so_so: string;
   loai_ho: string;
   ho_ten_chu_ho: string;
@@ -18,12 +22,17 @@ interface TruongForm {
   loai_bien_dong: string;
 }
 
+const soHoacNull = (v: string) => (v.trim() === '' ? null : Number(v));
+
 const NAM_HIEN_TAI = new Date().getFullYear();
 
 const trong = (dia_ban: string): TruongForm => ({
   ma_ho: '',
   dia_ban,
-  so_so: '1',
+  ap_cu: '',
+  to_cu: '',
+  so_khau_so: '',
+  so_so: '',
   loai_ho: 'HK',
   ho_ten_chu_ho: '',
   dia_chi: '',
@@ -41,6 +50,7 @@ export function FormHo(props: {
   moHoMoi: () => void; // F10/"Hộ mới": đường dẫn về #/ho/moi để tải lại trang không mở lại hộ cũ
 }) {
   const dt = useDienThoai();
+  const dmAp = useApCu();
   const [id, setId] = useState(props.id);
   const [f, setF] = useState<TruongForm>(trong(props.diaBanGoc));
   const [thon, setThon] = useState<MucDiaBan[]>([]);
@@ -90,7 +100,11 @@ export function FormHo(props: {
         setF({
           ma_ho: h.ma_ho,
           dia_ban: h.dia_ban,
-          so_so: String(h.so_so),
+          ap_cu: h.ap_cu ?? '',
+          to_cu: h.to_cu === null || h.to_cu === undefined ? '' : String(h.to_cu),
+          so_khau_so:
+            h.so_khau_so === null || h.so_khau_so === undefined ? '' : String(h.so_khau_so),
+          so_so: h.so_so === null ? '' : String(h.so_so),
           loai_ho: h.loai_ho,
           ho_ten_chu_ho: h.ho_ten_chu_ho,
           dia_chi: h.dia_chi,
@@ -123,7 +137,10 @@ export function FormHo(props: {
     try {
       const chung = {
         ma_ho: f.ma_ho.trim(),
-        so_so: Number(f.so_so),
+        so_so: soHoacNull(f.so_so),
+        ap_cu: f.ap_cu || null,
+        to_cu: soHoacNull(f.to_cu),
+        so_khau_so: soHoacNull(f.so_khau_so),
         loai_ho: f.loai_ho,
         ho_ten_chu_ho: f.ho_ten_chu_ho.trim(),
         dia_chi: f.dia_chi.trim(),
@@ -213,6 +230,28 @@ export function FormHo(props: {
   );
   usePhimTatFormHo(xuLyPhim);
 
+  // Ấp mới chọn được: theo ấp cũ (và bảng tổ nếu có); hộ ấp cũ bị tách được tạm ở cấp xã khi người dùng có quyền cấp xã.
+  const toSo = soHoacNull(f.to_cu);
+  const coThe = f.ap_cu ? apMoiCoThe(dmAp, f.ap_cu, toSo) : null;
+  const xaCuaAp = coThe?.[0]?.replace(/\/[^/]+$/, '') ?? '';
+  const choTamXa =
+    !!f.ap_cu &&
+    duocTamCapXa(dmAp, f.ap_cu, toSo) &&
+    (props.diaBanGoc === xaCuaAp || xaCuaAp.startsWith(props.diaBanGoc + '/'));
+  const luaChonAp = coThe ? thon.filter((d) => coThe.includes(d.duong_dan)) : thon;
+  const apCuChon = timApCu(dmAp, f.ap_cu);
+  const datApCu = (ma: string, to: string) => {
+    const ds = ma ? apMoiCoThe(dmAp, ma, soHoacNull(to)) : null;
+    setF((c) => {
+      // Hộ đã có: không đổi ấp mới ở đây (dùng thao tác chuyển hộ).
+      if (id || !ds || ds.includes(c.dia_ban)) return { ...c, ap_cu: ma, to_cu: to };
+      const dau = thon.find((d) => ds.includes(d.duong_dan))?.duong_dan;
+      return { ...c, ap_cu: ma, to_cu: to, dia_ban: dau ?? c.dia_ban };
+    });
+    setDaXep(false);
+    setTin('');
+  };
+
   const thongBao = (
     <>
       {loi && (
@@ -242,22 +281,76 @@ export function FormHo(props: {
       >
         <fieldset className="khong-khung" disabled={!props.duocGhi}>
           <label>
-            Ấp
+            Ấp cũ (trước 01/7/2025)
+            <select value={f.ap_cu} onChange={(e) => datApCu(e.target.value, f.to_cu)}>
+              <option value="">Không có (hộ lập sau sáp nhập)</option>
+              {nhomTheoXaCu(dmAp).map(([xa, ds]) => (
+                <optgroup key={xa} label={`Xã ${xa} (cũ)`}>
+                  {ds.map((a) => (
+                    <option key={a.ma} value={a.ma}>
+                      {boChuAp(a.ten)}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <label>
+            Tổ (cũ)
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={99}
+              value={f.to_cu}
+              placeholder="Để trống nếu chưa biết"
+              onChange={(e) => datApCu(f.ap_cu, e.target.value)}
+              disabled={!f.ap_cu}
+            />
+          </label>
+          <label>
+            Ấp mới (hiện nay)
             <select value={f.dia_ban} onChange={dat('dia_ban')} disabled={!!id} required>
-              {thon.map((d) => (
+              {choTamXa && <option value={xaCuaAp}>Chưa xác định (tạm ở cấp xã)</option>}
+              {(id ? thon : luaChonAp).map((d) => (
                 <option key={d.duong_dan} value={d.duong_dan}>
                   {d.ten}
                 </option>
               ))}
+              {id && !thon.some((d) => d.duong_dan === f.dia_ban) && (
+                <option value={f.dia_ban}>Chưa xác định (tạm ở cấp xã)</option>
+              )}
             </select>
           </label>
+          {apCuChon && (
+            <p className="goi-y rong">
+              {apCuChon.ten} (xã {apCuChon.xa_cu} cũ)
+              {apCuChon.ghi_chu ? `: ${apCuChon.ghi_chu}.` : '.'}
+              {!id && luaChonAp.length === 0 && !choTamXa
+                ? ' Ấp cũ này không thuộc ấp bạn được giao.'
+                : ''}
+            </p>
+          )}
           <label>
             Mã hộ
             <input value={f.ma_ho} onChange={dat('ma_ho')} maxLength={30} required />
           </label>
           <label>
+            Số khẩu theo sổ
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={99}
+              value={f.so_khau_so}
+              onChange={dat('so_khau_so')}
+              placeholder="Không bắt buộc"
+            />
+          </label>
+          <label>
             Số sổ
             <select value={f.so_so} onChange={dat('so_so')}>
+              <option value="">Chưa có</option>
               {Array.from({ length: 30 }, (_, i) => String(i + 1)).map((n) => (
                 <option key={n} value={n}>
                   {n.padStart(2, '0')}

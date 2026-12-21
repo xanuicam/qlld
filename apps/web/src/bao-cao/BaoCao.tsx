@@ -4,6 +4,7 @@ import { cauNoiAndroid } from '../giao-dien/android';
 import { BieuTuong } from '../giao-dien/BieuTuong';
 import { useDienThoai } from '../giao-dien/che-do';
 import {
+  apCuSangBang,
   bienDongSangBang,
   chiTieuSangBang,
   danhSachSangBang,
@@ -14,6 +15,7 @@ import {
 
 type Loai =
   | 'tong-hop'
+  | 'ap-cu'
   | 'co_viec_lam'
   | 'that_nghiep'
   | 'khong_hdkt'
@@ -24,6 +26,7 @@ type Loai =
 
 const MUC: { ma: Loai; ten: string }[] = [
   { ma: 'tong-hop', ten: 'Biểu tổng hợp' },
+  { ma: 'ap-cu', ten: 'Hộ theo ấp cũ, tổ' },
   { ma: 'co_viec_lam', ten: 'DS có việc làm' },
   { ma: 'that_nghiep', ten: 'DS thất nghiệp' },
   { ma: 'khong_hdkt', ten: 'DS không HĐKT' },
@@ -35,6 +38,8 @@ const MUC: { ma: Loai; ten: string }[] = [
 
 const CHIEU = [
   ['dia_ban', 'Địa bàn'],
+  ['ap_cu', 'Ấp cũ'],
+  ['to_cu', 'Tổ (cũ)'],
   ['so_so', 'Số sổ'],
   ['loai_ho', 'Loại hộ'],
   ['gioi_tinh', 'Giới tính'],
@@ -49,9 +54,11 @@ const CHIEU = [
 const duongXlsx = (l: Loai) =>
   l === 'tong-hop'
     ? '/api/bao-cao/tong-hop?dinh_dang=xlsx'
-    : l === 'co_viec_lam' || l === 'that_nghiep' || l === 'khong_hdkt' || l === 'nuoc_ngoai'
-      ? `/api/bao-cao/danh-sach?loai=${l}&dinh_dang=xlsx`
-      : null;
+    : l === 'ap-cu'
+      ? '/api/bao-cao/ho-theo-ap-cu?dinh_dang=xlsx'
+      : l === 'co_viec_lam' || l === 'that_nghiep' || l === 'khong_hdkt' || l === 'nuoc_ngoai'
+        ? `/api/bao-cao/danh-sach?loai=${l}&dinh_dang=xlsx`
+        : null;
 
 // Vỏ Android (WebView) bỏ qua window.print(), nên gọi cầu nối riêng khi có.
 function inTrang() {
@@ -64,6 +71,8 @@ async function taiBang(loai: Loai, nhom: string[]): Promise<BangBaoCao | null> {
   switch (loai) {
     case 'tong-hop':
       return tongHopSangBang(await goiApi('GET', '/api/bao-cao/tong-hop'));
+    case 'ap-cu':
+      return apCuSangBang(await goiApi('GET', '/api/bao-cao/ho-theo-ap-cu'));
     case 'ntm':
       return chiTieuSangBang(await goiApi('GET', '/api/bao-cao/chi-tieu-ntm'));
     case 'bien-dong':

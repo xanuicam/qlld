@@ -305,3 +305,98 @@ describe('kỳ nhập liệu', () => {
     expect(j.muc.map((k) => k.nam)).toEqual([2026, 2025]);
   });
 });
+
+describe('ấp cũ, tổ cũ sau sáp nhập (ADR-0008)', () => {
+  beforeAll(async () => {
+    await db.query(`insert into qlld.ap_cu(ma,ten,xa_cu,ap_moi,thu_tu) values
+      ('thu-gop','Ấp gộp','Xã cũ',array['AG/NC/T1'],1),
+      ('thu-tach','Ấp tách','Xã cũ',array['AG/NC/T1','AG/NC/T2'],2)`);
+  });
+  type HoTraVe = {
+    id: string;
+    ap_cu: string | null;
+    to_cu: number | null;
+    so_khau_so: number | null;
+    dia_ban: string;
+  };
+  const lay = async (h: Record<string, string>, qs: string) => {
+    const r = await goi(h, 'GET', `/api/ho${qs}`);
+    return { status: r.status, body: (await r.json()) as { muc: (HoTraVe & { ma_ho: string })[] } };
+  };
+  const tao = async (over: Record<string, unknown>) => {
+    const r = await goi(hQL, 'POST', '/api/ho', hoMau(over));
+    return { status: r.status, body: (await r.json()) as HoTraVe & { loi?: string } };
+  };
+
+  it('tạo hộ kèm ấp cũ, tổ, số khẩu theo sổ; số sổ được để trống', async () => {
+    const r = await tao({ ma_ho: 'AC1', ap_cu: 'thu-gop', to_cu: 3, so_khau_so: 4, so_so: null });
+    expect(r.status).toBe(201);
+    expect(r.body).toMatchObject({
+      ap_cu: 'thu-gop',
+      to_cu: 3,
+      so_khau_so: 4,
+      dia_ban: 'AG/NC/T1',
+    });
+  });
+  it('ấp cũ không khớp ấp mới thì 422', async () => {
+    const r = await tao({ ma_ho: 'AC2', ap_cu: 'thu-gop', dia_ban: 'AG/NC/T2' });
+    expect(r.status).toBe(422);
+    expect(r.body.loi).toBe('ap_cu_khong_khop');
+  });
+  it('cấp xã chỉ cho hộ của ấp cũ bị tách', async () => {
+    expect((await tao({ ma_ho: 'AC3', dia_ban: 'AG/NC' })).status).toBe(400);
+    expect((await tao({ ma_ho: 'AC3', dia_ban: 'AG/NC', ap_cu: 'thu-gop' })).status).toBe(422);
+    expect((await tao({ ma_ho: 'AC3', dia_ban: 'AG/NC', ap_cu: 'thu-tach' })).status).toBe(201);
+  });
+  it('lọc chưa xác định ấp mới, theo ấp cũ, chưa có tổ; cán bộ ấp không thấy hộ cấp xã', async () => {
+    const cxd = await lay(hQL, '?chua_xac_dinh=1');
+    expect(cxd.body.muc.map((m) => m.ma_ho)).toEqual(['AC3']);
+    expect((await lay(hNhap, '?chua_xac_dinh=1')).body.muc).toEqual([]);
+    expect((await lay(hQL, '?ap_cu=thu-gop')).body.muc.map((m) => m.ma_ho)).toEqual(['AC1']);
+    expect((await lay(hQL, '?ap_cu=thu-gop&to_cu=3')).body.muc).toHaveLength(1);
+    expect((await lay(hQL, '?chua_co_to=1')).body.muc.map((m) => m.ma_ho)).toEqual(['AC3']);
+  });
+  it('danh mục ấp cũ', async () => {
+    const r = await goi(hNhap, 'GET', '/api/dia-ban/ap-cu');
+    const b = (await r.json()) as { muc: { ma: string }[]; to: unknown[] };
+    expect(b.muc.map((m) => m.ma)).toEqual(expect.arrayContaining(['thu-gop', 'thu-tach']));
+    expect(Array.isArray(b.to)).toBe(true);
+  });
+  it('chuyển hộ: về ấp mới của ấp cũ thì giữ ấp cũ, dời đi nơi khác thì bỏ', async () => {
+    const tach = (await lay(hQL, '?chua_xac_dinh=1')).body.muc[0]!;
+    const gop = (await lay(hQL, '?ap_cu=thu-gop')).body.muc[0]!;
+    const r1 = await goi(hQL, 'POST', '/api/bien-dong/chuyen-ho', {
+      ho_ids: [tach.id],
+      dia_ban_dich: 'AG/NC/T2',
+    });
+    expect(r1.status).toBe(200);
+    const r2 = await goi(hQL, 'POST', '/api/bien-dong/chuyen-ho', {
+      ho_ids: [gop.id],
+      dia_ban_dich: 'AG/NC/T2',
+    });
+    expect(r2.status).toBe(200);
+    const sau = (await lay(hQL, '?q=AC')).body.muc;
+    const theo = new Map(sau.map((h) => [h.id, h]));
+    expect(theo.get(tach.id)).toMatchObject({ dia_ban: 'AG/NC/T2', ap_cu: 'thu-tach' });
+    expect(theo.get(gop.id)).toMatchObject({ dia_ban: 'AG/NC/T2', ap_cu: null, to_cu: null });
+  });
+});
+
+describe('sửa hộ có ấp cũ (rà độc lập PR #64)', () => {
+  it('ấp cũ không có trong danh mục: 422; hộ tạm cấp xã không bỏ được ấp cũ; gửi lại y nguyên không lỗi', async () => {
+    const tao = await goi(hQL, 'POST', '/api/ho', hoMau({ ma_ho: 'SX1', ap_cu: 'khong-co' }));
+    expect(tao.status).toBe(422);
+    const r = await goi(
+      hQL,
+      'POST',
+      '/api/ho',
+      hoMau({ ma_ho: 'SX2', dia_ban: 'AG/NC', ap_cu: 'thu-tach' }),
+    );
+    expect(r.status).toBe(201);
+    const h = (await r.json()) as { id: string; ap_cu: string; to_cu: null };
+    const bo = await goi(hQL, 'PUT', `/api/ho/${h.id}`, { ap_cu: null });
+    expect(bo.status).toBe(422);
+    const giu = await goi(hQL, 'PUT', `/api/ho/${h.id}`, { ap_cu: 'thu-tach', to_cu: null });
+    expect(giu.status).toBe(200);
+  });
+});
