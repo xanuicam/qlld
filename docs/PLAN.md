@@ -188,6 +188,10 @@ Chủ dự án giao 21/12/2026 (làm ở phiên mới).
       từ trang phát hành chính thức của dự án"; giữ logo, tiêu đề, nút tải, các bước cài ngắn gọn (giữ một câu "không cài APK do
       người khác gửi qua Zalo" trong bước 1: chống APK giả mạo)
 - [ ] Lint, test, build; triển khai; kiểm trên site thật (tài khoản lãnh đạo không GPS, tài khoản nhập liệu) và vỏ Android
+      21/12/2026: lint, 212 test, build, CI 4/4, 3 kịch bản trình duyệt không quyền định vị (24/24, 7/7, 35/35) đạt; PR #66 đã triển khai
+      (`baa3408`): `Permissions-Policy: geolocation=()`, gói JS không còn mã định vị, `/tai-ung-dung` đã gọn, `/api/*` chạy không cần
+      `RANH_GIOI`. Còn 👤: đăng nhập thật bằng tài khoản lãnh đạo + nhập liệu (không bật GPS), vỏ Android (APK cũ: xuất Excel); xoá secret
+      `RANH_GIOI` (`npx wrangler secret delete RANH_GIOI` trong `apps/api`, auto mode chặn agent); APK mới không quyền vị trí khi phát hành kế
 
 Tiêu chí nghiệm thu: lãnh đạo xem/giám sát toàn xã không bị hỏi GPS; quy tắc GPS (nếu còn) chỉ áp cho thao tác ghi và chỉ một câu
 thông báo; trang chủ không còn liên kết tải APK; `/tai-ung-dung` chỉ còn nút tải + cách cài.
