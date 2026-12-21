@@ -155,7 +155,8 @@ Chủ dự án giao 21/12/2026 (ADR-0008). Nguồn: 12 tệp "Quản lý Hộ gi
 - [x] Đối chiếu: lọc "Chưa có tổ", "Chưa xác định ấp mới" ở danh sách hộ; số khẩu "đã nhập/theo sổ"; báo cáo "Hộ theo ấp cũ, tổ" (xem
       và Excel), cột ấp cũ, tổ ở sổ cấp ấp, danh sách, biểu tuỳ biến
 - [x] Công cụ nhập `tools/nhap-du-lieu/`: đọc xlsx, tách tổ, chạy thử in báo cáo (không in dữ liệu cá nhân), ghi một giao dịch + nhật ký; test
-- [x] 👤 Chạy migration 0009 trên Supabase (21/12/2026, agent kiểm bằng `qlld_app`: 12 ấp cũ, cột, trigger, chỉ mục); agent nhập 4.687 hộ lên production, đối chiếu số hộ/số khẩu từng ấp cũ
+- [x] Nhập 4.687 hộ lên production 21/12/2026 (PR #64 đã triển khai): một giao dịch, 4.687 dòng nhật ký; đối chiếu trên CSDL khớp tệp
+      nguồn từng ấp cũ (tổng 16.316 khẩu theo sổ); 461 hộ của Vồ Bà, Rau Tần, Tân An tạm ở cấp xã
 - [x] Rà độc lập (subagent opus): không lỗi chặn; đã sửa 2 mục trung bình (bỏ ấp cũ của hộ tạm cấp xã, mã ấp cũ lạ trả 500) và các mục
       nhỏ (chỉ ghi trường đổi khi sửa hộ, số sổ trống ở màn đối tượng/kiểm tra, cảnh báo đánh lại mã, bộ đọc xlsx, hậu tố mã)
 - [ ] 👤 Chạy migration 0010 (`~/qlld-migration-0010.sql`: siết trigger + mã gốc duy nhất trong ấp cũ; mã hiện tại không phụ thuộc)
