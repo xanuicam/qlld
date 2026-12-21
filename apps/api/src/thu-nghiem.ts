@@ -1,31 +1,14 @@
 // Tiện ích dùng chung cho test API (không vào bản build Worker vì không được import từ index).
 import { taoDbThuNghiem } from '@qlld/db/src/pglite';
 import type { Db } from '@qlld/db';
-import { ghiViTri, TIEU_DE_VI_TRI, type NguoiDung } from '@qlld/shared';
+import type { NguoiDung } from '@qlld/shared';
 import { taoApp } from './app';
 import { bamSha256 } from './bao-mat';
 import { KhoDemBoNho } from './gioi-han';
 import type { CauHinhOidc, ThanhPhanOidc } from './oidc';
 import { KhoPhienBoNho } from './phien';
-import type { RanhGioi } from './vi-tri';
 
 export type Tieude = Record<string, string>;
-
-// Ranh giới BỊA (ô vuông ngoài biển), không phải ranh giới thật của xã.
-export const RANH_GIOI_THU: RanhGioi = [
-  [
-    [
-      [100, 5],
-      [100.1, 5],
-      [100.1, 5.1],
-      [100, 5.1],
-      [100, 5],
-    ],
-  ],
-];
-export const viTriThu = (): Tieude => ({
-  [TIEU_DE_VI_TRI]: ghiViTri({ lat: 5.05, lng: 100.05, saiSo: 20, luc: Date.now() }),
-});
 
 export async function dungMoiTruong() {
   const db: Db = await taoDbThuNghiem();
@@ -39,7 +22,6 @@ export async function dungMoiTruong() {
     thanhPhanOidc: {} as ThanhPhanOidc,
     khoPhien: kho,
     khoDem: new KhoDemBoNho(),
-    ranhGioi: RANH_GIOI_THU,
     db,
   });
 
@@ -64,7 +46,7 @@ export async function dungMoiTruong() {
   const goi = (h: Tieude, method: string, url: string, body?: unknown) =>
     app.request(url, {
       method,
-      headers: { ...viTriThu(), ...h },
+      headers: h,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
 

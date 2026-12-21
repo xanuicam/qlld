@@ -23,8 +23,6 @@ const loi = [];
 async function mo(w, h) {
   const ctx = await b.newContext({
     locale: 'vi-VN',
-    permissions: ['geolocation'],
-    geolocation: { latitude: 5.05, longitude: 100.05, accuracy: 20 },
     viewport: { width: w, height: h },
     isMobile: true,
     hasTouch: true,
@@ -123,8 +121,10 @@ for (const [w, h, taoDuLieu] of [
       for (let i = 1; i <= 8; i++) {
         await p.getByRole('button', { name: 'Thêm hộ', exact: true }).click();
         await choTieuDe(p, 'Hộ gia đình');
-        // Chờ danh sách ấp nạp xong (ô Ấp bắt buộc).
-        await p.waitForFunction(() => document.querySelector('form.form-ho select')?.value);
+        // Chờ danh sách ấp nạp xong (ô Ấp mới bắt buộc; ô Ấp cũ đứng trước và được để trống).
+        await p.waitForFunction(
+          () => document.querySelector('form.form-ho select[required]')?.value,
+        );
         await p.getByLabel(/Mã hộ/).fill(`${ma}-${i}`);
         await p.getByLabel('Họ tên chủ hộ').fill(`Chủ hộ điện thoại ${i}`);
         await p.waitForTimeout(300);
@@ -164,13 +164,7 @@ for (const [w, h, taoDuLieu] of [
       await doMan(p, `${w}-${muc}`);
     });
 
-  for (const ten of [
-    'Biến động hộ',
-    'Kiểm tra dữ liệu lỗi',
-    'Đồng bộ',
-    'Vị trí và quyền',
-    'Giới thiệu',
-  ])
+  for (const ten of ['Biến động hộ', 'Kiểm tra dữ liệu lỗi', 'Đồng bộ', 'Giới thiệu'])
     await B(`Thêm › ${ten}, Quay lại về Thêm`, async () => {
       await duoi(p, 'Thêm chức năng');
       await p.locator('button.dong-muc', { hasText: ten }).click();

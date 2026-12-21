@@ -21,15 +21,14 @@ Ngoài các bảng trên:
 - Bảng `yeu_cau_da_xu_ly` giữ phản hồi của thao tác ghi (có dữ liệu cá nhân) trong 30 ngày, để chống gửi trùng.
 - Trên thiết bị cán bộ: hàng đợi ngoại tuyến (IndexedDB) giữ thay đổi chưa đồng bộ, xoá khi gửi xong hoặc khi đăng xuất. Trên Android, tệp Excel tải về nằm trong thư mục của ứng dụng và bị xoá khi đăng xuất hoặc gỡ ứng dụng.
 
-- Vị trí thiết bị của cán bộ (ADR-0005): gửi kèm mỗi yêu cầu để kiểm có ở trong xã, máy chủ kiểm xong bỏ ngay, **không lưu** vào CSDL hay log. Thao tác nhập khi ngoại tuyến giữ vị trí lúc nhập trong hàng đợi trên máy, xoá cùng hàng đợi. Khi tải Excel trên ứng dụng Android, vị trí nằm trong yêu cầu tải mà trình tải của hệ điều hành giữ trên máy. Để đo vị trí, trình duyệt/hệ điều hành có thể dùng dịch vụ định vị của nhà cung cấp (vd. Google): theo thiết lập của máy, ngoài hệ thống này.
+- Vị trí thiết bị của cán bộ: **không thu** (từ 21/12/2026, ADR-0009 bỏ kiểm GPS của ADR-0005). Website không hỏi định vị, ứng dụng Android không xin quyền vị trí.
 
 Hệ thống **không** thu số định danh cá nhân, số điện thoại, ảnh hay dữ liệu sinh trắc.
-"Tình trạng việc làm" và "làm việc ở nước ngoài": Luật giao Chính phủ ban hành danh mục dữ liệu nhạy cảm (Điều 2 khoản 3). Hệ thống **xử lý như dữ liệu nhạy cảm** để an toàn: chỉ cán bộ được giao địa bàn xem, ghi nhật ký mọi lần xem sổ ấp và xuất Excel, giới hạn tần suất xuất, giới hạn vị trí trong xã.
+"Tình trạng việc làm" và "làm việc ở nước ngoài": Luật giao Chính phủ ban hành danh mục dữ liệu nhạy cảm (Điều 2 khoản 3). Hệ thống **xử lý như dữ liệu nhạy cảm** để an toàn: chỉ cán bộ được giao địa bàn xem, ghi nhật ký mọi lần xem sổ ấp và xuất Excel, giới hạn tần suất xuất.
 
 ## 2a. Mục đích và căn cứ
 
 - **Mục đích:** thu thập, cập nhật thông tin cung - cầu lao động theo Thông tư 01/2022/TT-BLĐTBXH; tổng hợp báo cáo; theo dõi chỉ tiêu lao động trong bộ tiêu chí nông thôn mới.
-- **Mục đích dùng vị trí cán bộ:** chỉ để giới hạn truy cập trong xã và vùng 5 km quanh ranh xã; không dùng theo dõi, chấm công. Cán bộ được báo trước: hộp hỏi quyền của máy, màn **Thêm › Vị trí và quyền** giải thích mục đích và việc máy chủ không lưu vị trí; khi giao tài khoản, Văn phòng phổ biến điều này cho cán bộ.
 - **Căn cứ:** Luật 91/2025/QH15 **Điều 19 khoản 1 điểm c** - xử lý không cần sự đồng ý để "phục vụ hoạt động của cơ quan nhà nước, hoạt động quản lý nhà nước theo quy định của pháp luật"; nhiệm vụ thu thập thông tin cung - cầu lao động theo Thông tư 01/2022/TT-BLĐTBXH.
 - **⏰ Trước 15/01/2027 phải đổi căn cứ:** Thông tư 31/2026/TT-BNV (20/11/2026) bãi bỏ toàn bộ Thông tư 01/2022/TT-BLĐTBXH từ ngày 15/01/2027 ([Cổng TTĐT Chính phủ](https://xaydungchinhsach.chinhphu.vn/bo-noi-vu-bai-bo-33-van-ban-quy-pham-phap-luat-119261125101832027.htm), mục 13). Khung mới là Luật Việc làm 2025 và Nghị định 318/2025/NĐ-CP: người lao động tự đăng ký qua VNeID hoặc vieclam.gov.vn; chưa tìm thấy quy định giao UBND cấp xã thu thập theo hộ. UBND xã cần có văn bản giao nhiệm vụ còn hiệu lực (của tỉnh, hoặc kế hoạch, quyết định của xã) để tiếp tục thu thập sau ngày này; có rồi thì sửa mục 2a và câu thông báo ở mục 7. Chưa có thì dừng nhập mới từ 15/01/2027.
 - **Cơ chế giám sát** (Điều 19 khoản 2): phân quyền theo vai trò và địa bàn, nhật ký bất biến mọi thao tác ghi, xem sổ ấp và xuất dữ liệu; đầu mối ở mục 5 rà nhật ký xuất dữ liệu hằng tháng.

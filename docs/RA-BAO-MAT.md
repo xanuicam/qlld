@@ -30,6 +30,7 @@ Cần chủ dự án hoặc người phụ trách pháp chế của xã quyết 
 
 ## Việc kỹ thuật còn lại
 
+- [x] Bỏ kiểm vị trí GPS 21/12/2026 (ADR-0009 thay ADR-0005): lớp này giả lập được và chặn nhầm máy bàn, lãnh đạo. Rủi ro còn: tài khoản bị lộ dùng được từ nơi khác trong Việt Nam; bù bằng đăng nhập qua `id.` (chặn ngoài Việt Nam, VPN), quyền theo địa bàn, huỷ phiên khi thu hồi, nhật ký, giới hạn tần suất. Cần thêm lớp thì làm ở IdP (xác thực hai bước), không quay lại GPS.
 - [x] Thu hồi quyền có hiệu lực sớm: `id.` báo, qlld huỷ phiên sau 2-3 giây (ADR-0006, XD-0071; production 16/12/2026). Còn thử thật ca gỡ hẳn quyền và khoá tài khoản.
 - [ ] Xác minh chứng chỉ khi nối pooler Supabase (`verify-full` với CA của Supabase): cần thử với pooler thật.
 - [ ] Giới hạn tần suất đếm riêng trong từng isolate của Worker nên không phải giới hạn toàn cục. 15/12/2026: đổi sang đếm theo người dùng sau xác thực (300/phút, xuất dữ liệu 20/phút), theo IP chỉ trước xác thực (3.000/phút, vì CGNAT). Cần giới hạn toàn cục thì dùng Durable Object (binding Rate Limiting chỉ đếm theo từng điểm Cloudflare).

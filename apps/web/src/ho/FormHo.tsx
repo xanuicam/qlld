@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DANH_MUC, LOAI_BIEN_DONG, type HanhDongPhimTat } from '@qlld/shared';
 import { goiApi, goiApiCoDuPhong, LoiApi, thongBaoLoi } from '../api';
-import { ghiCoXepHang, hangDoi, lyDoChuaGui } from '../offline/dong-bo';
+import { ghiCoXepHang, hangDoi } from '../offline/dong-bo';
 import { usePhimTatFormHo } from '../phim-tat';
 import { ThanhVienHo } from '../doi-tuong/ThanhVienHo';
 import { useDienThoai } from '../giao-dien/che-do';
@@ -41,7 +41,6 @@ const trong = (dia_ban: string): TruongForm => ({
 
 export function FormHo(props: {
   id: string | null;
-  lanThu: number; // tăng khi đo lại vị trí: nạp lại phần chưa tải được
   diaBanGoc: string;
   duocGhi: boolean;
   duocXoa: boolean;
@@ -67,7 +66,6 @@ export function FormHo(props: {
   const daTaiRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (props.lanThu > 0) setLoi('');
     // Kỳ nhập liệu cho hộ mới: kỳ đang mở gần nhất (API trả giảm dần theo năm).
     goiApiCoDuPhong<{ muc: { nam: number; trang_thai: string }[] }>('/api/ky')
       .then((r) => {
@@ -86,7 +84,7 @@ export function FormHo(props: {
         );
       })
       .catch((e) => setLoi(thongBaoLoi(e)));
-  }, [props.lanThu]);
+  }, []);
 
   useEffect(() => {
     if (!id || daTaiRef.current === id) return; // đã tải rồi thì không nạp đè nội dung đang sửa
@@ -119,7 +117,7 @@ export function FormHo(props: {
     return () => {
       boQua = true;
     };
-  }, [id, props.lanThu]);
+  }, [id]);
 
   // Sửa nội dung sau khi đã xếp hàng đợi: lần lưu sau thay thế thao tác đang chờ.
   const dat = (k: keyof TruongForm) => (e: { target: { value: string } }) => {
@@ -167,7 +165,7 @@ export function FormHo(props: {
       setTin(''); // bỏ dòng "Đang lưu" của phím tắt
       if (kq.trangThai === 'da_xep') {
         setDaXep(true);
-        setTin(`${lyDoChuaGui(kq)}: đã lưu tạm trên máy, sẽ tự đồng bộ.`);
+        setTin(`Chưa gửi được: đã lưu tạm trên máy, sẽ tự đồng bộ.`);
         return;
       }
       if (kq.trangThai === 'xung_dot') {

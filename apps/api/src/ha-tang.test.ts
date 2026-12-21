@@ -5,7 +5,7 @@ import { bamSha256 } from './bao-mat';
 import { KhoDemBoNho } from './gioi-han';
 import type { CauHinhOidc, ThanhPhanOidc } from './oidc';
 import { KhoPhienPostgres } from './phien-postgres';
-import { dungMoiTruong, hoMau, RANH_GIOI_THU, viTriThu } from './thu-nghiem';
+import { dungMoiTruong, hoMau } from './thu-nghiem';
 
 const json = async <T>(r: Response) => (await r.json()) as T;
 
@@ -93,7 +93,6 @@ describe('khoá chống trùng cùng giao dịch với ghi nghiệp vụ', () =>
       thanhPhanOidc: {} as ThanhPhanOidc,
       khoPhien,
       khoDem: new KhoDemBoNho(),
-      ranhGioi: RANH_GIOI_THU,
       db,
     });
     await khoPhien.luu({
@@ -106,7 +105,7 @@ describe('khoá chống trùng cùng giao dịch với ghi nghiệp vụ', () =>
     });
     const r = await app.request('/api/khong-co', {
       method: 'POST',
-      headers: { ...viTriThu(), ...h, 'idempotency-key': 'tuyen-la-0001' },
+      headers: { ...h, 'idempotency-key': 'tuyen-la-0001' },
     });
     expect(r.status).toBe(404);
     expect((await app.request('/api/khong-co')).status).toBe(401);

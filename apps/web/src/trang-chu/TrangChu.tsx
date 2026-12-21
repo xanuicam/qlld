@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LoiApi, thongBaoLoi } from '../api';
-import { baoKetQuaViTri, dauViTri } from '../vi-tri';
 import { chuyenThang, cungNgay, dinhDangNgay, luoiThang, THU_NGAN } from './lich';
-import { cauNoiAndroid } from '../giao-dien/android';
 
 interface ThongKe {
   ky_nam: number | null;
@@ -36,9 +34,8 @@ function useThongKe() {
       try {
         const res = await fetch('/api/thong-ke/trang-chu', {
           credentials: 'same-origin',
-          headers: { ...(await dauViTri()), ...(etag ? { 'if-none-match': etag } : {}) },
+          headers: etag ? { 'if-none-match': etag } : {},
         });
-        if (res.status < 400) baoKetQuaViTri(res.status, null);
         if (res.status === 304) {
           if (!dung) setLoi(''); // số liệu không đổi nhưng đã kết nối lại được
           return;
@@ -49,7 +46,6 @@ function useThongKe() {
         }
         if (!res.ok) {
           const j = (await res.json().catch(() => ({}))) as { loi?: string };
-          baoKetQuaViTri(res.status, j);
           throw new LoiApi(res.status, j.loi ?? 'loi_khong_ro');
         }
         const moi = (await res.json()) as ThongKe;
@@ -301,12 +297,6 @@ export function TrangChu(props: { phamVi: string; vaoDanhSach: () => void }) {
         </button>
         <span className="goi-y">Phạm vi: {props.phamVi}</span>
       </div>
-      {/* Trong vỏ Android thì đã cài rồi, không mời tải nữa. */}
-      {!cauNoiAndroid() && (
-        <p className="goi-y">
-          Dùng trên điện thoại Android: <a href="/tai-ung-dung">tải ứng dụng</a>.
-        </p>
-      )}
     </div>
   );
 }

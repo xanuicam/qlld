@@ -7,10 +7,7 @@
 //   "xung đột" kèm bản máy chủ; người dùng chọn giữ bản máy chủ (bỏ thao tác) hoặc ghi đè (gửi lại với cơ sở mới).
 // - Lỗi nghiệp vụ khác (400/403/404/409/422): đánh dấu "lỗi", không tự thử lại; người dùng xem lý do rồi bỏ.
 // - 401, hoặc phiên thuộc người khác: dừng, cần đăng nhập lại. Token CSRF cũ không phải lỗi nghiệp vụ: giữ để thử lại.
-// - Mỗi thao tác mang vị trí lúc tạo. Tạo ở ngoài xã là lỗi (403 ngoai_ranh_gioi); chỉ thiếu vị trí thì dừng, giữ lại.
 // - Thao tác thuộc về người đã tạo: người khác đăng nhập cùng máy không thấy và không gửi hộ.
-
-import type { ViTri } from '@qlld/shared';
 
 export type TrangThaiOp = 'cho' | 'xung_dot' | 'loi';
 
@@ -22,7 +19,6 @@ export interface Op {
   url: string;
   body?: unknown;
   coSo?: string; // phiên bản bản ghi mà người dùng đã thấy (x-co-so-sua-luc)
-  viTri?: ViTri; // nơi và lúc tạo thao tác (ADR-0005); thiếu hoặc quá hạn thì gửi kèm vị trí hiện tại
   nhan: string; // mô tả hiển thị cho người dùng
   trangThai: TrangThaiOp;
   lyDo?: string;
@@ -52,8 +48,6 @@ export class KhoBoNho implements KhoLuu {
 export interface PhanHoi {
   status: number;
   json: unknown;
-  // Từ chối chỉ do vị trí HIỆN TẠI (chưa đo được, đang ở ngoài xã): giữ thao tác, về lại trong xã thì gửi tiếp.
-  tamDung?: boolean;
 }
 export type HamGui = (op: Op) => Promise<PhanHoi>; // ném lỗi khi mất mạng
 
@@ -78,12 +72,13 @@ export class HangDoi {
     this.nguoiId = id;
   }
 
-  // Bản giao diện trước ADR-0005 không gửi vị trí và ghi 428 can_vi_tri thành "lỗi": đó vẫn là thao tác đang chờ.
+  // Lỗi vị trí do bản giao diện cũ ghi (428 can_vi_tri, 403 ngoai_ranh_gioi): máy chủ không còn kiểm vị trí (ADR-0009),
+  // nên đó vẫn là thao tác đang chờ; xung đột (nếu có) vẫn do máy chủ phát hiện bằng x-co-so-sua-luc.
   private async cuaToi(): Promise<Op[]> {
     return (await this.kho.tatCa())
       .filter((o) => o.nguoiId === this.nguoiId)
       .map((o) =>
-        o.trangThai === 'loi' && o.lyDo === 'can_vi_tri'
+        o.trangThai === 'loi' && (o.lyDo === 'can_vi_tri' || o.lyDo === 'ngoai_ranh_gioi')
           ? { ...o, trangThai: 'cho', lyDo: undefined }
           : o,
       );
@@ -124,11 +119,6 @@ export class HangDoi {
     return op;
   }
 
-  async ganViTri(id: string, viTri: ViTri): Promise<void> {
-    const op = (await this.cuaToi()).find((o) => o.id === id);
-    if (op) await this.kho.dat({ ...op, viTri });
-  }
-
   // Bản ghi như người dùng thấy sau các thao tác PUT còn chờ. Mở lại biểu mẫu phải nạp bản này: lần lưu sau THAY thao tác
   // đang chờ, nạp bản cũ từ máy chủ thì phần vừa sửa khi ngoại tuyến mất.
   async phuThaoTacCho<T extends object>(url: string, ban: T): Promise<T> {
@@ -165,7 +155,6 @@ export class HangDoi {
         break;
       }
       if (
-        ph.tamDung ||
         ph.status === 429 ||
         ph.status >= 500 ||
         ma === 'dang_xu_ly' ||
@@ -213,7 +202,6 @@ export class HangDoi {
       trangThai: 'cho',
       lyDo: undefined,
       banMayChu: undefined,
-      viTri: undefined, // quyết định mới, theo vị trí lúc gửi
       soLanThu: 0,
     });
   }

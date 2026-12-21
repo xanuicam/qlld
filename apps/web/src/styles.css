@@ -440,20 +440,6 @@ details {
   }
 }
 
-.vi-tri {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  align-items: center;
-  background: #fff8e1;
-  border-bottom: 1px solid #f0d27a;
-  padding: 0.5rem 1rem;
-}
-.vi-tri p {
-  flex: 1 1 18rem;
-  margin: 0.2rem 0;
-}
-
 .dong-bo {
   background: #fff8e1;
   border-bottom: 1px solid #f0d27a;
@@ -548,7 +534,7 @@ button.nguy-hiem {
   min-height: 2.75rem;
 }
 
-/* Màn Thêm, Giới thiệu, Vị trí */
+/* Màn Thêm, Giới thiệu */
 .man-them h3,
 .man-chu h3 {
   font-size: 0.95rem;
@@ -860,9 +846,6 @@ button.nut-bieu-tuong {
   border-color: transparent;
   color: #fff;
   border-radius: 50%;
-}
-button.nut-bieu-tuong.canh-bao {
-  color: #ffd166;
 }
 .huy-hieu {
   position: absolute;

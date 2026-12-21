@@ -26,7 +26,7 @@ function DongMuc({ m, them }: { m: Muc; them?: string }) {
   );
 }
 
-// Màn "Thêm" của thanh điều hướng dưới: tài khoản, chức năng quản lý, đồng bộ, vị trí, giới thiệu, đăng xuất.
+// Màn "Thêm" của thanh điều hướng dưới: tài khoản, chức năng quản lý, đồng bộ, giới thiệu, đăng xuất.
 export function ManThem(props: {
   nguoi: NguoiDung;
   diaBan: readonly MucDiaBan[];
@@ -63,12 +63,6 @@ export function ManThem(props: {
       ten: 'Đồng bộ',
       mo: 'Thay đổi chờ gửi, xung đột',
       bieuTuong: 'dong-bo',
-    },
-    {
-      man: { loai: 'vi-tri' },
-      ten: 'Vị trí và quyền',
-      mo: 'Kiểm tra vị trí trong xã',
-      bieuTuong: 'vi-tri',
     },
     {
       man: { loai: 'gioi-thieu' },

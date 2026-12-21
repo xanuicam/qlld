@@ -52,7 +52,7 @@ export function ManGioiThieu() {
           Thay đổi nhập khi mất mạng được lưu tạm trên máy và tự gửi khi có mạng. Đăng xuất sẽ xoá
           dữ liệu tạm và tệp Excel đã tải khỏi máy.
         </li>
-        <li>Vị trí chỉ dùng để kiểm tra máy ở trong xã; máy chủ không lưu lại.</li>
+        <li>Ứng dụng không dùng vị trí của máy.</li>
         <li>Ứng dụng không có quảng cáo, không gửi dữ liệu cho bên thứ ba.</li>
         <li>
           Yêu cầu xem, sửa, xoá thông tin cá nhân: Nguyễn Trang Tình Sử - Văn phòng HĐND và UBND xã

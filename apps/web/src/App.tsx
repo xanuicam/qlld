@@ -1,12 +1,4 @@
-import {
-  Fragment,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { canQuyen, type NguoiDung } from '@qlld/shared';
 import { dangXuatMayChu, goiApiCoDuPhong, layNguoiHienTai, thongBaoLoi, xoaDuLieuMay } from './api';
 import { DanhSachHo } from './ho/DanhSachHo';
@@ -14,13 +6,12 @@ import { FormHo } from './ho/FormHo';
 import { BienDongHo } from './ho/BienDongHo';
 import { DanhSachDoiTuong } from './doi-tuong/DanhSachDoiTuong';
 import { KiemTra } from './kiem-tra/KiemTra';
-import { dongBoNgay, hangDoi, xoaHangDoi } from './offline/dong-bo';
+import { hangDoi, xoaHangDoi } from './offline/dong-bo';
 import { TrangThaiDongBo, useDongBo } from './offline/TrangThaiDongBo';
 import { TrangChu } from './trang-chu/TrangChu';
 import { BaoCao } from './bao-cao/BaoCao';
 import { tenDiaBan, type MucDiaBan } from './ho/loc';
 import { nhanNguoiDung } from './nhan-nguoi-dung';
-import { ThongBaoViTri } from './ThongBaoViTri';
 import { cauNoiAndroid } from './giao-dien/android';
 import { BieuTuong, type TenBieuTuong } from './giao-dien/BieuTuong';
 import { useDienThoai } from './giao-dien/che-do';
@@ -36,9 +27,7 @@ import {
 } from './giao-dien/dieu-huong';
 import { HopThoai, xacNhan } from './giao-dien/hop-thoai';
 import { ManThem } from './them/ManThem';
-import { ManViTri } from './them/ManViTri';
 import { ManGioiThieu } from './them/ManGioiThieu';
-import { docTrangThaiViTri, theoDoiViTri } from './vi-tri';
 
 const TEN_MAN: Record<LoaiMan, string> = {
   'trang-chu': 'QL lao động',
@@ -50,7 +39,6 @@ const TEN_MAN: Record<LoaiMan, string> = {
   'bao-cao': 'Báo cáo',
   them: 'Thêm',
   'dong-bo': 'Đồng bộ',
-  'vi-tri': 'Vị trí và quyền',
   'gioi-thieu': 'Giới thiệu',
 };
 
@@ -64,7 +52,7 @@ const MUC_DUOI: { loai: LoaiMan; ten: string; bieuTuong: TenBieuTuong; nhom: Loa
     loai: 'them',
     ten: 'Thêm',
     bieuTuong: 'them',
-    nhom: ['them', 'bien-dong', 'kiem-tra', 'dong-bo', 'vi-tri', 'gioi-thieu'],
+    nhom: ['them', 'bien-dong', 'kiem-tra', 'dong-bo', 'gioi-thieu'],
   },
 ];
 const LA_MUC_DUOI = new Set<LoaiMan>(MUC_DUOI.map((m) => m.loai));
@@ -94,9 +82,7 @@ export function App() {
 
   const [daDangXuat, setDaDangXuat] = useState(false);
   const [diaBan, setDiaBan] = useState<MucDiaBan[]>([]);
-  const [lanThu, setLanThu] = useState(0); // tăng khi người dùng đo lại vị trí
   const dongBo = useDongBo(nguoi !== null);
-  const viTri = useSyncExternalStore(theoDoiViTri, docTrangThaiViTri);
   // Hộ vừa tạo ở biểu mẫu đang mở: đổi đường dẫn sang mã hộ nhưng không dựng lại biểu mẫu.
   const hoVuaTao = useRef<string | null>(null);
 
@@ -116,7 +102,7 @@ export function App() {
     goiApiCoDuPhong<{ muc: MucDiaBan[] }>('/api/dia-ban')
       .then((d) => setDiaBan(d.muc))
       .catch(() => undefined);
-  }, [nguoi, lanThu]);
+  }, [nguoi]);
 
   useEffect(() => {
     setDaMo((c) => (c.has(man.loai) ? c : new Set(c).add(man.loai)));
@@ -172,11 +158,6 @@ export function App() {
       </main>
     );
   }
-
-  const thuLai = () => {
-    setLanThu((n) => n + 1);
-    void dongBoNgay();
-  };
 
   function veMan(l: LoaiMan): ReactNode {
     if (!nguoi || !duocXem(l)) return null;
@@ -250,8 +231,6 @@ export function App() {
             )}
           </section>
         );
-      case 'vi-tri':
-        return <ManViTri thuLai={thuLai} />;
       case 'gioi-thieu':
         return <ManGioiThieu />;
       default:
@@ -261,7 +240,6 @@ export function App() {
 
   const laManCon = !LA_MUC_DUOI.has(man.loai);
   const soCho = dongBo.ds.length;
-  const viTriOn = viTri.ma === 'binh_thuong';
   const nhanDongBo = !dongBo.mang
     ? `Đồng bộ: mất mạng${soCho ? `, ${soCho} thay đổi chờ` : ''}`
     : soCho
@@ -297,14 +275,6 @@ export function App() {
                 >
                   <BieuTuong ten={dongBo.mang ? 'dong-bo' : 'mat-mang'} />
                   {soCho > 0 && <span className="huy-hieu">{soCho > 99 ? '99+' : soCho}</span>}
-                </button>
-                <button
-                  type="button"
-                  className={viTriOn ? 'nut-bieu-tuong' : 'nut-bieu-tuong canh-bao'}
-                  aria-label={viTriOn ? 'Vị trí: trong xã' : 'Vị trí: chưa xác nhận'}
-                  onClick={() => diToi({ loai: 'vi-tri' })}
-                >
-                  <BieuTuong ten={viTriOn ? 'vi-tri' : 'vi-tri-loi'} />
                 </button>
               </div>
             )}
@@ -342,7 +312,6 @@ export function App() {
           ))}
         </nav>
       )}
-      {nguoi && <ThongBaoViTri thuLai={thuLai} />}
       {nguoi && man.loai !== 'dong-bo' && (
         <TrangThaiDongBo
           ds={dongBo.ds}
@@ -358,20 +327,18 @@ export function App() {
             {loi}
           </p>
         )}
-        {/* Đo lại vị trí thì dựng lại màn hình để tải dữ liệu; riêng biểu mẫu thì không, kẻo mất nội dung đang nhập. */}
-        <Fragment key={lanThu}>
+        <>
           {GIU.filter((l) => daMo.has(l) || man.loai === l).map((l) => (
             <div key={l} hidden={man.loai !== l}>
               {veMan(l)}
             </div>
           ))}
           {!GIU.includes(man.loai) && man.loai !== 'form' && veMan(man.loai)}
-        </Fragment>
+        </>
         {nguoi && man.loai === 'form' && (
           <FormHo
             key={man.id && man.id === hoVuaTao.current ? 'moi' : (man.id ?? 'moi')}
             id={man.id}
-            lanThu={lanThu}
             diaBanGoc={nguoi.diaBan}
             duocGhi={canQuyen(nguoi, 'sua', nguoi.diaBan)}
             duocXoa={canQuyen(nguoi, 'xoa', nguoi.diaBan)}
