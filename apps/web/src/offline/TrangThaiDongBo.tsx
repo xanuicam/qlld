@@ -9,7 +9,6 @@ const nhanLoi: Record<string, string> = {
   ky_khong_mo: 'Kỳ nhập liệu đã khoá',
   khong_du_quyen: 'Không đủ quyền',
   du_lieu_sai: 'Dữ liệu chưa hợp lệ',
-  ngoai_ranh_gioi: 'Nhập ở ngoài ranh giới xã',
 };
 
 export interface DongBo {

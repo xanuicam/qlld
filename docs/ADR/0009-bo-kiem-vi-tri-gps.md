@@ -39,6 +39,7 @@ Rủi ro chính quay lại như trước ADR-0005: tài khoản hợp lệ (mấ
 lại, đều do máy chủ quyết:
 
 1. **Đăng nhập chỉ qua `id.xanuicam.vn`** (OIDC, PKCE, ES256): IdP chặn truy cập ngoài Việt Nam và VPN, khoá thiết bị/tài khoản.
+   Lớp này chỉ áp LÚC ĐĂNG NHẬP: phiên qlld đã cấp dùng được từ bất kỳ đâu tới khi hết hạn (8 giờ) hoặc bị thu hồi.
 2. **Phân quyền theo vai trò + địa bàn** (claim `qlld_dia_ban`): cán bộ ấp chỉ thấy, chỉ sửa hộ ấp mình; lộ một tài khoản ấp không
    lộ cả xã.
 3. **Huỷ phiên khi thu hồi quyền** (ADR-0006): IdP báo, qlld xoá mọi phiên trong 2-3 giây; phiên tự hết hạn sau 8 giờ.

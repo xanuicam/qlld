@@ -92,7 +92,7 @@ export function FormDoiTuong(props: {
       opCho.current = kq.opId;
       if (kq.trangThai === 'da_ghi') props.xong(`Đã lưu thành viên ${body.ho_ten}.`);
       else if (kq.trangThai === 'da_xep')
-        props.xong(`Chưa có mạng: thành viên ${body.ho_ten} đã lưu tạm, sẽ tự đồng bộ.`);
+        props.xong(`Chưa gửi được: thành viên ${body.ho_ten} đã lưu tạm, sẽ tự đồng bộ.`);
       else if (kq.trangThai === 'xung_dot')
         props.xong('Thành viên này đã được người khác sửa trước. Xem mục "Xung đột" ở đầu trang.');
       else if (kq.trangThai === 'can_dang_nhap')

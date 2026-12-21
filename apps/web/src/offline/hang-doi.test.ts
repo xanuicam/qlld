@@ -148,14 +148,17 @@ describe('máy dùng chung và token cũ', () => {
   });
 });
 
-it('thao tác bị bản giao diện cũ ghi lỗi can_vi_tri: vẫn là đang chờ và được gửi lại', async () => {
-  const kho = new KhoBoNho();
-  const h = tao(kho);
-  const a = await xepHo(h, 'A');
-  await kho.dat({ ...a, trangThai: 'loi', lyDo: 'can_vi_tri' });
-  expect((await h.danhSach())[0]?.trangThai).toBe('cho');
-  expect(await h.dongBo(async () => ph(201))).toMatchObject({ daDongBo: 1, conCho: 0 });
-});
+it.each(['can_vi_tri', 'ngoai_ranh_gioi'])(
+  'thao tác bản cũ ghi lỗi %s: vẫn là đang chờ và được gửi lại',
+  async (lyDo) => {
+    const kho = new KhoBoNho();
+    const h = tao(kho);
+    const a = await xepHo(h, 'A');
+    await kho.dat({ ...a, trangThai: 'loi', lyDo });
+    expect((await h.danhSach())[0]?.trangThai).toBe('cho');
+    expect(await h.dongBo(async () => ph(201))).toMatchObject({ daDongBo: 1, conCho: 0 });
+  },
+);
 
 describe('sửa tiếp thao tác đang chờ', () => {
   it('PUT cùng bản ghi: giữ một thao tác, nội dung mới, cơ sở cũ, khoá mới', async () => {

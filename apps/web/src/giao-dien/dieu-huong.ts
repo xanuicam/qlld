@@ -63,8 +63,12 @@ interface MucLichSu {
   sau: number;
 }
 
-const laMuc = (s: unknown): s is MucLichSu =>
-  typeof s === 'object' && s !== null && (s as { qlld?: unknown }).qlld === 1;
+// Mục lịch sử của bản cũ có thể trỏ tới màn đã bỏ (vd. 'vi-tri', ADR-0009): coi như không phải mục của mình.
+const laMuc = (s: unknown): s is MucLichSu => {
+  if (typeof s !== 'object' || s === null || (s as { qlld?: unknown }).qlld !== 1) return false;
+  const loai = (s as { man?: { loai?: unknown } }).man?.loai;
+  return loai === 'form' || (typeof loai === 'string' && Object.hasOwn(DUONG, loai));
+};
 
 let hienTai: MucLichSu = { qlld: 1, man: { loai: 'trang-chu' }, sau: 0 };
 const nguoiNghe = new Set<() => void>();

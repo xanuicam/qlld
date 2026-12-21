@@ -121,8 +121,10 @@ for (const [w, h, taoDuLieu] of [
       for (let i = 1; i <= 8; i++) {
         await p.getByRole('button', { name: 'Thêm hộ', exact: true }).click();
         await choTieuDe(p, 'Hộ gia đình');
-        // Chờ danh sách ấp nạp xong (ô Ấp bắt buộc).
-        await p.waitForFunction(() => document.querySelector('form.form-ho select')?.value);
+        // Chờ danh sách ấp nạp xong (ô Ấp mới bắt buộc; ô Ấp cũ đứng trước và được để trống).
+        await p.waitForFunction(
+          () => document.querySelector('form.form-ho select[required]')?.value,
+        );
         await p.getByLabel(/Mã hộ/).fill(`${ma}-${i}`);
         await p.getByLabel('Họ tên chủ hộ').fill(`Chủ hộ điện thoại ${i}`);
         await p.waitForTimeout(300);

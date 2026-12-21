@@ -159,7 +159,8 @@ Chủ dự án giao 21/12/2026 (ADR-0008). Nguồn: 12 tệp "Quản lý Hộ gi
       nguồn từng ấp cũ (tổng 16.316 khẩu theo sổ); 461 hộ của Vồ Bà, Rau Tần, Tân An tạm ở cấp xã
 - [x] Rà độc lập (subagent opus): không lỗi chặn; đã sửa 2 mục trung bình (bỏ ấp cũ của hộ tạm cấp xã, mã ấp cũ lạ trả 500) và các mục
       nhỏ (chỉ ghi trường đổi khi sửa hộ, số sổ trống ở màn đối tượng/kiểm tra, cảnh báo đánh lại mã, bộ đọc xlsx, hậu tố mã)
-- [ ] 👤 Chạy migration 0010 (`~/qlld-migration-0010.sql`: siết trigger + mã gốc duy nhất trong ấp cũ; mã hiện tại không phụ thuộc)
+- [x] 👤 Chạy migration 0010 (`~/qlld-migration-0010.sql`): chủ dự án chạy 21/12/2026; agent kiểm trên CSDL thật có chỉ mục
+      `ho_ma_goc_ap_cu` và trigger `kiem_ap_cu` bản mới
 - [ ] 👤 Bảng tổ của Vồ Bà (gồm Rau Tần) và Tân An về ấp mới nào ⇒ nạp `to_cu`, chuyển các hộ đang ở cấp xã
 
 Chạy thử công cụ trên dữ liệu thật 21/12/2026: 4.687 hộ, 16.316 khẩu theo sổ (khớp nguồn); 2 mã trùng trong cùng ấp cũ (Tà Lọt 55,
@@ -172,16 +173,20 @@ nguồn; cán bộ ấp chỉ thấy hộ ấp mình; lint, test, build đạt.
 
 Chủ dự án giao 21/12/2026 (làm ở phiên mới).
 
-- [ ] Rà lại ADR-0005 (giới hạn vị trí trong xã) và chọn một trong hai, ưu tiên phương án đơn giản, ít lỗi, ít xung đột nhất:
+- [x] Rà lại ADR-0005 (giới hạn vị trí trong xã) và chọn một trong hai, ưu tiên phương án đơn giản, ít lỗi, ít xung đột nhất:
       (a) bỏ hẳn cơ chế bắt bật GPS; (b) chỉ yêu cầu GPS khi tài khoản THÊM/SỬA/XOÁ dữ liệu của ấp mình phụ trách (vai trò nhập liệu);
       tài khoản lãnh đạo, vai trò xem, cấp xã xem và giám sát dữ liệu từng ấp trên toàn xã KHÔNG cần GPS. Bỏ hay nới một kiểm soát bảo
       mật ⇒ viết ADR-0009 (rủi ro, bù đắp: đăng nhập id.xanuicam.vn, phân quyền địa bàn, nhật ký, giới hạn tần suất) và cập nhật
       `docs/RA-BAO-MAT.md`, `docs/BVDLCN.md` (mục vị trí), test vị trí API + giao diện
-- [ ] Nếu giữ GPS: thông báo tối giản đúng một câu "Tính năng này cần bật GPS để tiếp tục" (bỏ các khối hướng dẫn dài), không chặn màn
+      ⇒ Chọn (a) bỏ hẳn (ADR-0009): máy bàn cắm dây ở trụ sở sai số > 1 km nên (b) vẫn chặn cán bộ nhập liệu, mà vẫn giữ phần mã dễ
+      lỗi (hàng đợi mang vị trí, secret ranh giới). Bỏ cả quyền vị trí của APK; test API "không cần header vị trí", hàng đợi đưa thao
+      tác lỗi vị trí cũ về chờ; rà độc lập Opus: không lỗi chặn, đã sửa các mục nên sửa
+- [x] (không áp dụng: đã bỏ GPS) Nếu giữ GPS: thông báo tối giản đúng một câu "Tính năng này cần bật GPS để tiếp tục" (bỏ các khối hướng dẫn dài), không chặn màn
       xem
-- [ ] Bỏ mọi nội dung, thông báo, liên kết tới trang tải APK trên website (dòng "tải ứng dụng" ở trang chủ)
-- [ ] Tối giản `/tai-ung-dung`: bỏ mục "Dữ liệu dùng chung với website", "Kiểm tra tệp" và câu "Cần Android 8 trở lên. Tệp nhỏ, tải
-      từ trang phát hành chính thức của dự án"; giữ logo, tiêu đề, nút tải, các bước cài ngắn gọn
+- [x] Bỏ mọi nội dung, thông báo, liên kết tới trang tải APK trên website (dòng "tải ứng dụng" ở trang chủ)
+- [x] Tối giản `/tai-ung-dung`: bỏ mục "Dữ liệu dùng chung với website", "Kiểm tra tệp" và câu "Cần Android 8 trở lên. Tệp nhỏ, tải
+      từ trang phát hành chính thức của dự án"; giữ logo, tiêu đề, nút tải, các bước cài ngắn gọn (giữ một câu "không cài APK do
+      người khác gửi qua Zalo" trong bước 1: chống APK giả mạo)
 - [ ] Lint, test, build; triển khai; kiểm trên site thật (tài khoản lãnh đạo không GPS, tài khoản nhập liệu) và vỏ Android
 
 Tiêu chí nghiệm thu: lãnh đạo xem/giám sát toàn xã không bị hỏi GPS; quy tắc GPS (nếu còn) chỉ áp cho thao tác ghi và chỉ một câu

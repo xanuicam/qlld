@@ -30,7 +30,7 @@ export function gioiHanTanSuat(opts: {
   tenNhom: string;
   bay?: () => number;
   // Mặc định đếm theo IP. Sau xác thực nên đếm theo người dùng: cán bộ dùng mạng di động (CGNAT) khắp xã nên nhiều
-  // người có thể chung một IP (ADR-0005).
+  // người có thể chung một IP (CGNAT của mạng di động).
   khoaTheo?: (c: Context) => string;
   // true ⇒ yêu cầu không tính vào nhóm này.
   boQua?: (c: Context) => boolean;

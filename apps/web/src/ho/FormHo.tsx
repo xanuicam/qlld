@@ -165,7 +165,7 @@ export function FormHo(props: {
       setTin(''); // bỏ dòng "Đang lưu" của phím tắt
       if (kq.trangThai === 'da_xep') {
         setDaXep(true);
-        setTin(`Chưa có mạng: đã lưu tạm trên máy, sẽ tự đồng bộ.`);
+        setTin(`Chưa gửi được: đã lưu tạm trên máy, sẽ tự đồng bộ.`);
         return;
       }
       if (kq.trangThai === 'xung_dot') {

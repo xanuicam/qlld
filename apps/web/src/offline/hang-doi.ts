@@ -72,12 +72,13 @@ export class HangDoi {
     this.nguoiId = id;
   }
 
-  // Bản giao diện trước ADR-0005 không gửi vị trí và ghi 428 can_vi_tri thành "lỗi": đó vẫn là thao tác đang chờ.
+  // Lỗi vị trí do bản giao diện cũ ghi (428 can_vi_tri, 403 ngoai_ranh_gioi): máy chủ không còn kiểm vị trí (ADR-0009),
+  // nên đó vẫn là thao tác đang chờ; xung đột (nếu có) vẫn do máy chủ phát hiện bằng x-co-so-sua-luc.
   private async cuaToi(): Promise<Op[]> {
     return (await this.kho.tatCa())
       .filter((o) => o.nguoiId === this.nguoiId)
       .map((o) =>
-        o.trangThai === 'loi' && o.lyDo === 'can_vi_tri'
+        o.trangThai === 'loi' && (o.lyDo === 'can_vi_tri' || o.lyDo === 'ngoai_ranh_gioi')
           ? { ...o, trangThai: 'cho', lyDo: undefined }
           : o,
       );

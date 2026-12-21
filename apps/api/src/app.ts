@@ -77,7 +77,7 @@ export function taoApp(pt?: PhuThuoc) {
     tenNhom: 'api-ip',
     bay,
   });
-  // Sau xác thực: hạn theo người dùng (không theo IP, ADR-0005).
+  // Sau xác thực: hạn theo người dùng (không theo IP: cán bộ dùng mạng di động, nhiều người chung IP CGNAT).
   const nguoiId = (c: Context) => (c.get('nguoi') as NguoiDung).id;
   const gioiHanNguoi = gioiHanTanSuat({
     kho: pt.khoDem,
