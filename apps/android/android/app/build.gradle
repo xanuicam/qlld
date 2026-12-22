@@ -13,8 +13,8 @@ android {
     defaultConfig {
         applicationId "vn.xanuicam.qlld"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 26121601
-        versionName "26.12.1601"
+        versionCode 26122201
+        versionName "26.12.2201"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
