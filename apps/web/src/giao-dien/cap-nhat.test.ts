@@ -36,6 +36,9 @@ describe('bắt buộc cập nhật (ADR-0010)', () => {
     expect(maTuScript('/src/main.tsx')).toBe('dev');
     expect(maTuScript(null)).toBe('dev');
     expect(maTuScript('https://ngoai.example/assets/x.js')).toBe('dev');
+    expect(maTuScript('/assets/index-a.js', ['/assets/index-b.css', 'https://x/y.css'])).toBe(
+      '/assets/index-a.js /assets/index-b.css',
+    );
   });
 
   it('bản kê sai định dạng bị bỏ qua', () => {

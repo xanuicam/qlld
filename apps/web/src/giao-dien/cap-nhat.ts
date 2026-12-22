@@ -6,14 +6,22 @@ import { cauNoiAndroid } from './android';
 //   android:   bản APK mới nhất ĐÃ phát hành (apps/android/ban-phat-hanh.json, do tools/android/phat-hanh-apk.sh ghi).
 // Trang đang mở có mã bản dựng khác ⇒ phải tải lại; vỏ APK cũ hơn bản đã phát hành ⇒ phải cài bản mới.
 
-// Tệp JS vào của trang đang chạy. Chạy dev (/src/main.tsx) hoặc không thấy thẻ script: 'dev', không bao giờ bắt tải lại.
-export function maTuScript(src: string | null | undefined): string {
-  return src && /^\/assets\/[\w.-]+\.js$/.test(src) ? src : 'dev';
+// Tệp JS vào (+ tệp CSS) của trang đang chạy, ghép như vite.config.ts. Chạy dev (/src/main.tsx) hoặc không thấy thẻ script:
+// 'dev', không bao giờ bắt tải lại.
+export function maTuScript(src: string | null | undefined, css: string[] = []): string {
+  if (!src || !/^\/assets\/[\w.-]+\.js$/.test(src)) return 'dev';
+  return [src, ...css.filter((h) => /^\/assets\/[\w.-]+\.css$/.test(h))].join(' ');
 }
 export const MA_BAN_DUNG =
   typeof document === 'undefined'
     ? 'dev'
-    : maTuScript(document.querySelector('script[type="module"][src]')?.getAttribute('src'));
+    : maTuScript(
+        document.querySelector('script[type="module"][src]')?.getAttribute('src'),
+        Array.from(
+          document.querySelectorAll('link[rel="stylesheet"][href]'),
+          (l) => l.getAttribute('href') ?? '',
+        ),
+      );
 
 // Theo thẻ của bản trong bản kê, không dùng releases/latest: Release sau không kèm APK thì latest trả 404.
 export const lienKetApk = (ten: string): string =>

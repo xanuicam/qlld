@@ -40,11 +40,16 @@ function serviceWorker(): Plugin {
       for (const u of tep.slice().sort()) bam.update(u).update(readFileSync(join(outDir, u)));
       const mau = readFileSync(join(import.meta.dirname, 'sw', 'sw.template.js'), 'utf8');
       // Bản kê bắt buộc cập nhật (ADR-0010): mã bản dựng của giao diện + APK mới nhất đã phát hành.
-      // giao_dien = tệp JS vào trong index.html: tên có băm nội dung, nên chỉ đổi khi giao diện thật sự đổi.
-      const vao = /<script type="module"[^>]*\ssrc="(\/assets\/[\w.-]+\.js)"/.exec(
-        readFileSync(join(outDir, 'index.html'), 'utf8'),
-      )?.[1];
-      if (!vao) throw new Error('không thấy tệp JS vào trong out/index.html');
+      // giao_dien = tệp JS vào (+ tệp CSS) trong index.html: tên có băm nội dung, nên chỉ đổi khi giao diện thật sự đổi.
+      // Cùng cách ghép với maTuScript() ở src/giao-dien/cap-nhat.ts.
+      const html = readFileSync(join(outDir, 'index.html'), 'utf8');
+      const js = /<script type="module"[^>]*\ssrc="(\/assets\/[\w.-]+\.js)"/.exec(html)?.[1];
+      if (!js) throw new Error('không thấy tệp JS vào trong out/index.html');
+      const css = Array.from(
+        html.matchAll(/<link rel="stylesheet"[^>]*\shref="(\/assets\/[\w.-]+\.css)"/g),
+        (m) => m[1],
+      );
+      const vao = [js, ...css].join(' ');
       writeFileSync(
         join(outDir, 'phien-ban.json'),
         JSON.stringify({ giao_dien: vao, android: banPhatHanhAndroid() }) + '\n',
