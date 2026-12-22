@@ -108,6 +108,16 @@ phat_hanh() {
   GH_TOKEN="$(gh auth token --user tsumind-tsudev)" gh release upload "$the" -R "$REPO" --clobber \
     "$RA/qlld.apk" "$RA/qlld.apk.sha256"
   echo "Xong: $the đã có qlld.apk ($(du -h "$RA/qlld.apk" | cut -f1)). Vân tay chứng thư SHA-256: $van_tay"
+
+  # Bắt buộc cập nhật (ADR-0010): ghi bản APK mới nhất cho /phien-ban.json. Commit tệp này (qua PR) SAU khi Release đã công
+  # khai: gộp + triển khai xong thì mọi máy cài bản cũ hơn bị yêu cầu cài bản này.
+  local ma
+  ma="$(sed -n 's/^ *versionCode \([0-9]*\).*/\1/p' "$RA/src/apps/android/android/app/build.gradle")"
+  [ -n "$ma" ] || loi "không đọc được versionCode."
+  printf '{\n  "ma": %s,\n  "ten": "%s"\n}\n' "$ma" "${the#v}" > "$GOC/apps/android/ban-phat-hanh.json"
+  echo "Đã ghi apps/android/ban-phat-hanh.json (mã $ma)."
+  echo "CHÚ Ý: KHÔNG build/triển khai web từ cây này trước khi công khai Release $the (người dùng sẽ bị dẫn tới liên kết 404)."
+  echo "Thứ tự: công khai Release ⇒ commit tệp này qua PR ⇒ gộp, triển khai."
 }
 
 case "${1:-}" in

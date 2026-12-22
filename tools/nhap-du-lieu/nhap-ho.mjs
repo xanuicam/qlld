@@ -5,6 +5,8 @@
 //   set -a; . ~/.config/tsumind/qlld-supabase.env; set +a
 //   node tools/nhap-du-lieu/nhap-ho.mjs <thư mục nguồn> [--ky 2026] --ghi      # ghi một giao dịch + nhật ký
 //
+// Sau khi nhập: chạy tools/nhap-du-lieu/chuan-hoa-ho.mjs --ghi để dựng địa chỉ chuẩn, họ tên viết hoa chữ đầu (Phase 12).
+//
 // Ghi bằng vai trò qlld_app (DATABASE_URL), TLS kiểm chứng bằng CA gốc Supabase trong repo. Từ chối nếu kỳ đã có hộ
 // mang ấp cũ (chống nhập hai lần).
 import { readdirSync, readFileSync, statSync } from 'node:fs';

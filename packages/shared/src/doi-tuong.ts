@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { hopLe, MA_NHOM_NGHE, type LoaiDanhMuc } from './danh-muc';
+import { chuanHoaHoTen } from './ho-ten';
 
 export const TRANG_THAI_LD = ['co_viec_lam', 'that_nghiep', 'khong_hdkt'] as const;
 export type TrangThaiLd = (typeof TRANG_THAI_LD)[number];
@@ -93,7 +94,7 @@ function laNgayCoThat(s: string): boolean {
 }
 
 const doiTuongGoc = z.object({
-  ho_ten: z.string().trim().min(1).max(120),
+  ho_ten: z.string().trim().min(1).max(120).transform(chuanHoaHoTen),
   gioi_tinh: z.enum(['nam', 'nu']).nullable(),
   ngay_sinh: z
     .string()

@@ -42,3 +42,13 @@
 - 21/12/2026 (chiều): 👤 đã chạy migration 0009 (kiểm đạt). Rà độc lập PR #64 xong, đã sửa; thêm migration 0010 (👤 chạy `~/qlld-migration-0010.sql`, không gấp). Chủ dự án giao Phase 11 (tối giản/bỏ GPS cho lãnh đạo, bỏ liên kết + tối giản trang tải APK) - làm ở phiên mới.
 - 21/12/2026 (chiều): PR #64 gộp + triển khai; agent nhập 4.687 hộ (16.316 khẩu theo sổ) lên production bằng `tools/nhap-du-lieu/nhap-ho.mjs --ghi`, đối chiếu từng ấp cũ khớp nguồn; 461 hộ ấp bị tách tạm ở cấp xã. Phase 10 còn 👤: chạy `~/qlld-migration-0010.sql`, gửi bảng tổ Vồ Bà/Rau Tần/Tân An. Bước tiếp: phiên mới làm Phase 11 (GPS, trang tải APK). Dọn build: ~0.02 GB.
 - 21/12/2026 (tối): migration 0010 đã kiểm trên CSDL thật (chỉ mục + trigger mới). Phase 11 (PR #66, đã gộp + triển khai `baa3408`): bỏ hẳn kiểm GPS (ADR-0009 thay ADR-0005; lý do chính: máy bàn cắm dây sai số > 1 km, GPS giả lập được), bỏ quyền vị trí APK, trang chủ hết liên kết tải APK, `/tai-ung-dung` chỉ còn logo, nút tải, cách cài. Rà độc lập Opus: không lỗi chặn, đã sửa hết. Sửa kịch bản `trinh-duyet-dien-thoai.mjs` (kẹt từ Phase 10 vì ô Ấp cũ). Còn 👤: (1) thử đăng nhập thật tài khoản lãnh đạo + nhập liệu không bật GPS, xuất Excel trên APK cũ; (2) xoá secret `RANH_GIOI` khỏi Worker (auto mode chặn agent; Worker đã không đọc nữa nên để lại cũng vô hại); (3) APK mới không quyền vị trí: phát hành cùng bản kế.
+- 21/12/2026 (tối): Phase 12 ĐANG LÀM (PR #68): Giới thiệu bỏ "Cách dùng dữ liệu"; bắt buộc cập nhật (ADR-0010, `/phien-ban.json` +
+  `apps/android/ban-phat-hanh.json`); địa chỉ thường trú do máy chủ dựng "Tổ N, ấp X, xã Núi Cấm, tỉnh An Giang" (ấp cũ nếu có - số
+  tổ là tổ ấp cũ, theo ví dụ chủ dự án "Tổ 1, ấp Vồ Bà"); họ tên viết hoa chữ đầu; lọc "Họ tên cần xem lại" (9 hộ có "-", số, dấu
+  chấm trong tên chủ hộ). Sau khi gộp + triển khai: chạy `tools/nhap-du-lieu/chuan-hoa-ho.mjs --ghi` (chạy thử: 4.690 hộ). Bản APK kế
+  (không quyền vị trí): phát hành bằng `phat-hanh-apk.sh`, công khai Release, rồi commit `apps/android/ban-phat-hanh.json` ⇒ máy cũ
+  bị yêu cầu cập nhật. Cổng 55432 trên máy đang có một cụm Postgres khác (không phải của phiên này); thử cục bộ dùng 55433.
+- 22/12/2026: máy cài lại Windows sau sự cố SSD 21/12. Đối chiếu: nhánh `cuu/20261222-wip-qlld` (bản chụp máy cũ) nằm trọn trong
+  `phase-12-cap-nhat-dia-chi` @4fde917 (PR #68, CI 4/4 xanh) - không mất việc. WSL mới thiếu Node: cài Node chính thức vào
+  `~/.local/opt` (kiểm sha256); một phiên khác cùng lúc trỏ `~/.local/bin/node` sang v22 (repo cần >= 22, CI dùng 24: chạy được).
+  Playwright để thử cục bộ cài ở thư mục tạm của phiên. Rà độc lập lượt 2: không lỗi chặn, đã sửa các mục nên sửa (xem PLAN Phase 12).

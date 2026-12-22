@@ -28,6 +28,7 @@ import {
 import { HopThoai, xacNhan } from './giao-dien/hop-thoai';
 import { ManThem } from './them/ManThem';
 import { ManGioiThieu } from './them/ManGioiThieu';
+import { HopThoaiCapNhat } from './giao-dien/HopThoaiCapNhat';
 
 const TEN_MAN: Record<LoaiMan, string> = {
   'trang-chu': 'QL lao động',
@@ -249,6 +250,7 @@ export function App() {
   return (
     <>
       <HopThoai />
+      <HopThoaiCapNhat />
       <header className={dt ? 'thanh-tren gon' : 'thanh-tren'}>
         {dt ? (
           <>

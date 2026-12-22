@@ -5,6 +5,7 @@ import { ghiCoXepHang, hangDoi } from '../offline/dong-bo';
 import { usePhimTatFormHo } from '../phim-tat';
 import { ThanhVienHo } from '../doi-tuong/ThanhVienHo';
 import { useDienThoai } from '../giao-dien/che-do';
+import { useBieuMauBan } from '../giao-dien/bieu-mau-ban';
 import type { DongHo } from './DanhSachHo';
 import type { MucDiaBan } from './loc';
 import { apMoiCoThe, boChuAp, duocTamCapXa, nhomTheoXaCu, timApCu, useApCu } from './ap-cu';
@@ -52,6 +53,15 @@ export function FormHo(props: {
   const dmAp = useApCu();
   const [id, setId] = useState(props.id);
   const [f, setF] = useState<TruongForm>(trong(props.diaBanGoc));
+  // Có chữ chưa lưu: hộp thoại bắt buộc cập nhật chờ (ADR-0010). soSua đếm lần sửa để lượt lưu xong không xoá cờ của
+  // chữ gõ thêm trong lúc đang gửi.
+  const [ban, setBan] = useState(false);
+  const soSua = useRef(0);
+  useBieuMauBan(ban);
+  const daSua = () => {
+    soSua.current += 1;
+    setBan(true);
+  };
   const [thon, setThon] = useState<MucDiaBan[]>([]);
   const [loi, setLoi] = useState('');
   const [tin, setTin] = useState('');
@@ -109,6 +119,7 @@ export function FormHo(props: {
           loai_bien_dong: h.loai_bien_dong ?? '',
         });
         daTaiRef.current = id;
+        setBan(false);
         setDaTai(id);
       })
       .catch((e) => {
@@ -122,6 +133,7 @@ export function FormHo(props: {
   // Sửa nội dung sau khi đã xếp hàng đợi: lần lưu sau thay thế thao tác đang chờ.
   const dat = (k: keyof TruongForm) => (e: { target: { value: string } }) => {
     setF((c) => ({ ...c, [k]: e.target.value }));
+    daSua();
     setDaXep(false);
     setTin(''); // "Đã lưu." không còn đúng khi đang sửa tiếp
   };
@@ -132,6 +144,7 @@ export function FormHo(props: {
     setLoi('');
     setTin('');
     setDangLuu(true);
+    const soSuaLucGui = soSua.current;
     try {
       const chung = {
         ma_ho: f.ma_ho.trim(),
@@ -141,7 +154,6 @@ export function FormHo(props: {
         so_khau_so: soHoacNull(f.so_khau_so),
         loai_ho: f.loai_ho,
         ho_ten_chu_ho: f.ho_ten_chu_ho.trim(),
-        dia_chi: f.dia_chi.trim(),
         loai_bien_dong: f.loai_bien_dong || null,
       };
       const kq = await ghiCoXepHang(
@@ -165,6 +177,7 @@ export function FormHo(props: {
       setTin(''); // bỏ dòng "Đang lưu" của phím tắt
       if (kq.trangThai === 'da_xep') {
         setDaXep(true);
+        if (soSua.current === soSuaLucGui) setBan(false);
         setTin(`Chưa gửi được: đã lưu tạm trên máy, sẽ tự đồng bộ.`);
         return;
       }
@@ -182,13 +195,26 @@ export function FormHo(props: {
         const ma = (kq.phanHoi?.json as { loi?: string } | undefined)?.loi ?? 'loi_khong_ro';
         throw new LoiApi(kq.phanHoi?.status ?? 400, ma);
       }
-      const ph = kq.phanHoi?.json as { id?: string; sua_luc?: string } | undefined;
+      const ph = kq.phanHoi?.json as
+        { id?: string; sua_luc?: string; dia_chi?: string; ho_ten_chu_ho?: string } | undefined;
+      // Máy chủ chuẩn hoá địa chỉ, họ tên: hiện đúng bản đã lưu (họ tên chỉ thay khi chưa gõ thêm trong lúc gửi).
+      if (ph?.dia_chi !== undefined || ph?.ho_ten_chu_ho !== undefined) {
+        setF((cu) => ({
+          ...cu,
+          dia_chi: ph.dia_chi ?? cu.dia_chi,
+          ho_ten_chu_ho:
+            ph.ho_ten_chu_ho !== undefined && cu.ho_ten_chu_ho.trim() === chung.ho_ten_chu_ho
+              ? ph.ho_ten_chu_ho
+              : cu.ho_ten_chu_ho,
+        }));
+      }
       if (ph?.id && !id) {
         setId(ph.id);
         props.daTao(ph.id);
       }
       if (ph?.sua_luc) suaLuc.current = ph.sua_luc;
       setDaXep(false);
+      if (soSua.current === soSuaLucGui) setBan(false);
       setTin('Đã lưu.');
     } catch (e) {
       setLoi(thongBaoLoi(e));
@@ -214,6 +240,7 @@ export function FormHo(props: {
         opCho.current = undefined; // hộ khác, không thay thao tác của hộ trước
         setDaXep(false);
         setF(trong(f.dia_ban));
+        setBan(false);
         setTin('');
         setLoi('');
       } else if (id) setYeuCauThem((n) => n + 1);
@@ -242,10 +269,12 @@ export function FormHo(props: {
     const ds = ma ? apMoiCoThe(dmAp, ma, soHoacNull(to)) : null;
     setF((c) => {
       // Hộ đã có: không đổi ấp mới ở đây (dùng thao tác chuyển hộ).
-      if (id || !ds || ds.includes(c.dia_ban)) return { ...c, ap_cu: ma, to_cu: to };
+      // Địa chỉ dựng lại khi lưu: bỏ bản cũ để ô xem trước không hiện địa chỉ đã sai.
+      if (id || !ds || ds.includes(c.dia_ban)) return { ...c, ap_cu: ma, to_cu: to, dia_chi: '' };
       const dau = thon.find((d) => ds.includes(d.duong_dan))?.duong_dan;
-      return { ...c, ap_cu: ma, to_cu: to, dia_ban: dau ?? c.dia_ban };
+      return { ...c, ap_cu: ma, to_cu: to, dia_ban: dau ?? c.dia_ban, dia_chi: '' };
     });
+    daSua();
     setDaXep(false);
     setTin('');
   };
@@ -375,10 +404,11 @@ export function FormHo(props: {
               required
             />
           </label>
-          <label className="rong">
-            Địa chỉ
-            <input value={f.dia_chi} onChange={dat('dia_chi')} maxLength={300} />
-          </label>
+          {/* Máy chủ tự dựng "Tổ, ấp, xã, tỉnh" từ tổ cũ, ấp cũ, địa bàn (Phase 12): không nhập tay. */}
+          <div className="rong o-chi-xem">
+            <span>Địa chỉ thường trú</span>
+            <output>{f.dia_chi || 'Tự điền theo tổ, ấp khi lưu'}</output>
+          </div>
           <label>
             Loại biến động
             <select value={f.loai_bien_dong} onChange={dat('loai_bien_dong')}>

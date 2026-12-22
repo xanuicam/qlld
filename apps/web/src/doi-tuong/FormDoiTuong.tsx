@@ -9,6 +9,7 @@ import {
 } from '@qlld/shared';
 import { LoiApi, thongBaoLoi } from '../api';
 import { ghiCoXepHang } from '../offline/dong-bo';
+import { useBieuMauBan } from '../giao-dien/bieu-mau-ban';
 import {
   doiTuongTrong,
   hopLeDeGui,
@@ -58,8 +59,13 @@ export function FormDoiTuong(props: {
   const [loi, setLoi] = useState('');
   const [dangLuu, setDangLuu] = useState(false);
   const opCho = useRef<string | undefined>(undefined);
-  const dat = <K extends keyof TruongDoiTuong>(k: K, v: TruongDoiTuong[K]) =>
+  // Có chữ chưa lưu: hộp thoại bắt buộc cập nhật chờ (ADR-0010). Lưu xong biểu mẫu đóng nên cờ tự bỏ.
+  const [ban, setBan] = useState(false);
+  useBieuMauBan(ban);
+  const dat = <K extends keyof TruongDoiTuong>(k: K, v: TruongDoiTuong[K]) => {
     setF((c) => ({ ...c, [k]: v }));
+    setBan(true);
+  };
   const canhBao = kiemTraLoi(sangMayChu(f));
 
   async function luu(e: FormEvent) {

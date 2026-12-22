@@ -179,6 +179,7 @@ export function DanhSachHo(props: {
     Number(loc.da_xoa) +
     Number(!!loc.ap_cu) +
     Number(loc.chua_co_to) +
+    Number(loc.ten_can_xem) +
     Number(loc.chua_xac_dinh);
   const oTim = (
     <label className="rong">
@@ -298,6 +299,14 @@ export function DanhSachHo(props: {
               onChange={(e) => capNhat({ trung_ma: e.target.checked })}
             />
             Trùng lặp mã hộ
+          </label>
+          <label className="hop-kiem">
+            <input
+              type="checkbox"
+              checked={loc.ten_can_xem}
+              onChange={(e) => capNhat({ ten_can_xem: e.target.checked })}
+            />
+            Họ tên cần xem lại
           </label>
           <label className="hop-kiem">
             <input

@@ -1,4 +1,5 @@
 import { cauNoiAndroid } from './android';
+import { coCapNhatBatBuoc } from './cap-nhat';
 import { sauHienTai } from './dieu-huong';
 import { dongHopThoaiDangMo, xacNhan } from './hop-thoai';
 
@@ -6,6 +7,8 @@ import { dongHopThoaiDangMo, xacNhan } from './hop-thoai';
 // Thứ tự: đóng hộp thoại đang mở › lùi một màn › ở Trang chủ thì hỏi trước khi thoát.
 export function ganNutQuayLaiAndroid(): void {
   (window as { qlldQuayLai?: () => boolean }).qlldQuayLai = () => {
+    // Bắt buộc cập nhật: Quay lại không đóng được hộp thoại, cũng không lùi màn phía sau.
+    if (coCapNhatBatBuoc()) return true;
     if (dongHopThoaiDangMo()) return true;
     if (sauHienTai() > 0) {
       history.back();

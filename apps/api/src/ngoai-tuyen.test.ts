@@ -95,11 +95,13 @@ describe('phát hiện xung đột phiên bản', () => {
     expect(
       (
         await goi({ ...hNhap, 'x-co-so-sua-luc': 'khong-phai-ngay' }, 'PUT', `/api/ho/${tao.id}`, {
-          dia_chi: 'x',
+          ho_ten_chu_ho: 'x',
         })
       ).status,
     ).toBe(400);
-    const dung = await goi(hNhap, 'PUT', `/api/ho/${tao.id}`, { dia_chi: 'ghi đè không cơ sở' });
+    const dung = await goi(hNhap, 'PUT', `/api/ho/${tao.id}`, {
+      ho_ten_chu_ho: 'Ghi đè không cơ sở',
+    });
     expect(dung.status).toBe(200);
   });
 

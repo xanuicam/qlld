@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { ghiNhatKy } from './nhat-ky';
 import { kiemPhienBan } from './phien-ban';
+import { diaChiSql } from './dia-chi';
 import type { Db } from '@qlld/db';
 import {
   canQuyen,
@@ -11,6 +12,9 @@ import {
   type HanhDong,
   type NguoiDung,
 } from '@qlld/shared';
+
+// Họ tên bất thường: có chữ số/ký hiệu, hoặc không có chữ cái nào. Liệt kê chữ cái tường minh vì CSDL có thể dùng locale C.
+export const TEN_CAN_XEM = `(ho_ten_chu_ho ~ '[0-9.,;:/\\\\_!?@#*()"]' or ho_ten_chu_ho !~ '[A-Za-zÀ-ỹ]')`;
 
 type Env = { Variables: { nguoi: NguoiDung } };
 
@@ -110,6 +114,7 @@ export function tuyenHo(db: Db) {
       const n = tham.push(mau);
       dieuKien.push(`(ma_ho ilike $${n} escape '\\' or ho_ten_chu_ho ilike $${n} escape '\\')`);
     }
+    if (loc.ten_can_xem) dieuKien.push(TEN_CAN_XEM);
     if (loc.trung_ma) {
       dieuKien.push(
         // Trùng giữa các ấp trong phạm vi (chuẩn bị sáp nhập); mã gốc của các ấp cũ khác nhau không tính là trùng.
@@ -183,18 +188,18 @@ export function tuyenHo(db: Db) {
           await tx.query<HoDong>(
             `insert into qlld.ho(ma_ho,dia_ban,so_so,loai_ho,ho_ten_chu_ho,dia_chi,loai_bien_dong,ky_nam,
                                  ap_cu,to_cu,so_khau_so)
-             values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning *`,
+             values ($1,$2,$3,$4,$5,${diaChiSql('$2::text', '$6::text', '$7::smallint')},$8,$9,$6,$7,$10)
+             returning *`,
             [
               v.ma_ho,
               v.dia_ban,
               v.so_so,
               v.loai_ho,
               v.ho_ten_chu_ho,
-              v.dia_chi,
-              v.loai_bien_dong,
-              v.ky_nam,
               v.ap_cu,
               v.to_cu,
+              v.loai_bien_dong,
+              v.ky_nam,
               v.so_khau_so,
             ],
           )
@@ -209,13 +214,13 @@ export function tuyenHo(db: Db) {
     }
   });
 
-  // Tên cột lấy từ khoá schema (danh sách cố định), giá trị luôn qua tham số.
+  // Tên cột lấy từ khoá schema (danh sách cố định), giá trị luôn qua tham số. Không có dia_chi: máy chủ tự dựng (dia-chi.ts),
+  // bản giao diện cũ còn gửi thì bỏ qua.
   const COT_SUA = [
     'ma_ho',
     'so_so',
     'loai_ho',
     'ho_ten_chu_ho',
-    'dia_chi',
     'loai_bien_dong',
     'ap_cu',
     'to_cu',
@@ -248,9 +253,15 @@ export function tuyenHo(db: Db) {
           return c.json({ loi: 'ap_cu_khong_khop' }, 422);
         }
         const set = thayDoi.map(([k], i) => `${k} = $${i + 2}`).join(', ');
+        // SET đọc giá trị cũ của cột, nên địa chỉ dựng từ tham số mới nếu ấp cũ/tổ vừa đổi.
+        const moi = (cot: string, kieu: string) => {
+          const i = thayDoi.findIndex(([k]) => k === cot);
+          return i >= 0 ? `$${i + 2}::${kieu}` : `ho.${cot}`;
+        };
+        const diaChi = diaChiSql('ho.dia_ban', moi('ap_cu', 'text'), moi('to_cu', 'smallint'));
         const sau = (
           await tx.query<HoDong>(
-            `update qlld.ho set ${set}, sua_luc = now() where id = $1 returning *`,
+            `update qlld.ho set ${set}, dia_chi = ${diaChi}, sua_luc = now() where id = $1 returning *`,
             [id.data, ...thayDoi.map(([, val]) => val)],
           )
         )[0]!;

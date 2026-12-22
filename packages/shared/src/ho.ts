@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LOAI_BIEN_DONG } from './danh-muc';
+import { chuanHoaHoTen } from './ho-ten';
 import { phanTichDiaBan } from './quyen';
 
 // Ấp mới; riêng hộ của ấp cũ bị tách mà chưa biết về ấp nào thì tạm ở cấp xã (ADR-0008, máy chủ kiểm tiếp).
@@ -21,7 +22,7 @@ const hoGoc = z.object({
   so_khau_so: z.number().int().min(0).max(99).nullable(),
   so_so: z.number().int().min(1).max(30).nullable(),
   loai_ho: z.enum(['HK', 'KT3']),
-  ho_ten_chu_ho: z.string().trim().min(1).max(120),
+  ho_ten_chu_ho: z.string().trim().min(1).max(120).transform(chuanHoaHoTen),
   dia_chi: z.string().trim().max(300),
   loai_bien_dong: z.enum(LOAI_BIEN_DONG).nullable(),
   ky_nam: z.number().int().min(2000).max(2100),
@@ -60,6 +61,11 @@ export const hoLocSchema = z.object({
   ap_cu: z.string().regex(MA_AP_CU).optional(),
   to_cu: z.coerce.number().int().min(1).max(99).optional(),
   chua_co_to: z
+    .enum(['0', '1'])
+    .optional()
+    .transform((v) => v === '1'),
+  // Họ tên chủ hộ có chữ số/ký hiệu hoặc không có chữ cái (dữ liệu cũ nhập sai, vd. "-"): cần đối chiếu sổ.
+  ten_can_xem: z
     .enum(['0', '1'])
     .optional()
     .transform((v) => v === '1'),

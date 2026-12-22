@@ -4,7 +4,12 @@ Phiên bản theo khuôn `YY.M.DDNN` (bộ quy ước TsuMIND, `VERSIONING.md` m
 
 ## Chưa phát hành
 
-- Trang `qlld.xanuicam.vn/tai-ung-dung` để tải và cài ứng dụng Android (tệp `.apk`), có liên kết từ trang chủ.
+- Có phiên bản mới thì hiện hộp thoại bắt buộc cập nhật: giao diện tải lại ngay, ứng dụng Android cũ được hướng dẫn tải bản mới.
+- Địa chỉ thường trú của hộ hiển thị thống nhất "Tổ, ấp, xã Núi Cấm, tỉnh An Giang", tự dựng từ tổ, ấp; không nhập tay.
+- Họ tên chủ hộ, thành viên viết hoa chữ đầu mỗi từ; danh sách hộ có bộ lọc "Họ tên cần xem lại".
+- Màn Giới thiệu chỉ còn thông tin hệ thống, phiên bản và đơn vị vận hành.
+- Bỏ kiểm vị trí GPS; trang tải ứng dụng gọn lại, không còn liên kết từ trang chủ.
+- Trang `qlld.xanuicam.vn/tai-ung-dung` để tải và cài ứng dụng Android (tệp `.apk`).
 
 ## 26.12.1601 - 16/12/2026
 
