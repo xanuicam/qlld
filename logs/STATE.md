@@ -57,3 +57,7 @@
   ISS-20261222-1655-abd2); `engines` Node >= 22.12. Còn của Phase 12: `node tools/nhap-du-lieu/chuan-hoa-ho.mjs --ghi` trên production
   (chạy thử 22/12: 4.687 hộ, 0 thiếu danh mục) - auto mode chặn lệnh ghi, chờ 👤 cho phép; xong thì chạy thử lại phải ra 0 hộ cần đổi,
   rồi kiểm vài hộ trên site thật. Bản APK kế (không quyền vị trí) vẫn chờ phát hành.
+- 22/12/2026 (17:40): **Phase 12 XONG.** Chủ dự án cho phép ⇒ `chuan-hoa-ho.mjs --ghi` trên production: 4.687 hộ chuẩn hoá (một giao
+  dịch, 4.687 dòng nhật ký `chuan_hoa`), chạy thử lại 0; 4.687/4.687 địa chỉ đúng mẫu, 0 họ tên viết hoa toàn bộ. Dọn build: ~0.46 GB
+  (`node_modules`, `apps/api/dist`; tạo lại bằng `npm ci`). Bước tiếp: bản APK kế (không quyền vị trí) qua `phat-hanh-apk.sh` rồi commit
+  `apps/android/ban-phat-hanh.json` (ADR-0010); còn các mục 👤 của Phase 3, 5, 6, 8-11.
