@@ -17,3 +17,7 @@ npm run dev:web   # giao diện
 ```
 
 Bật hook cục bộ: `git config core.hooksPath .githooks`.
+
+## Giấy phép
+
+Phần mềm độc quyền. Copyright (c) 2026 Nguyễn Trang Tình Sử (TsuMIND). Bảo lưu mọi quyền - xem [LICENSE](LICENSE).
