@@ -68,3 +68,6 @@
   `phat-hanh-apk.sh` phải chạy với Node 24 (`PATH=~/.local/opt/node-v24.24.0-linux-x64/bin:$PATH`; `~/.local/bin/node` đang là v22 do
   phiên khác đặt) và `ANDROID_HOME=~/Android/Sdk`. PR `ban-phat-hanh.json` 26122201 bật bắt buộc cập nhật cho APK cũ. Còn: cài thử APK
   đã ký trên máy thật (gỡ bản debug trước), các mục 👤 Phase 3, 5, 6, 8-11.
+- 22/12/2026 (19:45): APK đã ký 26.12.2201 đã cài và thử trên M32 thật (chi tiết `docs/KIEM-THU.md`): hộp thoại bắt buộc cập nhật trên
+  bản cũ đạt, bản mới chạy đúng, xuất Excel đạt. `adb.exe` ở `/mnt/c/Users/tsumind/AppData/Local/Android/platform-tools/`. Phase 9
+  còn: 👤 thử gỡ hẳn quyền + khoá tài khoản thử, 👤 sao lưu mã hoá khoá ký, ⏰ Google Play.
