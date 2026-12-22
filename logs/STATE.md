@@ -52,4 +52,3 @@
   `phase-12-cap-nhat-dia-chi` @4fde917 (PR #68, CI 4/4 xanh) - không mất việc. WSL mới thiếu Node: cài Node chính thức vào
   `~/.local/opt` (kiểm sha256); một phiên khác cùng lúc trỏ `~/.local/bin/node` sang v22 (repo cần >= 22, CI dùng 24: chạy được).
   Playwright để thử cục bộ cài ở thư mục tạm của phiên. Rà độc lập lượt 2: không lỗi chặn, đã sửa các mục nên sửa (xem PLAN Phase 12).
-
