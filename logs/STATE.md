@@ -52,3 +52,8 @@
   `phase-12-cap-nhat-dia-chi` @4fde917 (PR #68, CI 4/4 xanh) - không mất việc. WSL mới thiếu Node: cài Node chính thức vào
   `~/.local/opt` (kiểm sha256); một phiên khác cùng lúc trỏ `~/.local/bin/node` sang v22 (repo cần >= 22, CI dùng 24: chạy được).
   Playwright để thử cục bộ cài ở thư mục tạm của phiên. Rà độc lập lượt 2: không lỗi chặn, đã sửa các mục nên sửa (xem PLAN Phase 12).
+- 22/12/2026 (17:05): PR #68 (Phase 12) ĐÃ GỘP (`cc5f7ff`, làn C, rà độc lập Opus 3 lượt) và TRIỂN KHAI; site thật đúng bản kê. Cổng
+  `npm audit` đỏ do cảnh báo mới `plist` < 5.0.1 (GHSA-rwwr-mcmf-whxp) qua `@capacitor/cli` ⇒ `overrides` plist ^5.0.1 (AKB
+  ISS-20261222-1655-abd2); `engines` Node >= 22.12. Còn của Phase 12: `node tools/nhap-du-lieu/chuan-hoa-ho.mjs --ghi` trên production
+  (chạy thử 22/12: 4.687 hộ, 0 thiếu danh mục) - auto mode chặn lệnh ghi, chờ 👤 cho phép; xong thì chạy thử lại phải ra 0 hộ cần đổi,
+  rồi kiểm vài hộ trên site thật. Bản APK kế (không quyền vị trí) vẫn chờ phát hành.
