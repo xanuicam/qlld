@@ -196,7 +196,7 @@ Chủ dự án giao 21/12/2026 (làm ở phiên mới).
 Tiêu chí nghiệm thu: lãnh đạo xem/giám sát toàn xã không bị hỏi GPS; quy tắc GPS (nếu còn) chỉ áp cho thao tác ghi và chỉ một câu
 thông báo; trang chủ không còn liên kết tải APK; `/tai-ung-dung` chỉ còn nút tải + cách cài.
 
-## Phase 12 - Giới thiệu gọn, bắt buộc cập nhật, chuẩn hoá địa chỉ + họ tên [ ]
+## Phase 12 - Giới thiệu gọn, bắt buộc cập nhật, chuẩn hoá địa chỉ + họ tên [x]
 
 Chủ dự án giao 21/12/2026.
 
@@ -210,10 +210,11 @@ Chủ dự án giao 21/12/2026.
       tỉnh; bỏ ô nhập tự do (biểu mẫu chỉ hiện xem trước); chuyển hộ, nhập dữ liệu cũng dựng lại; test
 - [x] Họ tên chuẩn hoá chữ hoa đầu từ ("NGUYỄN VĂN A" ⇒ "Nguyễn Văn A") khi lưu hộ, thành viên; Kiểm tra lỗi báo họ tên chủ hộ có
       chữ số/ký hiệu
-- [ ] Công cụ `tools/nhap-du-lieu/chuan-hoa-ho.mjs` (đã viết; chạy thử trên production 21/12/2026 sau rà độc lập - chỉ hộ chưa xoá, kỳ đang mở, có khoá bảng, gồm họ tên thành viên: 4.687 hộ, họ tên 4.687, địa chỉ 4.687,
-      0 hộ thiếu danh mục; 22/12/2026 chạy thử lại từ máy mới: cùng số; còn `--ghi` - lệnh ghi production bị auto mode chặn, chờ chủ
-      dự án cho phép) (chạy thử mặc định, `--ghi` một giao dịch + nhật ký) và chạy trên production,
-      đối chiếu số đếm
+- [x] Công cụ `tools/nhap-du-lieu/chuan-hoa-ho.mjs` (đã viết; chạy thử trên production 21/12/2026 sau rà độc lập - chỉ hộ chưa xoá, kỳ đang mở, có khoá bảng, gồm họ tên thành viên: 4.687 hộ, họ tên 4.687, địa chỉ 4.687,
+      0 hộ thiếu danh mục) (chạy thử mặc định, `--ghi` một giao dịch + nhật ký) và chạy trên production, đối chiếu số đếm -
+      22/12/2026 (chủ dự án cho phép): `--ghi` chuẩn hoá 4.687/4.687 hộ (họ tên 4.687, địa chỉ 4.687, 4.687 dòng nhật ký
+      `chuan_hoa`); chạy thử lại 0 hộ cần đổi; đếm trên CSDL: 4.687/4.687 địa chỉ đúng mẫu "(Tổ N, )ấp X, xã Núi Cấm, tỉnh An
+      Giang" (1.941 hộ có tổ), 0 họ tên chủ hộ còn viết hoa toàn bộ
 - [x] Lint, test, build, rà độc lập; triển khai; kiểm trên site thật - 22/12/2026: PR #68 gộp (`cc5f7ff`), Triển khai đạt; site thật
       `/phien-ban.json` `no-store`, `giao_dien` trùng tệp JS + CSS vào của `/`, `/api/suc-khoe` 200, `/api/toi` 401
       21/12/2026: lint, typecheck, 226 test (PGlite + Postgres 18 thật), build; 3 kịch bản trình duyệt đạt (24/24, 7/7, 35/35 - lượt
