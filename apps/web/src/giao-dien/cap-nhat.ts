@@ -1,12 +1,19 @@
 import { cauNoiAndroid } from './android';
 
 // Bắt buộc cập nhật (ADR-0010). Bản kê /phien-ban.json sinh lúc build (vite.config.ts), không cache:
-//   giao_dien: mã bản dựng của giao diện đang chạy trên máy chủ;
+//   giao_dien: mã bản dựng của giao diện đang chạy trên máy chủ = đường dẫn tệp JS vào (/assets/index-<băm>.js). Băm theo
+//              nội dung nên commit chỉ sửa API/tài liệu không bắt ai tải lại;
 //   android:   bản APK mới nhất ĐÃ phát hành (apps/android/ban-phat-hanh.json, do tools/android/phat-hanh-apk.sh ghi).
 // Trang đang mở có mã bản dựng khác ⇒ phải tải lại; vỏ APK cũ hơn bản đã phát hành ⇒ phải cài bản mới.
 
-declare const __MA_BAN_DUNG__: string | undefined;
-export const MA_BAN_DUNG = typeof __MA_BAN_DUNG__ === 'string' ? __MA_BAN_DUNG__ : 'dev';
+// Tệp JS vào của trang đang chạy. Chạy dev (/src/main.tsx) hoặc không thấy thẻ script: 'dev', không bao giờ bắt tải lại.
+export function maTuScript(src: string | null | undefined): string {
+  return src && /^\/assets\/[\w.-]+\.js$/.test(src) ? src : 'dev';
+}
+export const MA_BAN_DUNG =
+  typeof document === 'undefined'
+    ? 'dev'
+    : maTuScript(document.querySelector('script[type="module"][src]')?.getAttribute('src'));
 
 // Theo thẻ của bản trong bản kê, không dùng releases/latest: Release sau không kèm APK thì latest trả 404.
 export const lienKetApk = (ten: string): string =>

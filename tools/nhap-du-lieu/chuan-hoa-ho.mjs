@@ -1,6 +1,7 @@
 // Chuẩn hoá hộ đã có trên CSDL (Phase 12): địa chỉ thường trú dựng lại "Tổ N, ấp X, xã Y, tỉnh Z" (cùng câu SQL với API,
 // apps/api/src/dia-chi.ts) và họ tên chủ hộ, thành viên viết hoa chữ đầu (packages/shared/src/ho-ten.ts). Mặc định CHẠY THỬ: chỉ in số đếm,
-// không in họ tên/địa chỉ. Chạy lại được: lượt sau không còn gì để đổi.
+// không in họ tên/địa chỉ. Chạy lại được: lượt sau không còn gì để đổi. Chạy lại sau khi đổi tên địa bàn/ấp cũ trong danh mục.
+// Lượt chạy (kể cả chạy thử) khoá ghi bảng hộ + thành viên tới khi xong: chạy ngoài giờ làm việc.
 //
 //   set -a; . ~/.config/tsumind/qlld-supabase.env; set +a
 //   node tools/nhap-du-lieu/chuan-hoa-ho.mjs            # chạy thử

@@ -40,9 +40,14 @@ function serviceWorker(): Plugin {
       for (const u of tep.slice().sort()) bam.update(u).update(readFileSync(join(outDir, u)));
       const mau = readFileSync(join(import.meta.dirname, 'sw', 'sw.template.js'), 'utf8');
       // Bản kê bắt buộc cập nhật (ADR-0010): mã bản dựng của giao diện + APK mới nhất đã phát hành.
+      // giao_dien = tệp JS vào trong index.html: tên có băm nội dung, nên chỉ đổi khi giao diện thật sự đổi.
+      const vao = /<script type="module"[^>]*\ssrc="(\/assets\/[\w.-]+\.js)"/.exec(
+        readFileSync(join(outDir, 'index.html'), 'utf8'),
+      )?.[1];
+      if (!vao) throw new Error('không thấy tệp JS vào trong out/index.html');
       writeFileSync(
         join(outDir, 'phien-ban.json'),
-        JSON.stringify({ giao_dien: MA_BAN_DUNG, android: banPhatHanhAndroid() }) + '\n',
+        JSON.stringify({ giao_dien: vao, android: banPhatHanhAndroid() }) + '\n',
       );
       writeFileSync(
         join(outDir, 'sw.js'),
@@ -58,35 +63,47 @@ function serviceWorker(): Plugin {
 // bằng android.minWebViewVersion trong apps/android/capacitor.config.json. Đổi đích thì đổi cả hai.
 const DICH_BUILD = ['chrome111', 'edge111', 'firefox114', 'safari16.4', 'ios16.4'];
 
-// Phiên bản giao diện hiện ở màn Giới thiệu: số phiên bản gói + mã commit khi build trên CI.
+// Phiên bản giao diện hiện ở màn Giới thiệu: số phiên bản gói (màn đó ghép thêm băm của tệp JS vào). Không nhúng mã commit:
+// gói JS sẽ đổi băm sau mọi commit, mất cache `immutable` và bắt mọi người tải lại dù giao diện không đổi (ADR-0010).
 const goi = JSON.parse(readFileSync(join(import.meta.dirname, 'package.json'), 'utf8')) as {
   version: string;
 };
-const PHIEN_BAN_GIAO_DIEN = [goi.version, process.env.GITHUB_SHA?.slice(0, 7)]
-  .filter(Boolean)
-  .join(' · ');
-
-// Mã bản dựng: commit trên CI; build cục bộ dùng dấu thời gian (mỗi lần build là một bản). Trang đang mở so mã của mình với
-// /phien-ban.json để biết đã có bản mới.
-const MA_BAN_DUNG = process.env.GITHUB_SHA?.slice(0, 12) ?? `cuc-bo-${Date.now().toString(36)}`;
+const PHIEN_BAN_GIAO_DIEN = goi.version;
 
 // APK mới nhất ĐÃ có trên trang phát hành: tools/android/phat-hanh-apk.sh ghi tệp này sau khi tải APK lên (không đọc
 // build.gradle: số phiên bản ở đó đổi trước khi APK có trên trang phát hành, người dùng sẽ bị bắt tải bản chưa có).
+// Rào chắn: bản kê sai thì máy đã cài bản mới vẫn bị chặn mãi (mã quá lớn) hoặc nút tải trỏ tới 404 (tên sai) ⇒ dừng build.
 function banPhatHanhAndroid(): { ma: number; ten: string } {
   const b = JSON.parse(
     readFileSync(join(import.meta.dirname, '..', 'android', 'ban-phat-hanh.json'), 'utf8'),
   ) as { ma: unknown; ten: unknown };
-  if (!Number.isInteger(b.ma) || typeof b.ten !== 'string') {
-    throw new Error('apps/android/ban-phat-hanh.json sai định dạng');
+  const m = typeof b.ten === 'string' ? /^(\d{2})\.(\d{1,2})\.(\d{4})$/.exec(b.ten) : null;
+  if (!Number.isInteger(b.ma) || !m) {
+    throw new Error(
+      'apps/android/ban-phat-hanh.json sai định dạng (cần "ma": số, "ten": "YY.M.DDNN")',
+    );
   }
-  return { ma: b.ma as number, ten: b.ten };
+  // versionCode = YY MM DDNN (26.12.1601 ⇒ 26121601), như tools/android/phat-hanh-apk.sh.
+  const maTuTen = Number(m[1]) * 1_000_000 + Number(m[2]) * 10_000 + Number(m[3]);
+  if (b.ma !== maTuTen)
+    throw new Error(`ban-phat-hanh.json: mã ${String(b.ma)} không khớp tên ${b.ten}`);
+  const gradle = readFileSync(
+    join(import.meta.dirname, '..', 'android', 'android', 'app', 'build.gradle'),
+    'utf8',
+  );
+  const maGradle = Number(/^\s*versionCode\s+(\d+)/m.exec(gradle)?.[1]);
+  if (!(maGradle >= maTuTen)) {
+    throw new Error(
+      `ban-phat-hanh.json: mã ${maTuTen} lớn hơn versionCode ${maGradle} của build.gradle`,
+    );
+  }
+  return { ma: maTuTen, ten: b.ten as string };
 }
 
 export default defineConfig({
   plugins: [react(), serviceWorker()],
   define: {
     __PHIEN_BAN_GIAO_DIEN__: JSON.stringify(PHIEN_BAN_GIAO_DIEN),
-    __MA_BAN_DUNG__: JSON.stringify(MA_BAN_DUNG),
   },
   build: { outDir: 'out', target: DICH_BUILD },
 });

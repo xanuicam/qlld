@@ -115,7 +115,9 @@ phat_hanh() {
   ma="$(sed -n 's/^ *versionCode \([0-9]*\).*/\1/p' "$RA/src/apps/android/android/app/build.gradle")"
   [ -n "$ma" ] || loi "không đọc được versionCode."
   printf '{\n  "ma": %s,\n  "ten": "%s"\n}\n' "$ma" "${the#v}" > "$GOC/apps/android/ban-phat-hanh.json"
-  echo "Đã ghi apps/android/ban-phat-hanh.json (mã $ma): công khai Release rồi commit tệp này qua PR."
+  echo "Đã ghi apps/android/ban-phat-hanh.json (mã $ma)."
+  echo "CHÚ Ý: KHÔNG build/triển khai web từ cây này trước khi công khai Release $the (người dùng sẽ bị dẫn tới liên kết 404)."
+  echo "Thứ tự: công khai Release ⇒ commit tệp này qua PR ⇒ gộp, triển khai."
 }
 
 case "${1:-}" in

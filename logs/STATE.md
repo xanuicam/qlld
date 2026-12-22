@@ -48,3 +48,8 @@
   chấm trong tên chủ hộ). Sau khi gộp + triển khai: chạy `tools/nhap-du-lieu/chuan-hoa-ho.mjs --ghi` (chạy thử: 4.690 hộ). Bản APK kế
   (không quyền vị trí): phát hành bằng `phat-hanh-apk.sh`, công khai Release, rồi commit `apps/android/ban-phat-hanh.json` ⇒ máy cũ
   bị yêu cầu cập nhật. Cổng 55432 trên máy đang có một cụm Postgres khác (không phải của phiên này); thử cục bộ dùng 55433.
+- 22/12/2026: máy cài lại Windows sau sự cố SSD 21/12. Đối chiếu: nhánh `cuu/20261222-wip-qlld` (bản chụp máy cũ) nằm trọn trong
+  `phase-12-cap-nhat-dia-chi` @4fde917 (PR #68, CI 4/4 xanh) - không mất việc. WSL mới thiếu Node: cài Node chính thức vào
+  `~/.local/opt` (kiểm sha256); một phiên khác cùng lúc trỏ `~/.local/bin/node` sang v22 (repo cần >= 22, CI dùng 24: chạy được).
+  Playwright để thử cục bộ cài ở thư mục tạm của phiên. Rà độc lập lượt 2: không lỗi chặn, đã sửa các mục nên sửa (xem PLAN Phase 12).
+

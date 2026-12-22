@@ -4,7 +4,8 @@
 // "Ấp/Xã/Tỉnh": bỏ rồi gắn lại tiền tố viết thường theo cấp.
 // Tệp này không import gì: công cụ Node (tools/nhap-du-lieu) import thẳng tệp .ts này để dùng chung đúng một câu SQL.
 
-const boTienTo = (cot: string) => `regexp_replace(${cot}, '^\\s*(Ấp|ấp|Xã|xã|Tỉnh|tỉnh)\\s+', '')`;
+const boTienTo = (cot: string) =>
+  `regexp_replace(${cot}, '^\\s*(Ấp|ấp|ẤP|Xã|xã|XÃ|Tỉnh|tỉnh|TỈNH)\\s+', '')`;
 
 // Biểu thức SQL trả địa chỉ ('' nếu thiếu danh mục). Tham số là biểu thức SQL (tên cột hoặc $n có ép kiểu).
 export function diaChiSql(diaBan: string, apCu: string, toCu: string): string {
@@ -24,6 +25,7 @@ export function diaChiSql(diaBan: string, apCu: string, toCu: string): string {
   ), '')`;
 }
 
+// Đổi tên địa bàn/ấp cũ trong danh mục KHÔNG tự dựng lại ho.dia_chi: chạy lại tools/nhap-du-lieu/chuan-hoa-ho.mjs --ghi.
 // Dựng lại địa chỉ của những hộ thoả điều kiện `dieuKien` (dùng bí danh h), chỉ ghi dòng thật sự đổi. Không đổi sua_luc:
 // địa chỉ là cột suy ra, thao tác đang chờ trên máy khác không nên vì nó mà gặp xung đột.
 export function capNhatDiaChiSql(dieuKien: string): string {

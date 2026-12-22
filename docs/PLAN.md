@@ -201,7 +201,7 @@ thông báo; trang chủ không còn liên kết tải APK; `/tai-ung-dung` ch�
 Chủ dự án giao 21/12/2026.
 
 - [x] Màn Giới thiệu chỉ còn khối "Hệ thống quản lý lao động xã Núi Cấm" (Ứng dụng Android, Giao diện, Đơn vị vận hành); bỏ mục
-      "Cách dùng dữ liệu"; cập nhật `docs/BVDLCN.md` chỗ nhắc màn này
+      "Cách dùng dữ liệu" (`docs/BVDLCN.md` không nhắc màn này; thông báo cho người dân vẫn ở mục 7 để niêm yết)
 - [x] Bắt buộc cập nhật (ADR-0010): bản kê `/phien-ban.json` (không cache) sinh lúc build; giao diện web cũ hơn bản đang chạy ⇒
       hộp thoại bắt buộc "Cập nhật ngay" (tải lại); APK cũ hơn bản đã phát hành (`apps/android/ban-phat-hanh.json`, do
       `tools/android/phat-hanh-apk.sh` ghi sau khi tải tệp lên) ⇒ hộp thoại bắt buộc "Tải bản mới"; kiểm lúc mở, lúc quay lại app,
@@ -217,6 +217,12 @@ Chủ dự án giao 21/12/2026.
       21/12/2026: lint, typecheck, 226 test (PGlite + Postgres 18 thật), build; 3 kịch bản trình duyệt đạt (24/24, 7/7, 35/35 - lượt
       đầu 34/35 mục giữ vị trí cuộn, chạy lại 2 lượt đạt: chập chờn đã biết); giả lập bản kê mới: hộp thoại web và APK hiện, Esc
       không đóng
+      22/12/2026 (máy cài lại sau sự cố SSD 21/12): rà độc lập lượt 2 (Opus) trên bản cuối: không lỗi chặn; đã sửa 4 mục nên sửa -
+      hộp thoại chờ khi biểu mẫu hộ/thành viên còn chữ chưa lưu (cả loại APK), bước gỡ app nhắc chờ gửi hết hàng đợi, mã bản dựng
+      = tệp JS vào băm theo nội dung (gói JS bỏ mã commit: commit chỉ sửa API/tài liệu không bắt tải lại), build kiểm
+      `ban-phat-hanh.json` (tên `YY.M.DDNN`, mã khớp tên, <= `versionCode`) - và các mục nhỏ. Lint, typecheck, 229 test, build;
+      3 kịch bản trình duyệt 0 hỏng; thử hộp thoại với bản kê giả 5/5 (không chặn khi còn chữ chưa lưu, Esc không đóng, Cập nhật
+      ngay tải lại hết hộp thoại)
 
 Tiêu chí nghiệm thu: Giới thiệu không còn "Cách dùng dữ liệu"; mở bản cũ sau khi triển khai bản mới thấy hộp thoại bắt buộc; mọi hộ
 trên production có địa chỉ đúng mẫu, họ tên chữ hoa đầu từ.

@@ -9,9 +9,11 @@ import {
   xetCapNhat,
   type CanCapNhat,
 } from './cap-nhat';
+import { coBieuMauBan } from './bieu-mau-ban';
 
 const CHU_KY_KIEM = 15 * 60 * 1000;
-// Bản giao diện mới: chờ người dùng ngừng gõ 2 phút rồi mới chặn, để kịp bấm Lưu (tải lại làm mất chữ chưa lưu).
+// Chờ tới khi không còn biểu mẫu có chữ chưa lưu và người dùng đã ngừng gõ 2 phút rồi mới chặn: tải lại (bản giao diện mới)
+// làm mất chữ chưa lưu; với APK cũ, người dùng cũng cần lưu xong trước khi rời app đi cài bản mới.
 const CHO_NGUNG_GO = 2 * 60 * 1000;
 const KIEM_LAI_SAU = 30 * 1000;
 
@@ -35,7 +37,7 @@ export function HopThoaiCapNhat() {
       if (huy || !bk) return;
       const kq = xetCapNhat(bk, MA_BAN_DUNG, maAndroidHienTai());
       if (!kq) return;
-      if (kq.loai === 'giao_dien' && Date.now() - goLanCuoi < CHO_NGUNG_GO) {
+      if (coBieuMauBan() || Date.now() - goLanCuoi < CHO_NGUNG_GO) {
         window.clearTimeout(hoan);
         hoan = window.setTimeout(() => void kiem(), KIEM_LAI_SAU);
         return;
@@ -84,7 +86,10 @@ export function HopThoaiCapNhat() {
             <ol>
               <li>Bấm "Tải bản mới", chờ tải xong tệp qlld.apk.</li>
               <li>Mở tệp vừa tải, chọn Cài đặt (Cập nhật).</li>
-              <li>Nếu máy báo không cài được: gỡ ứng dụng cũ rồi cài lại.</li>
+              <li>
+                Nếu máy báo không cài được: bật mạng, chờ mục Đồng bộ báo đã gửi hết thao tác, rồi
+                mới gỡ ứng dụng cũ và cài lại (gỡ ứng dụng xoá thao tác chưa gửi).
+              </li>
             </ol>
           </div>
           <div className="nut-hop-thoai">

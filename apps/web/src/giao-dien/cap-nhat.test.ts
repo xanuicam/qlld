@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { laBanKe, lienKetApk, maApk, xetCapNhat } from './cap-nhat';
+import { laBanKe, lienKetApk, maApk, maTuScript, xetCapNhat } from './cap-nhat';
 
 const bk = { giao_dien: 'abc123', android: { ma: 26122101, ten: '26.12.2101' } };
 
@@ -29,6 +29,13 @@ describe('bắt buộc cập nhật (ADR-0010)', () => {
     expect(lienKetApk('26.12.2101')).toBe(
       'https://github.com/xanuicam/qlld/releases/download/v26.12.2101/qlld.apk',
     );
+  });
+
+  it('mã bản dựng là tệp JS vào; bản dev không có mã', () => {
+    expect(maTuScript('/assets/index-B1x_9a.js')).toBe('/assets/index-B1x_9a.js');
+    expect(maTuScript('/src/main.tsx')).toBe('dev');
+    expect(maTuScript(null)).toBe('dev');
+    expect(maTuScript('https://ngoai.example/assets/x.js')).toBe('dev');
   });
 
   it('bản kê sai định dạng bị bỏ qua', () => {
