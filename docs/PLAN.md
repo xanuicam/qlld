@@ -139,6 +139,9 @@ hoàn chỉnh. Vỏ Android tải giao diện từ `qlld.xanuicam.vn`, nên ph�
       `QlldAndroid` còn nguyên tên
 - [x] Khoá ký tạo 21/12/2026 (chủ dự án, `--tao-khoa`); `v26.12.1601` đã có `qlld.apk` + `.sha256` trên Release: tải qua liên kết công khai,
       băm khớp, gói `vn.xanuicam.qlld` 26.12.1601, chứng thư SHA-256 `25e803ca…f55e` (`apps/android/chung-thu-ky.sha256`)
+- [ ] Phát hành `v26.12.2201` (APK không quyền vị trí, ADR-0009; kích hoạt bắt buộc cập nhật ADR-0010): PR phiên bản + CHANGELOG ⇒ gộp,
+      gắn thẻ ⇒ Release nháp ⇒ `phat-hanh-apk.sh v26.12.2201` ⇒ công khai ⇒ PR `apps/android/ban-phat-hanh.json`. 22/12/2026: máy cài
+      lại đã có khoá ký (khôi phục), cài JDK 21 (`~/tools/jdk-21`) + Android SDK (`~/Android/Sdk`, build-tools 37.0.0) có kiểm băm
 - [ ] 👤 Sao lưu mã hoá khoá ký + tệp mật khẩu ra ngoài repo (lệnh mẫu script in khi tạo khoá)
 - [ ] Cài thử APK đã ký trên máy thật (chưa có máy nối adb 21/12/2026). Máy đã cài bản debug phải gỡ trước (khác chữ ký)
 - [ ] ⏰ Google Play: hoãn (ADR-0007), làm khi chủ dự án cần

@@ -61,3 +61,6 @@
   dịch, 4.687 dòng nhật ký `chuan_hoa`), chạy thử lại 0; 4.687/4.687 địa chỉ đúng mẫu, 0 họ tên viết hoa toàn bộ. Dọn build: ~0.46 GB
   (`node_modules`, `apps/api/dist`; tạo lại bằng `npm ci`). Bước tiếp: bản APK kế (không quyền vị trí) qua `phat-hanh-apk.sh` rồi commit
   `apps/android/ban-phat-hanh.json` (ADR-0010); còn các mục 👤 của Phase 3, 5, 6, 8-11.
+- 22/12/2026 (tối): phát hành `26.12.2201` ĐANG LÀM (nhánh `phat-hanh-26.12.2201`): APK không quyền vị trí. Máy mới đã cài JDK 21
+  (`~/tools/jdk-21`, Temurin 21.0.13.1, kiểm sha256) và Android SDK (`~/Android/Sdk`: cmdline-tools kiểm sha1, build-tools 37.0.0,
+  android-37.0, platform-tools); script cần `ANDROID_HOME=~/Android/Sdk`. Khoá ký còn nguyên ở `~/.config/tsumind/khoa-ky/qlld/`.

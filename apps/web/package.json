@@ -1,6 +1,6 @@
 {
   "name": "@qlld/web",
-  "version": "26.12.1601",
+  "version": "26.12.2201",
   "private": true,
   "type": "module",
   "scripts": {
