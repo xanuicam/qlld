@@ -67,7 +67,7 @@ export function ManThem(props: {
     {
       man: { loai: 'gioi-thieu' },
       ten: 'Giới thiệu',
-      mo: 'Phiên bản, đơn vị vận hành, dữ liệu',
+      mo: 'Phiên bản, đơn vị vận hành',
       bieuTuong: 'gioi-thieu',
     },
   ];

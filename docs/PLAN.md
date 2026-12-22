@@ -145,7 +145,11 @@ hoàn chỉnh. Vỏ Android tải giao diện từ `qlld.xanuicam.vn`, nên ph�
       khai: tải qua `releases/latest` băm khớp, `vn.xanuicam.qlld` 26.12.2201 (mã 26122201), chỉ quyền INTERNET, cùng chứng thư
       `25e803ca…f55e`; `ban-phat-hanh.json` lên 26122201 ⇒ APK cũ bị yêu cầu cập nhật
 - [ ] 👤 Sao lưu mã hoá khoá ký + tệp mật khẩu ra ngoài repo (lệnh mẫu script in khi tạo khoá)
-- [ ] Cài thử APK đã ký trên máy thật (chưa có máy nối adb 21/12/2026). Máy đã cài bản debug phải gỡ trước (khác chữ ký)
+- [x] Cài thử APK đã ký trên máy thật (chưa có máy nối adb 21/12/2026). Máy đã cài bản debug phải gỡ trước (khác chữ ký)
+      22/12/2026 trên M32 (Android 13): bản debug 1.1.1 (mã 3) sau đăng nhập hiện hộp thoại bắt buộc "Cần cập nhật ứng dụng"
+      (26.12.2201), nút Quay lại không đóng; gỡ bản debug, cài `qlld.apk` tải từ `releases/latest` (băm khớp): 26.12.2201, không
+      DEBUGGABLE, chỉ quyền INTERNET; đăng nhập, không còn hộp thoại, không hỏi vị trí; Hộ 4.687 hộ địa chỉ chuẩn; Giới thiệu đúng
+      phiên bản; xuất Excel Biểu tổng hợp hợp lệ. Chưa đăng nhập thì app tới trang đăng nhập trước, hộp thoại hiện sau khi đăng nhập
 - [ ] ⏰ Google Play: hoãn (ADR-0007), làm khi chủ dự án cần
 
 ## Phase 10 - Ấp cũ, tổ cũ sau sáp nhập + nhập dữ liệu hộ [ ]

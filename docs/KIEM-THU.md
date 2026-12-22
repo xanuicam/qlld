@@ -56,3 +56,13 @@ Android 1.1.1 (mã 3), `qlld.xanuicam.vn` bản có bộ ghi xlsx mới. adb qua
 | Xoá mềm hộ thử `THU-8B01`          | Đạt: chọn hộ, hộp xác nhận tiếng Việt, danh sách còn 0 hộ 0 khẩu                                              |
 | Chạm thân thẻ hộ                   | LỖI: chỉ nút mũi tên mở hộ, chạm thân thẻ không làm gì ⇒ sửa: vùng bấm của nút mở phủ cả thẻ, ô chọn nằm trên |
 | Trả máy về như cũ                  | Định vị tắt, `stay_on_while_plugged_in` = 0, xoá tệp chụp tạm                                                 |
+
+## APK đã ký 26.12.2201 trên M32 thật (22/12/2026)
+
+- `adb.exe` Windows (platform-tools r37.0.4 trong `%LOCALAPPDATA%\Android`, máy cài lại nên cấp quyền gỡ lỗi USB lại).
+- Bản debug 1.1.1 (mã 3): chưa đăng nhập thì tới `id.xanuicam.vn`; đăng nhập xong hiện hộp thoại bắt buộc "Cần cập nhật ứng dụng"
+  ghi 26.12.2201, nút "Tải bản mới"; phím Quay lại không đóng hộp thoại.
+- Gỡ bản debug, cài `qlld.apk` từ `releases/latest` (băm khớp): `versionCode` 26122201, không cờ DEBUGGABLE, quyền chỉ `INTERNET`.
+- Đăng nhập: không hộp thoại cập nhật, không hỏi quyền vị trí; Hộ: 4.687 hộ, địa chỉ "Tổ N, ấp X, xã Núi Cấm, tỉnh An Giang"; Giới
+  thiệu: Android 26.12.2201 (mã 26122201), giao diện 26.12.2201; Báo cáo > Xuất > Xuất Excel: `tong-hop-2026.xlsx` hợp lệ (11 dòng).
+- Thấy: mô tả mục Giới thiệu ở màn Thêm còn chữ "dữ liệu" (đã bỏ ở Phase 12) ⇒ sửa.
