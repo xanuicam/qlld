@@ -64,3 +64,7 @@
 - 22/12/2026 (tối): phát hành `26.12.2201` ĐANG LÀM (nhánh `phat-hanh-26.12.2201`): APK không quyền vị trí. Máy mới đã cài JDK 21
   (`~/tools/jdk-21`, Temurin 21.0.13.1, kiểm sha256) và Android SDK (`~/Android/Sdk`: cmdline-tools kiểm sha1, build-tools 37.0.0,
   android-37.0, platform-tools); script cần `ANDROID_HOME=~/Android/Sdk`. Khoá ký còn nguyên ở `~/.config/tsumind/khoa-ky/qlld/`.
+- 22/12/2026 (tối, sau): `v26.12.2201` ĐÃ PHÁT HÀNH (PR #71, Triển khai đạt, Release công khai, APK chỉ quyền INTERNET, cùng chứng thư).
+  `phat-hanh-apk.sh` phải chạy với Node 24 (`PATH=~/.local/opt/node-v24.24.0-linux-x64/bin:$PATH`; `~/.local/bin/node` đang là v22 do
+  phiên khác đặt) và `ANDROID_HOME=~/Android/Sdk`. PR `ban-phat-hanh.json` 26122201 bật bắt buộc cập nhật cho APK cũ. Còn: cài thử APK
+  đã ký trên máy thật (gỡ bản debug trước), các mục 👤 Phase 3, 5, 6, 8-11.
