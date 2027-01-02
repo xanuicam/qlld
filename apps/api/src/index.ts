@@ -4,9 +4,12 @@ import { KhoDemBoNho } from './gioi-han';
 import { thanhPhanOidcThat } from './oidc';
 import { KhoPhienPostgres } from './phien-postgres';
 import { donDuLieu } from './don-du-lieu';
+import { traLoiDaDung } from './da-dung';
 
 // Secret + biến của Worker. Thiếu giá trị bắt buộc ⇒ /api/* trả 503 (không lộ gì).
 interface Env {
+  ASSETS: Fetcher;
+  CHUYEN_HUONG?: string; // đặt khi hệ đã dừng (docs/DA-DUNG.md)
   // Binding Hyperdrive tới Supabase (ADR-0004). Worker không nối thẳng được pooler: chứng chỉ do CA riêng của Supabase ký,
   // mà bắt tay TLS trong Worker chỉ tin CA công khai (TLS_HANDSHAKE_FAILED, 14/12/2026).
   HYPERDRIVE?: Hyperdrive;
@@ -43,6 +46,8 @@ export default {
   },
 
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    if (env.CHUYEN_HUONG) return traLoiDaDung(req, env.CHUYEN_HUONG);
+    if (!new URL(req.url).pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     // Cờ miễn TLS và chuỗi kết nối lấy từ CÙNG một nguồn: không bao giờ tắt TLS cho DATABASE_URL tự nhập.
     const urlHyperdrive = env.HYPERDRIVE?.connectionString || undefined;
     const urlDb = urlHyperdrive ?? env.DATABASE_URL;

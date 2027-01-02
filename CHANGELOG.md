@@ -4,6 +4,7 @@ Phiên bản theo khuôn `YY.M.DDNN` (bộ quy ước TsuMIND, `VERSIONING.md` m
 
 ## Chưa phát hành
 
+- Hệ thống dừng hoạt động: địa chỉ `qlld.xanuicam.vn` chuyển sang `dancu.xanuicam.vn`.
 - Thêm điều kiện sử dụng (`LICENSE`, bảo lưu mọi quyền) và chính sách báo lỗ hổng (`SECURITY.md`).
 
 ## 26.12.2201 - 22/12/2026
