@@ -10,7 +10,9 @@ preview_urls = false
 [assets]
 directory = "../web/out"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*"]
+# Mọi yêu cầu qua Worker để chuyển hướng được; bỏ CHUYEN_HUONG thì Worker trả tệp tĩnh như cũ (docs/DA-DUNG.md).
+binding = "ASSETS"
+run_worker_first = true
 
 # Tên miền riêng qlld.xanuicam.vn gắn MỘT LẦN trên Dashboard (Workers › qlld › Settings › Domains & Routes).
 # Không khai ở đây: khai thì token CI phải có quyền sửa DNS cả zone xanuicam.vn (gồm id.xanuicam.vn).
@@ -19,6 +21,8 @@ run_worker_first = ["/api/*"]
 # Issuer, authorize, token, JWKS, redirect dùng mặc định trong src/index.ts (khớp IdP).
 [vars]
 OIDC_CLIENT_ID = "qlld"
+# Hệ đã dừng. Xoá dòng này rồi triển khai là mở lại.
+CHUYEN_HUONG = "https://dancu.xanuicam.vn/"
 
 # Kết nối CSDL qua Hyperdrive (ADR-0004): Worker không bắt tay TLS được với pooler Supabase (CA riêng của Supabase).
 # Cấu hình `qlld-supabase` tạo 15/12/2026: pooler chế độ phiên cổng 5432, vai trò qlld_app, sslmode verify-full với CA

@@ -1,5 +1,7 @@
 # Hệ thống quản lý lao động xã Núi Cấm
 
+> Hệ này đã dừng, thay bằng `xanuicam/dancu` (`https://dancu.xanuicam.vn`). Cách mở lại: [docs/DA-DUNG.md](docs/DA-DUNG.md).
+
 Hệ thống nhập liệu, kiểm tra và báo cáo cung - cầu lao động cấp xã/thôn. Web (PWA) chạy trên Windows, Android và mọi trình duyệt.
 
 - Kiến trúc: [ADR-0001](docs/ADR/0001-kien-truc.md) · Vỏ Android: [ADR-0002](docs/ADR/0002-vo-android.md) · [Mô hình đe doạ](THREAT_MODEL.md)
